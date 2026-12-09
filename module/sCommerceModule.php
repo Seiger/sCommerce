@@ -35,6 +35,7 @@ use Seiger\sCommerce\Models\sReview;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentMethodDiagnostics;
 use Seiger\sCommerce\Services\ManagerAccess;
+use Seiger\sCommerce\Services\MethodDiscovery;
 use Seiger\sGallery\Facades\sGallery;
 use Seiger\sGallery\Models\sGalleryField;
 use Seiger\sGallery\Models\sGalleryModel;
@@ -2238,13 +2239,7 @@ switch ($get) {
         $classMap = require base_path('vendor/composer/autoload_classmap.php');
         $exdMaps = require base_path('vendor/seiger/scommerce/config/excluded_namespaces.php');
 
-        foreach ($classMap as $className => $path) {
-            foreach ($exdMaps as $exdMap) {
-                if (str_starts_with($className, $exdMap)) {
-                    continue 2;
-                }
-            }
-
+        foreach ((new MethodDiscovery())->candidates($classMap, DeliveryMethodInterface::class, $exdMaps) as $className) {
             try {
                 if (class_exists($className)) {
                     $reflection = new ReflectionClass($className);
@@ -2293,21 +2288,25 @@ switch ($get) {
 
         $items->getCollection()->transform(function ($method) use ($sCommerceController) {
             $className = $method->class;
-            if (class_exists($className)) {
-                $instance = new $className();
-                $method->type = ucfirst(str_replace('_', ' ', $method->name));
-                $method->title = '';
-                $method->description = '';
-                if (method_exists($instance, 'getType')) {
-                    $method->type = $instance->getType();
+            try {
+                if (is_string($className) && $className !== '' && class_exists($className)) {
+                    $instance = new $className();
+                    $method->type = ucfirst(str_replace('_', ' ', $method->name));
+                    $method->title = '';
+                    $method->description = '';
+                    if (method_exists($instance, 'getType')) {
+                        $method->type = $instance->getType();
+                    }
+                    if (method_exists($instance, 'getTitle')) {
+                        $method->title = $instance->getTitle($sCommerceController->langDefault());
+                    }
+                    if (method_exists($instance, 'getDescription')) {
+                        $method->description = $instance->getDescription($sCommerceController->langDefault());
+                    }
+                    return $method;
                 }
-                if (method_exists($instance, 'getTitle')) {
-                    $method->title = $instance->getTitle($sCommerceController->langDefault());
-                }
-                if (method_exists($instance, 'getDescription')) {
-                    $method->description = $instance->getDescription($sCommerceController->langDefault());
-                }
-                return $method;
+            } catch (Throwable) {
+                // Optional provider dependencies must not hide the other deliveries.
             }
         });
 
@@ -2381,13 +2380,7 @@ switch ($get) {
         $classMap = require base_path('vendor/composer/autoload_classmap.php');
         $exdMaps = require base_path('vendor/seiger/scommerce/config/excluded_namespaces.php');
 
-        foreach ($classMap as $className => $path) {
-            foreach ($exdMaps as $exdMap) {
-                if (str_starts_with($className, $exdMap)) {
-                    continue 2;
-                }
-            }
-
+        foreach ((new MethodDiscovery())->candidates($classMap, PaymentMethodInterface::class, $exdMaps) as $className) {
             try {
                 if (class_exists($className)) {
                     $reflection = new ReflectionClass($className);

@@ -177,3 +177,7 @@ Rejestracja modułu używa osobistego języka menedżera z sesji lub, gdy go bra
 ## Diagnostyka Payments w menedżerze
 
 Błędy wykrywania lub wyświetlania metod płatności pomijają danego kandydata lub wiersz i pozwalają przetworzyć pozostałe metody. Ostrzeżenia w istniejącym kanale `scommerce` zawierają tylko etap, skonfigurowaną nazwę klasy i typ wyjątku, bez treści, obiektu/stosu wyjątku, danych dostępowych, ustawień i danych żądania. Awaria dziennika nie zatrzymuje pozostałych metod. Zapisane konfiguracje i zapytanie paginacji pozostają zachowane; wykrywanie nadal przegląda classmap Composer. Testy i ograniczenia: `tests/standalone/README.payment-manager-diagnostics.md`.
+
+## Automatyczne wykrywanie metod
+
+Wykrywanie płatności i dostaw odczytuje deklaracje PHP z istniejącej zoptymalizowanej classmap Composer bez wykonywania niepowiązanych plików. Importy przestrzeni nazw, aliasy oraz pośrednie dziedziczenie klas/interfejsów wyznaczają kandydatów; Reflection potwierdza następnie interfejs i odrzuca klasy abstrakcyjne. Metody zewnętrzne nadal są wykrywane automatycznie, bez nowego rejestru. Zapisane konfiguracje i identyfikatory instancji pozostają zachowane; niedostępny SDK dostawy nie przerywa pozostałych wierszy listy. Aliasy/deklaracje tworzone wyłącznie podczas wykonania wymagają już załadowanej klasy, ponieważ ich dziedziczenia nie można bezpiecznie ustalić statycznie. Wymagany jest PHP tokenizer. Testy i ograniczenia: `tests/standalone/README.method-discovery.md`.

@@ -115,9 +115,9 @@ register_shutdown_function(static function () use ($root, $files): void {
     if (dirname(realpath($root) ?: '') === realpath(sys_get_temp_dir()) && str_starts_with(basename($root), 'scommerce-payment-manager-')) { $files->deleteDirectory($root); }
 });
 $autoloads = [];
-foreach (['B24RuntimeFailure' => '<?php throw new RuntimeException("b24-secret autoload runtime");',
-          'B24ErrorFailure' => '<?php throw new Error("b24-secret autoload error");',
-          'B24ParseFailure' => '<?php function invalid b24-secret',
+foreach (['B24RuntimeFailure' => '<?php throw new RuntimeException("b24-secret autoload runtime"); if (true) { class B24RuntimeFailure extends \\Seiger\\sCommerce\\Payment\\CashPayment {} }',
+          'B24ErrorFailure' => '<?php throw new Error("b24-secret autoload error"); if (true) { class B24ErrorFailure extends \\Seiger\\sCommerce\\Payment\\CashPayment {} }',
+          'B24ParseFailure' => '<?php class B24ParseFailure extends \\Seiger\\sCommerce\\Payment\\CashPayment { invalid b24-secret }',
           'B24Excluded\\Candidate' => '<?php throw new RuntimeException("Excluded class was loaded");'] as $name => $source) {
     $path = $root . '/autoload/' . count($autoloads) . '.php';
     file_put_contents($path, $source); $autoloads[$name] = $path;

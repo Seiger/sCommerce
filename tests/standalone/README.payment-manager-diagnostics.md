@@ -33,7 +33,8 @@ stop other methods. Tests capture the exact log records without writing site log
 All classmap, autoload and compiled-view files live in one owned temporary
 directory, removed at shutdown. The CMS is not bootstrapped and providers make no
 HTTP calls. The test does not certify live CMS routing or logging infrastructure.
-Discovery still traverses the Composer classmap; restricting its candidates is
-separate work. Provider code is not sandboxed by this exception-handling policy.
+Static declaration filtering of the Composer classmap is covered by
+[README.method-discovery.md](README.method-discovery.md). Provider code is not
+sandboxed by this exception-handling policy.
 
 Related regressions: `scommerce-manager-access.php` and `scommerce-payment-view.php`.

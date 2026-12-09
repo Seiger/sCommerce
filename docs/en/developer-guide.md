@@ -84,3 +84,7 @@ Module registration uses the personal manager language from the session, or the 
 ## Payments manager diagnostics
 
 Manager payment discovery and list failures skip the affected candidate or row while other methods continue. Diagnostics use warning-level records in the existing `scommerce` channel with only the stage, configured class name and exception type; exception messages, objects/traces, credentials, settings and request data are omitted. A logger failure does not stop other methods. Saved configurations and the pagination query are preserved; discovery still scans the Composer classmap. Tests and limits: `tests/standalone/README.payment-manager-diagnostics.md`.
+
+## Automatic method discovery
+
+Payment and delivery discovery reads PHP declarations from the existing optimized Composer classmap without executing unrelated files. Namespace imports, aliases and indirect class/interface inheritance identify candidates; runtime Reflection then confirms the interface and rejects abstract classes. Third-party methods remain automatic, with no new registry. Saved configurations and instance identifiers are preserved; an unavailable delivery SDK no longer interrupts other list rows. Runtime-only aliases/declarations require an already-loaded class because their ancestry cannot be inferred safely. PHP tokenizer is required. Tests and limits: `tests/standalone/README.method-discovery.md`.

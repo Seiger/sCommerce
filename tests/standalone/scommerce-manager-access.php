@@ -108,8 +108,8 @@ mkdir($root . '/vendor/composer', 0700, true);
 mkdir($root . '/vendor/seiger/scommerce/config', 0700, true);
 file_put_contents($root . '/custom/config/seiger/settings/sCommerce.php', '<?php return [];');
 file_put_contents($root . '/vendor/composer/autoload_classmap.php', '<?php return ' . var_export([
-    Seiger\sCommerce\Payment\BankInvoicePayment::class => 'fixture',
-    Seiger\sCommerce\Delivery\CourierDelivery::class => 'fixture',
+    Seiger\sCommerce\Payment\BankInvoicePayment::class => dirname(__DIR__, 2) . '/src/Payment/BankInvoicePayment.php',
+    Seiger\sCommerce\Delivery\CourierDelivery::class => dirname(__DIR__, 2) . '/src/Delivery/CourierDelivery.php',
 ], true) . ';');
 file_put_contents($root . '/vendor/seiger/scommerce/config/excluded_namespaces.php', '<?php return [];');
 define('EVO_CORE_PATH', $root . '/');

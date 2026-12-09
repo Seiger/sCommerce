@@ -1,5 +1,8 @@
 # Isolated sCommerce regression checks
 
+Automatic payment/delivery discovery through static declaration ancestry:
+[README.method-discovery.md](README.method-discovery.md).
+
 Payments manager discovery/list error isolation, redacted diagnostics and actual Blade:
 [README.payment-manager-diagnostics.md](README.payment-manager-diagnostics.md).
 

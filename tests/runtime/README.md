@@ -1,5 +1,8 @@
 # Runtime regression checks
 
+Automatic payment/delivery discovery without broad vendor autoload:
+[../standalone/README.method-discovery.md](../standalone/README.method-discovery.md).
+
 Payments manager discovery/list diagnostics and actual Blade:
 [../standalone/README.payment-manager-diagnostics.md](../standalone/README.payment-manager-diagnostics.md).
 
