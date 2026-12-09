@@ -1,5 +1,8 @@
 # Runtime regression checks
 
+Payments manager discovery/list diagnostics and actual Blade:
+[../standalone/README.payment-manager-diagnostics.md](../standalone/README.payment-manager-diagnostics.md).
+
 Local module/country language includes and manager session/cache fixtures:
 [../standalone/README.language-files.md](../standalone/README.language-files.md).
 

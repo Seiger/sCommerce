@@ -1,5 +1,8 @@
 # Isolated sCommerce regression checks
 
+Payments manager discovery/list error isolation, redacted diagnostics and actual Blade:
+[README.payment-manager-diagnostics.md](README.payment-manager-diagnostics.md).
+
 Local module/country language includes, session/cache fallback and path confinement:
 [README.language-files.md](README.language-files.md).
 

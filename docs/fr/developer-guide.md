@@ -179,3 +179,7 @@ Fixtures, PHP 8.4/8.5/8.6, compatibilité et limites : `tests/standalone/README.
 ## Fichiers de langue locaux
 
 L’enregistrement du module utilise la langue personnelle du gestionnaire dans la session ou, à défaut, la langue globale du cache généré. `LanguageFile` accepte un identifiant de locale unique et un fichier lisible dont le chemin canonique reste dans le répertoire des langues ; les locales invalides ou absentes utilisent `en`. Le cache est lu comme du texte. Google Merchant Feed applique le même contrôle aux fichiers des pays. Les espaces de traduction du CMS et les surcharges du projet sont conservés. Tests de régression et limites : `tests/standalone/README.language-files.md`.
+
+## Diagnostic Payments dans le gestionnaire
+
+Une erreur de découverte ou d’affichage ignore le candidat ou la ligne concernée et laisse le traitement des autres méthodes continuer. Les avertissements du canal existant `scommerce` contiennent uniquement l’étape, le nom de classe configuré et le type d’exception, sans message, objet/trace d’exception, identifiants, paramètres ni données de requête. Une panne du journal ne bloque pas les autres méthodes. Les configurations enregistrées et la requête de pagination sont conservées ; la découverte parcourt toujours la classmap Composer. Tests et limites : `tests/standalone/README.payment-manager-diagnostics.md`.

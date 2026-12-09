@@ -173,3 +173,7 @@ Fixtures, PHP 8.4/8.5/8.6, zgodność i ograniczenia: `tests/standalone/README.d
 ## Lokalne pliki językowe
 
 Rejestracja modułu używa osobistego języka menedżera z sesji lub, gdy go brakuje, języka globalnego z wygenerowanej pamięci podręcznej. `LanguageFile` akceptuje pojedynczy identyfikator lokalizacji i czytelny plik, którego ścieżka kanoniczna pozostaje w katalogu językowym; nieprawidłowe lub brakujące lokalizacje używają `en`. Pamięć podręczna jest odczytywana jako tekst. Google Merchant Feed tak samo sprawdza pliki nazw krajów. Przestrzenie tłumaczeń CMS i nadpisania projektu pozostają zachowane. Testy regresji i ich ograniczenia: `tests/standalone/README.language-files.md`.
+
+## Diagnostyka Payments w menedżerze
+
+Błędy wykrywania lub wyświetlania metod płatności pomijają danego kandydata lub wiersz i pozwalają przetworzyć pozostałe metody. Ostrzeżenia w istniejącym kanale `scommerce` zawierają tylko etap, skonfigurowaną nazwę klasy i typ wyjątku, bez treści, obiektu/stosu wyjątku, danych dostępowych, ustawień i danych żądania. Awaria dziennika nie zatrzymuje pozostałych metod. Zapisane konfiguracje i zapytanie paginacji pozostają zachowane; wykrywanie nadal przegląda classmap Composer. Testy i ograniczenia: `tests/standalone/README.payment-manager-diagnostics.md`.

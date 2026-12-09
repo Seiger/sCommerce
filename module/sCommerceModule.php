@@ -33,6 +33,7 @@ use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 use Seiger\sCommerce\Models\sReview;
 use Seiger\sCommerce\Payment\PaymentFlow;
+use Seiger\sCommerce\Payment\PaymentMethodDiagnostics;
 use Seiger\sCommerce\Services\ManagerAccess;
 use Seiger\sGallery\Facades\sGallery;
 use Seiger\sGallery\Models\sGalleryField;
@@ -2396,7 +2397,7 @@ switch ($get) {
                     }
                 }
             } catch (Throwable $e) {
-                dump($e->getMessage());
+                PaymentMethodDiagnostics::report('discovery', $className, $e);
                 continue;
             }
         }
@@ -2421,7 +2422,7 @@ switch ($get) {
                         'description' => json_encode($description, JSON_UNESCAPED_UNICODE),
                     ]);
                 } catch (Throwable $e) {
-                    Log::channel('scommerce')->error("Failed to register payment method: {$methodClass}", ['error' => $e->getMessage()]);
+                    PaymentMethodDiagnostics::report('registration', $methodClass, $e);
                 }
             }
         }
@@ -2437,12 +2438,16 @@ switch ($get) {
 
         $items->getCollection()->transform(function ($method) use ($sCommerceController) {
             $className = $method->class;
-            if (class_exists($className)) {
-                $instance = new $className($method->identifier);
-                $method->type = $instance->getType();
-                $method->title = $instance->getTitle($sCommerceController->langDefault());
-                $method->description = $instance->getDescription($sCommerceController->langDefault());
-                return $method;
+            try {
+                if (is_string($className) && $className !== '' && class_exists($className)) {
+                    $instance = new $className($method->identifier);
+                    $method->type = $instance->getType();
+                    $method->title = $instance->getTitle($sCommerceController->langDefault());
+                    $method->description = $instance->getDescription($sCommerceController->langDefault());
+                    return $method;
+                }
+            } catch (Throwable $e) {
+                PaymentMethodDiagnostics::report('listing', $className, $e);
             }
         });
 

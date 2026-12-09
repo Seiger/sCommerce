@@ -176,3 +176,7 @@ Fixtures, PHP 8.4/8.5/8.6, Kompatibilität und Testgrenzen: `tests/standalone/RE
 ## Lokale Sprachdateien
 
 Die Modulregistrierung verwendet die persönliche Managersprache aus der Sitzung oder, falls sie fehlt, die globale Sprache aus dem erzeugten Cache. `LanguageFile` akzeptiert eine einzelne Locale-Kennung und eine lesbare Datei, deren kanonischer Pfad im Sprachverzeichnis bleibt; ungültige oder fehlende Locales verwenden `en`. Der Cache wird als Text gelesen. Google Merchant Feed prüft Länderdateien auf dieselbe Weise. CMS-Übersetzungsnamensräume und projektspezifische Überschreibungen bleiben erhalten. Regressionstests und Grenzen: `tests/standalone/README.language-files.md`.
+
+## Payments-Diagnostik im Manager
+
+Fehler beim Suchen oder Anzeigen von Zahlungsmethoden überspringen den betroffenen Kandidaten oder die Zeile; andere Methoden werden weiter verarbeitet. Warnungen im bestehenden Kanal `scommerce` enthalten nur den Verarbeitungsschritt, den konfigurierten Klassennamen und den Ausnahmetyp, ohne Meldungen, Ausnahmeobjekte/Stacktraces, Zugangsdaten, Einstellungen oder Anfragedaten. Ein Fehler des Loggers stoppt die übrigen Methoden nicht. Gespeicherte Konfigurationen und die Paginierungsabfrage bleiben erhalten; die Suche durchläuft weiterhin die Composer-Classmap. Tests und Grenzen: `tests/standalone/README.payment-manager-diagnostics.md`.

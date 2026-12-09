@@ -80,3 +80,7 @@ Fixtures, PHP 8.4/8.5/8.6 commands, compatibility rules and verification limits:
 ## Local language files
 
 Module registration uses the personal manager language from the session, or the global language from the generated cache when the personal value is absent. `LanguageFile` accepts a single locale identifier and a readable file whose canonical path stays inside the language directory; invalid or missing locales use `en`. The cache is read as text. Google Merchant Feed applies the same check to country files. CMS translation namespaces and project overrides are unchanged. Regression coverage and limits: `tests/standalone/README.language-files.md`.
+
+## Payments manager diagnostics
+
+Manager payment discovery and list failures skip the affected candidate or row while other methods continue. Diagnostics use warning-level records in the existing `scommerce` channel with only the stage, configured class name and exception type; exception messages, objects/traces, credentials, settings and request data are omitted. A logger failure does not stop other methods. Saved configurations and the pagination query are preserved; discovery still scans the Composer classmap. Tests and limits: `tests/standalone/README.payment-manager-diagnostics.md`.
