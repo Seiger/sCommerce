@@ -6,6 +6,25 @@ Wenn sPricing verfügbar ist, erhält es den Kontext des aktuellen Benutzers. An
 
 Gecachte Produkt- und Seitendaten bleiben benutzerneutral. Der Resolver wendet den Preis des aktuellen Benutzers erst in der Anfrage an, damit der gemeinsame Cache keinen Kundenpreis weitergibt.
 
+## CSV-Uploads
+
+CSV-Import benötigt sTask 2.4 oder neuer. Neue CSV-Dateien liegen in `storage/uploads`.
+`storage/stask/uploads` ist für Uploads deprecated, bleibt aber für ausdrücklich
+registrierte Altdateien erlaubt. Andere Worker wechseln unabhängig davon.
+Übergeben Sie die `upload_id` der Upload-Antwort an die Aktion `import`.
+Sie gehört dem angemeldeten Manager, Worker und genau einer Aufgabe. Pfade und
+`filename` autorisieren keinen Import. Start und Upload erfordern Manager-Anmeldung
+und `stask`-Berechtigung. Nicht registrierte Altdateien erneut hochladen oder mit
+vertrauenswürdigem Servercode über `TaskUploadStorage::register()` übernehmen.
+
+```php
+$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
+```
+
+Upload-Nachweise gelten sieben Tage. Nur reguläre CSV-Dateien bis 100 MB aus den
+beiden Wurzeln sind erlaubt; Symlinks und veränderte Inhalte werden abgelehnt.
+Der Worker liest den geprüften offenen Stream. Beide Pakete gemeinsam aktualisieren.
+
 ## CSRF bei Storefront-Anfragen
 
 POST-Anfragen an `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,

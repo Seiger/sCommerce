@@ -6,6 +6,25 @@ Lorsque sPricing est disponible, il reçoit le contexte de l'utilisateur courant
 
 Les données produit et page mises en cache restent neutres. Le resolver applique le prix utilisateur dans la requête, ce qui évite toute fuite de prix dans le cache partagé.
 
+## Téléversements CSV
+
+L'import CSV exige sTask 2.4 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.
+`storage/stask/uploads` est deprecated pour les téléversements, mais reste autorisé
+pour les anciens fichiers explicitement enregistrés. Les autres workers migrent séparément.
+Transmettez l'`upload_id` de la réponse de téléversement à l'action `import`.
+Il appartient au gestionnaire connecté, au worker et à une seule tâche. Un chemin
+ou `filename` n'autorise pas l'import. Le lancement et le téléversement exigent
+une session manager et le droit `stask`. Téléversez à nouveau les fichiers anciens
+non enregistrés ou adoptez-les avec du code serveur fiable via `TaskUploadStorage::register()`.
+
+```php
+$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
+```
+
+Les justificatifs expirent après sept jours. Seuls les CSV réguliers de 100 MB au
+maximum dans les deux répertoires sont acceptés ; liens symboliques et contenu modifié
+sont refusés. Le worker lit le flux ouvert vérifié. Mettez les deux paquets à jour ensemble.
+
 ## CSRF pour les requêtes de la vitrine
 
 Les requêtes POST vers `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,

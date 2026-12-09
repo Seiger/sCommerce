@@ -52,6 +52,26 @@ exclude these fragments from shared page/CDN caches. Custom checkout forms and
 scripts must send the token too. Provider `payment-callback/*` routes are outside
 this browser middleware; callback authentication remains the payment method's job.
 
+## CSV uploads
+
+CSV import uses sTask 2.4 or newer. New CSV uploads go to `storage/uploads`.
+`storage/stask/uploads` is deprecated for uploads but remains an approved source
+for explicitly registered legacy files. Other workers migrate independently.
+
+The upload response includes `upload_id`; pass it to the worker's `import` action.
+The ID belongs to the authenticated manager, worker and one admitted task.
+Paths and `filename` options cannot authorize import. Run/upload endpoints require
+manager authentication and `stask` permission. Unregistered old files must be
+uploaded again or adopted by trusted server code through `TaskUploadStorage::register()`.
+
+```php
+$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
+```
+
+Receipts expire after seven days. The source must be a regular CSV, at most 100 MB,
+inside one of the two approved roots; symlinks and altered file contents are refused.
+The worker parses the verified open stream. Update both sTask and sCommerce together.
+
 ## Project overrides
 
 Project-specific endpoints can still be registered through `core/custom/composer.json` under `extra.sapi.route_providers`. sApi discovery gives custom descriptors priority over vendor descriptors for the same `{version}/{endpoint}` key.

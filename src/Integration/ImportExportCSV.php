@@ -7,6 +7,7 @@ use Seiger\sCommerce\Facades\sCommerce;
 use Seiger\sCommerce\Models\sAttribute;
 use Seiger\sCommerce\Models\sAttributeValue;
 use Seiger\sTask\Models\sTaskModel;
+use Seiger\sTask\Services\TaskUploadStorage;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Services\MeasuredQuantity;
 use Seiger\sCommerce\Services\MeasuredQuantityException;
@@ -23,6 +24,8 @@ use Seiger\sTask\Contracts\TaskInterface;
  * This class implements the CSV import/export integration for sCommerce products.
  * It extends BaseWorker (sTask) and provides comprehensive functionality for exporting
  * product data to CSV format and importing product data from CSV files.
+ * Imports consume a task-bound upload receipt and one verified stream. New CSV
+ * uploads use storage/uploads; registered legacy uploads remain readable.
  *
  * Features:
  * - Export products to CSV with customizable field selection
@@ -52,7 +55,7 @@ class ImportExportCSV extends BaseWorker
     private const SEO_FIELDS = ['meta_title', 'meta_description', 'meta_keywords', 'canonical_url'];
     /** Directory where this integration puts its CSV exports. */
     private const EXPORT_DIR = 'stask/uploads';
-    /** Directory where uploaded CSV files are stored for import. */
+    /** @deprecated Legacy upload cleanup only; new CSV uploads use storage/uploads. */
     private const IMPORT_DIR = 'stask/uploads';
     /** Keep export files for N days. */
     private const EXPORT_TTL_DAYS = 7;
@@ -67,6 +70,44 @@ class ImportExportCSV extends BaseWorker
     public function identifier(): string
     {
         return 'sImportExportCSV';
+    }
+
+    /** Choose the primary sTask upload directory for new CSV uploads. @since 1.5.0 */
+    public function uploadDirectory(): string
+    {
+        return TaskUploadStorage::ROOT;
+    }
+
+    /**
+     * Admit imports only for an authorized manager's server-registered upload.
+     *
+     * Task creation and receipt binding complete before the database transaction
+     * becomes visible to queue runners. Filename/path metadata cannot select a file.
+     *
+     * @param string $action Worker action; other actions keep the base worker flow.
+     * @param array|null $options Request options containing an opaque upload_id.
+     * @return sTaskModel Newly admitted task or the same active duplicate.
+     * @since 1.5.0
+     */
+    public function createTask(string $action, ?array $options = null): sTaskModel
+    {
+        if (strtolower($action) !== 'import') { return parent::createTask($action, $options); }
+        if ((int)evo()->getLoginUserID('mgr') < 1 || !evo()->hasPermission('stask', 'mgr')) {
+            throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Access denied');
+        }
+        $options ??= (array)request()->input('options', request()->all());
+        unset($options['_token'], $options['filename'], $options['file_path'], $options['uploaded_file']);
+        $uploads = new TaskUploadStorage();
+        $uploads->assertOwner($options['upload_id'] ?? null, (int)evo()->getLoginUserID('mgr'), $this->identifier());
+        return (new sTaskModel())->getConnection()->transaction(function () use ($options, $uploads): sTaskModel {
+            $task = parent::createTask('import', $options);
+            if ($task->wasRecentlyCreated && (int)$task->started_by !== (int)evo()->getLoginUserID('mgr')) {
+                $task->started_by = (int)evo()->getLoginUserID('mgr');
+                $task->save();
+            }
+            $uploads->bind($options['upload_id'], $task);
+            return $task;
+        });
     }
 
     /**
@@ -461,7 +502,8 @@ class ImportExportCSV extends BaseWorker
     /**
      * Import products from CSV file.
      *
-     * This method processes a CSV file and imports product data into the database.
+     * This method opens the upload assigned to the persisted task, then imports
+     * product data. Paths and filenames from request options are never opened.
      * It handles both creating new products and updating existing ones based on ID or SKU.
      * For large files, it uses streaming processing or temporary database table approach.
      *
@@ -472,6 +514,7 @@ class ImportExportCSV extends BaseWorker
      */
     public function taskImport(sTaskModel $task, array $opt = []): void
     {
+        $fh = null;
         @ini_set('auto_detect_line_endings', '1');
         @ini_set('output_buffering', '0');
         @ini_set('memory_limit', '2G');
@@ -488,23 +531,11 @@ class ImportExportCSV extends BaseWorker
                 'use_temp_table' => false,
             ], $opt);
 
-            // Get filename from task meta or options
-            $filename = $task->meta['filename'] ?? $opt['filename'] ?? null;
-            if (!$filename) {
-                throw new \RuntimeException('Filename not specified for import task');
-            }
-
-            if (file_exists($filename)) {
-                $filePath = realpath($filename);
-            } else {
-                $filePath = storage_path(self::IMPORT_DIR . '/' . $filename);
-                if (!file_exists($filePath)) {
-                    throw new \RuntimeException('CSV file not found: ' . $filename);
-                }
-            }
+            if ($task->identifier !== $this->identifier()) { throw new \RuntimeException('Invalid CSV import task.'); }
+            $fh = (new TaskUploadStorage())->openForTask($task);
 
             // Check file size and decide processing method
-            $fileSize = filesize($filePath);
+            $fileSize = fstat($fh)['size'];
             $serverLimits = [
                 'maxFileSize' => 100 * 1024 * 1024,      // 100 MB
                 'chunkSize' => 1024 * 1024,               // 1 MB
@@ -514,12 +545,13 @@ class ImportExportCSV extends BaseWorker
 
             if ($useTempTable) {
                 Log::info('importWithTempTable');
-                //$this->importWithTempTable($task, $filePath, $opt);
             } else {
-                $this->importWithStreaming($task, $filePath, $opt);
+                $this->importWithStreaming($task, $fh, $opt);
             }
         } catch (\Exception $e) {
             $this->markFailed($task, $e->getMessage());
+        } finally {
+            if (is_resource($fh)) { fclose($fh); }
         }
     }
 
@@ -737,23 +769,17 @@ class ImportExportCSV extends BaseWorker
      * Import using streaming processing for medium-sized files.
      *
      * @param sTaskModel $task The task instance
-     * @param string $filePath Path to CSV file
+     * @param resource $fh Verified upload stream; the caller owns and closes it.
      * @param array $opt Import options
      * @return void
      */
-    private function importWithStreaming(sTaskModel $task, string $filePath, array $opt): void
+    private function importWithStreaming(sTaskModel $task, $fh, array $opt): void
     {
         $task->update([
             'status'  => sTaskModel::TASK_STATUS_PREPARING,
             'message' => __('sCommerce::global.preparing') . '...',
         ]);
         $this->pushProgress($task);
-
-        // Open CSV file
-        $fh = fopen($filePath, 'r');
-        if ($fh === false) {
-            throw new \RuntimeException('Cannot open file for reading: ' . $filePath);
-        }
 
         // Skip BOM if present
         $bom = fread($fh, 3);
@@ -906,8 +932,6 @@ class ImportExportCSV extends BaseWorker
                 ]);
             }
         }
-
-        fclose($fh);
 
         // Final status update
         $message = '**' . sprintf(

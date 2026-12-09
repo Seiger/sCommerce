@@ -53,6 +53,26 @@ fetch('/scommerce/set-order-data', {
 Маршрути провайдерів `payment-callback/*` не використовують це браузерне middleware;
 автентичність callback перевіряє платіжний метод.
 
+## Завантаження CSV
+
+CSV-імпорт потребує sTask 2.4 або новішого. Нові CSV завантажуються в `storage/uploads`.
+`storage/stask/uploads` позначений deprecated для завантажень, але залишається
+дозволеним джерелом для явно зареєстрованих старих файлів. Інші worker-и переходять окремо.
+
+Відповідь завантаження містить `upload_id`; передавайте його дії `import` worker-а.
+ID належить авторизованому менеджеру, worker-у й одній створеній задачі. Шлях або
+опція `filename` не дозволяють імпорт. Запуск і завантаження потребують manager-сесії
+та права `stask`. Старі незареєстровані файли потрібно завантажити повторно або
+зареєструвати довіреним серверним кодом через `TaskUploadStorage::register()`.
+
+```php
+$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
+```
+
+Запис про завантаження дійсний сім днів. Джерело має бути звичайним CSV-файлом
+до 100 MB у межах одного з двох дозволених каталогів; symlink і підмінений вміст
+відхиляються. Worker читає перевірений відкритий потік. Оновлюйте sTask і sCommerce разом.
+
 ## Проєктні overrides
 
 Проєктні endpoints і надалі можна реєструвати через `core/custom/composer.json` у секції `extra.sapi.route_providers`. sApi discovery надає custom descriptors пріоритет над vendor descriptors для того самого ключа `{version}/{endpoint}`.

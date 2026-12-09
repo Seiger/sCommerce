@@ -6,6 +6,25 @@ Jeżeli sPricing jest dostępny, otrzymuje kontekst bieżącego użytkownika. Gd
 
 Dane strony i produktu w cache pozostają neutralne dla użytkownika. Resolver nakłada cenę bieżącego użytkownika w żądaniu, więc wspólny cache nie ujawnia ceny innego klienta.
 
+## Przesyłanie CSV
+
+Import CSV wymaga sTask 2.4 lub nowszego. Nowe CSV trafiają do `storage/uploads`.
+`storage/stask/uploads` jest deprecated dla nowych plików, ale nadal obsługuje
+jawnie zarejestrowane stare pliki. Inne workery migrują niezależnie.
+Przekaż `upload_id` z odpowiedzi przesyłania do akcji `import`. ID należy do
+zalogowanego menedżera, workera i jednego zadania. Ścieżka lub `filename`
+nie autoryzują importu. Uruchamianie i przesyłanie wymagają sesji manager oraz prawa
+`stask`. Niezarejestrowane stare pliki prześlij ponownie albo zarejestruj zaufanym
+kodem serwera przez `TaskUploadStorage::register()`.
+
+```php
+$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
+```
+
+Rejestracja wygasa po siedmiu dniach. Dozwolone są zwykłe CSV do 100 MB w dwóch
+katalogach; dowiązania i zmieniona zawartość są odrzucane. Worker czyta zweryfikowany
+otwarty strumień. Zaktualizuj oba pakiety razem.
+
 ## CSRF w żądaniach witryny
 
 Żądania POST do `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
