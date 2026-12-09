@@ -118,3 +118,14 @@ Każde działanie wymaga potwierdzonej sesji managera i `exec_module`. Istnieją
 Zmiany wymagają rzeczywistego POST z tokenem CSRF w treści lub nagłówku `X-CSRF-TOKEN`; token tylko w URL nie wystarcza. Dostosuj własne odnośniki usuwania/duplikowania i formularze. Testy połączenia także używają POST. Odczyt list płatności i dostaw nie rejestruje już metod: użyj **Zarejestruj dostępne metody**.
 
 Domyślna polityka galerii wymaga dodatkowo `scommerce_catalog_edit` do zmian i zachowuje prawa CMS do plików. Własne polityki i zewnętrzne handlery muszą wykonywać własne kontrole. CMS ModuleAccess nadal obowiązuje. Zmiana checkoutu pakietu nie uruchamia migracji witryny automatycznie.
+
+
+## Zapisywanie opinii w managerze
+
+`ReviewActionController` sprawdza POST, CSRF i `scommerce_reviews_edit`, a następnie przekazuje treść żądania do `ReviewWriter`. Dozwolone pola: `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Nieznane klucze i nowe kolumny bazy nie stają się automatycznie zapisywalne. Pola `user`, `lang`, `created_at`, `updated_at` i `id` z payloadu są ignorowane; zweryfikowane `i` wybiera opinię. Brak dodatniego ID zwraca 404.
+
+Ocena jest liczbą całkowitą 1–5, a widoczność 0/1. Nazwa, tytuł, zalety i wady to tekst UTF-8 do 255 znaków; treść opinii zachowuje limit MEDIUMTEXT. `product=0` pozwala na opinię ogólną; dodatnie ID muszą istnieć. `parent=0` oznacza samodzielną opinię. Przodkowie muszą dotyczyć tego samego produktu i języka, bez cykli i z limitem 100 poziomów. Opinii z odpowiedziami nie można usunąć ani przenieść bez wcześniejszej zmiany powiązań odpowiedzi.
+
+Nowe opinie otrzymują `user=0`, czas serwera i język `base`; odpowiedzi dziedziczą język zweryfikowanego rodzica. Istniejący autor, język i data utworzenia pozostają zachowane. Data w formularzu jest tylko do odczytu. Zdjęcie można zachować lub usunąć jego referencję; nowe dowolne ścieżki/URL są odrzucane. Plik nie jest usuwany.
+
+Walidacja poprzedza zapis. Opinia i jej wkład w głosy są zapisywane lub wycofywane razem w transakcji z blokadami wierszy. Edycja tekstu i ponowny zapis nie dodają głosów. Cache jest unieważniany po commit w standardowym bootstrapie CMS. Nowa migracja ani zależność Composer nie jest potrzebna; własne formularze muszą przestrzegać tego samego kontraktu pól.

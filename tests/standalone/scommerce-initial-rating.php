@@ -20,17 +20,6 @@ $product = new sProduct();
 $product->setTable('old_default_products');
 $product->save();
 $ratingCheck(0.0, (float) $db->table('old_default_products')->value('rating'), 'model overrides old database default');
-$module = file_get_contents(dirname(__DIR__, 2) . '/module/sCommerceModule.php');
-preg_match_all('/\$product->rating = round\(\(int\)\$votes\[\'total\'\] \? \$summ \/ \$votes\[\'total\'\] : 0, 1\);/', $module, $calculations);
-$ratingCheck(3, count($calculations[0]), 'all review recalculation paths');
-foreach ($calculations[0] as $calculation) {
-    $votes = ['total' => 0];
-    $summ = 0;
-    eval($calculation);
-    $ratingCheck(0.0, $product->rating, 'last rating removal resets to zero');
-    $votes = ['total' => 2];
-    $summ = 9;
-    eval($calculation);
-    $ratingCheck(4.5, $product->rating, 'average calculation unchanged');
-}
+// Actual review vote changes and last-vote removal are covered by scommerce-review-write.php.
+
 echo "Initial rating checks passed: {$ratingChecks}\n";

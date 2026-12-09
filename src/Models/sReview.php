@@ -2,27 +2,48 @@
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Store product reviews and rank text matches using bound search values.
+ * Store product reviews, invalidate visible data after commit and rank bound text searches.
  *
  * @package Seiger\sCommerce
  */
 class sReview extends Model
 {
-    /** Invalidate cached storefront data when the visible review set changes. */
+    /** Invalidate visible review details/counts only after their transaction commits. */
     protected static function booted(): void
     {
         static::saved(function (self $review): void {
-            if ($review->wasChanged(['published', 'product']) || ($review->wasRecentlyCreated && (int) $review->published === 1)) {
-                evo()->clearCache('full');
+            if (((int)$review->published === 1 || (int)$review->getOriginal('published') === 1)
+                && ($review->wasRecentlyCreated || $review->wasChanged(['published', 'product', 'parent', 'rating', 'name', 'title', 'message', 'pros', 'cons', 'image']))) {
+                self::invalidateAfterCommit($review);
             }
         });
         static::deleted(function (self $review): void {
             if ((int) $review->published === 1) {
-                evo()->clearCache('full');
+                self::invalidateAfterCommit($review);
             }
         });
+    }
+
+    /**
+     * Defer cache invalidation until committed data and its vote delta are visible.
+     * Minimal bootstraps without a transaction manager retain immediate invalidation.
+     * Cache/log failures cannot turn an already committed write into a reported failure.
+     * @since 1.5.0
+     */
+    private static function invalidateAfterCommit(self $review): void
+    {
+        $task = static function (): void {
+            try { evo()->clearCache('full'); }
+            catch (\Throwable $error) {
+                try { Log::warning('Review cache invalidation failed', ['exception' => get_class($error)]); }
+                catch (\Throwable) { /* Cache and diagnostic transports may both be unavailable. */ }
+            }
+        };
+        try { $review->getConnection()->afterCommit($task); }
+        catch (\RuntimeException) { $task(); }
     }
 
     /**

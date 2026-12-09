@@ -18,19 +18,17 @@ eval($schema);
 foreach (['message', 'pros', 'cons', 'image'] as $column) {
     $check(Schema::hasColumn('s_reviews', $column), 'Review column exists: ' . $column);
 }
-$review = new sReview();
+$writer = new \Seiger\sCommerce\Services\ReviewWriter();
 $all = ['name' => 'Test', 'title' => 'Keep', 'message' => str_repeat('Review ', 200),
-    'pros' => 'Good', 'cons' => 'None', 'image' => 'images/scommerce.svg', 'published' => 1, '_token' => 'ignored'];
-$module = file_get_contents($package . '/module/sCommerceModule.php');
-$start = strpos($module, "\$columns = Schema::getColumnListing('s_reviews');");
-$end = strpos($module, '/*$review->product', $start);
-$save = str_replace('Schema::', '\\Illuminate\\Support\\Facades\\Schema::', substr($module, $start, $end - $start));
-eval($save);
+    'pros' => 'Good', 'cons' => 'None', 'published' => 1, '_token' => 'ignored'];
+$review = $writer->save(0, $all);
+// Attachment ownership is established by trusted code, never by an arbitrary manager path.
+$review->image = 'images/scommerce.svg';
+$review->save();
 $saved = $review->fresh();
 $check($saved->image === 'images/scommerce.svg' && $saved->pros === 'Good' && $saved->cons === 'None', 'Review extras persist');
 $check(strlen($saved->message) > 255, 'Long review message persists');
-$all = ['image' => '', '_token' => 'ignored'];
-eval($save);
+$review = $writer->save((int)$review->id, ['image' => '', '_token' => 'ignored']);
 $check($review->fresh()->image === '' && $review->fresh()->title === 'Keep', 'Removal clears only the supplied photo field');
 
 define('EVO_BASE_PATH', $package . '/');
@@ -55,6 +53,8 @@ $check(str_contains($html, 'https://example.test/images/scommerce.svg'), 'Stored
 $check(str_contains($html, 'name="image"') && str_contains($html, 'data-confirm='), 'Photo removal includes field and escaped confirmation');
 $check(trim($renderPhoto('')) === '' && trim($renderPhoto('missing-photo.jpg')) === '', 'Empty/missing photo is hidden');
 $check(str_contains($template, '@csrf'), 'Review form includes CSRF');
+$check(!str_contains($template, 'name="created_at"') && str_contains($template, 'readonly aria-readonly="true"'), 'The actual review form displays the date without posting a system timestamp');
+$check(str_contains($template, 'name="parent"'), 'The actual review form supports validated reply relationships');
 foreach (['uk', 'en', 'ru', 'de', 'fr', 'pl'] as $locale) {
     $labels = require $package . '/lang/' . $locale . '/global.php';
     foreach (['photo', 'pros', 'cons', 'remove', 'are_you_sure_to_remove_photo'] as $key) {

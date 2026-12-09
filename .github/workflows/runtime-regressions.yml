@@ -29,4 +29,9 @@ jobs:
           PACKAGE_AUTOLOAD: ${{ github.workspace }}/.test-core/core/vendor/autoload.php
         run: |
           for test in tests/runtime/*-test.php; do php "$test"; done
-          for test in tests/standalone/*.php; do [ "$test" = tests/standalone/bootstrap.php ] || php "$test"; done
+          for test in tests/standalone/*.php; do
+            case "$test" in
+              tests/standalone/bootstrap.php|tests/standalone/*-concurrency.php) continue ;;
+            esac
+            php "$test"
+          done

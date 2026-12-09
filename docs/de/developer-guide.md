@@ -121,3 +121,14 @@ Jede Aktion erfordert eine bestätigte Manager-Sitzung und `exec_module`. Besteh
 Änderungen benötigen einen tatsächlichen POST mit CSRF-Token im Body oder im Header `X-CSRF-TOKEN`; ein Token nur in der URL genügt nicht. Aktualisieren Sie eigene Lösch-/Duplikatlinks und Formulare entsprechend. Verbindungstests verwenden ebenfalls POST. Die Zahlungs-/Versandliste registriert beim Lesen keine Methoden mehr: Verwenden Sie **Verfügbare Methoden registrieren**.
 
 Die Standard-Galerierichtlinie verlangt für Änderungen zusätzlich `scommerce_catalog_edit`; bestehende CMS-Dateirechte bleiben erforderlich. Eigene Richtlinien und externe Manager-Handler müssen ihre Zugriffsprüfung selbst durchführen. CMS ModuleAccess bleibt bestehen. Änderungen am Paket-Checkout migrieren keine Website automatisch.
+
+
+## Bewertungen im Manager speichern
+
+`ReviewActionController` prüft POST, CSRF und `scommerce_reviews_edit` und übergibt den Body an `ReviewWriter`. Erlaubte Felder: `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Unbekannte Schlüssel und neue Datenbankspalten werden nicht automatisch schreibbar. `user`, `lang`, `created_at`, `updated_at` und `id` aus dem Payload werden ignoriert; ein geprüftes `i` bestimmt die Bewertung. Eine fehlende positive ID ergibt 404.
+
+Die Bewertung ist eine ganze Zahl von 1 bis 5, die Sichtbarkeit 0/1. Name, Titel, Vor- und Nachteile sind UTF-8-Texte bis 255 Zeichen; Nachrichten behalten die MEDIUMTEXT-Grenze. `product=0` erlaubt eine allgemeine Bewertung, positive IDs müssen existieren. `parent=0` steht für eine eigenständige Bewertung. Vorfahren müssen dasselbe Produkt und dieselbe Sprache haben, dürfen keinen Zyklus bilden und höchstens 100 Ebenen umfassen. Bewertungen mit Antworten können erst nach Anpassung der Antwortverknüpfungen gelöscht oder verschoben werden.
+
+Neue Bewertungen erhalten `user=0`, Serverzeitstempel und Sprache `base`; Antworten erben die Sprache der geprüften übergeordneten Bewertung. Bestehende Autoren, Sprachen und Erstellungsdaten bleiben erhalten. Das Datum im Formular ist schreibgeschützt. Ein Foto kann beibehalten oder entfernt werden; neue Pfade/URLs sind nicht erlaubt. Das Leeren löscht nur die Referenz.
+
+Validierung erfolgt vor Schreibzugriffen. Bewertung und Stimmenänderung werden gemeinsam unter Zeilensperren gespeichert oder zurückgerollt. Textänderungen und wiederholtes Speichern erzeugen keine weiteren Stimmen. Cache-Invalidierung erfolgt nach Commit im normalen CMS-Bootstrap. Keine neue Migration oder Composer-Abhängigkeit ist erforderlich; eigene Formulare müssen denselben Feldvertrag einhalten.

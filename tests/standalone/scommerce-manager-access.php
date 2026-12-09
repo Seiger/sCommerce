@@ -8,6 +8,7 @@ function request() { return evo()->make('request'); }
 /** Keep method discovery inside this test's owned directory. @since 1.5.0 */
 function base_path($path = '') { return $GLOBALS['managerTestRoot'] . '/' . $path; }
 require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/fixtures/MemorySessionHandler.php';
 
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -57,7 +58,7 @@ Container::setInstance($app);
 Facade::setFacadeApplication($app);
 $app->instance('events', new Dispatcher($app));
 $app->instance('translator', new Illuminate\Translation\Translator(new Illuminate\Translation\ArrayLoader(), 'en'));
-$app->instance('session', new Illuminate\Session\Store('b16', new Illuminate\Session\ArraySessionHandler(120)));
+$app->instance('session', new Illuminate\Session\Store('b16', new \Seiger\sCommerce\Tests\Fixtures\MemorySessionHandler()));
 $app->instance('cookie', new class {
     /** Return fixture defaults without reading visitor cookies. @since 1.5.0 */
     public function get($key, $default = null) { return $default; }

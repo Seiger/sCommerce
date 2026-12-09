@@ -124,3 +124,14 @@ Chaque action exige une session manager validée et `exec_module`. Les commandes
 Les modifications exigent un POST réel avec un jeton CSRF dans le corps ou l’en-tête `X-CSRF-TOKEN` ; un jeton présent uniquement dans l’URL ne suffit pas. Adaptez vos liens de suppression/duplication et vos formulaires. Les tests de connexion utilisent également POST. La consultation des listes de paiement/livraison n’enregistre plus les méthodes : utilisez **Enregistrer les méthodes disponibles**.
 
 La politique de galerie par défaut exige également `scommerce_catalog_edit` pour écrire, en conservant les droits fichiers du CMS. Les politiques personnalisées et handlers externes doivent effectuer leurs propres contrôles. CMS ModuleAccess reste requis. Modifier le checkout du paquet ne migre aucun site automatiquement.
+
+
+## Enregistrement des avis dans le manager
+
+`ReviewActionController` vérifie POST, CSRF et `scommerce_reviews_edit`, puis transmet le corps à `ReviewWriter`. Champs autorisés : `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Les clés inconnues et nouvelles colonnes de base ne deviennent pas modifiables automatiquement. Les valeurs `user`, `lang`, `created_at`, `updated_at` et `id` du payload sont ignorées ; un `i` validé désigne l’avis. Un ID positif absent renvoie 404.
+
+La note est un entier de 1 à 5, la visibilité 0/1. Nom, titre, avantages et inconvénients sont des textes UTF-8 de 255 caractères au maximum ; le message conserve la limite MEDIUMTEXT. `product=0` permet un avis général ; les ID positifs doivent exister. `parent=0` indique un avis indépendant. Les ancêtres doivent concerner le même produit et la même langue, sans cycle et sur 100 niveaux maximum. Un avis avec des réponses ne peut être supprimé ni déplacé sans modifier d’abord les liens des réponses.
+
+Les nouveaux avis reçoivent `user=0`, les horodatages serveur et la langue `base` ; une réponse hérite de la langue du parent validé. Les auteurs, langues et dates de création existants sont conservés. La date du formulaire est en lecture seule. La photo peut être conservée ou retirée ; aucun nouveau chemin/URL arbitraire n’est accepté. Seule la référence est effacée.
+
+La validation précède les écritures. L’avis et sa contribution aux votes sont enregistrés ou annulés ensemble sous verrouillage transactionnel. Modifier le texte ou répéter l’enregistrement n’ajoute pas de vote. Le cache est invalidé après commit dans le bootstrap CMS normal. Aucune nouvelle migration ou dépendance Composer n’est requise ; les formulaires personnalisés doivent respecter les mêmes champs.

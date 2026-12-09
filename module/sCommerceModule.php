@@ -2176,127 +2176,18 @@ switch ($get) {
         }
         break;
     case "reviewSave":
-        $all = request()->all();
-        unset($all['a'], $all['id']);
-        $requestId = (int)request()->input('i', 0);
-        $review = sReview::find($requestId);
-
-        if (!$review) {
-            $review = new sReview();
-        }
-
-        if ($review->product && $review->published) {
-            $product = sProduct::find($review->product);
-            if ($product) {
-                $votes = data_is_json($product->votes ?? '', true);
-                if ($votes && isset($votes[$review->rating])) {
-                    if ($votes[$review->rating] > 0) {
-                        $votes[$review->rating] = $votes[$review->rating] - 1;
-                        $votes['total'] = $votes['total'] > 0 ? $votes['total'] - 1 : 0;
-                    }
-
-                    $summ = 0;
-                    foreach ($votes as $key => $value) {
-                        if ((int)$key > 0) {
-                            $summ += (int)$key * (int)$value;
-                        }
-                    }
-
-                    $product->rating = round((int)$votes['total'] ? $summ / $votes['total'] : 0, 1);
-                    $product->votes = json_encode($votes);
-                    $product->update();
-                }
-            }
-        }
-
-        if (isset($all['product']) && (int)$all['product'] && isset($all['rating']) && (int)$all['rating'] && isset($all['published']) && (int)$all['published']) {
-            $product = sProduct::find($all['product']);
-            if ($product) {
-                $votes = data_is_json($product->votes ?? '', true);
-
-                if (!$votes) {
-                    if (!$votes) {
-                        $votes = [];
-                        $votes['total'] = 0;
-                        $votes['1'] = 0;
-                        $votes['2'] = 0;
-                        $votes['3'] = 0;
-                        $votes['3'] = 0;
-                        $votes['4'] = 0;
-                        $votes['5'] = 0;
-                    }
-                }
-
-                $votes[$all['rating']] = ($votes[$all['rating']] ?? 0) + 1;
-                $votes['total'] = ($votes['total'] ?? 0) + 1;
-
-                $summ = 0;
-                foreach ($votes as $key => $value) {
-                    if ((int)$key > 0) {
-                        $summ += (int)$key * (int)$value;
-                    }
-                }
-
-                $product->rating = round((int)$votes['total'] ? $summ / $votes['total'] : 0, 1);
-                $product->votes = json_encode($votes);
-                $product->update();
-            }
-        }
-
-        $columns = Schema::getColumnListing('s_reviews');
-        $columns = array_intersect($columns, array_keys($all));
-
-        if ($columns) {
-            foreach ($columns as $column) {
-                $review->{$column} = $all[$column] ?? '';
-            }
-            $review->save();
-        }
-        /*$review->product = (int)($all['product'] ?? 0);
-        $review->rating = (int)($all['rating'] ?? 5);
-        $review->name = $all['name'] ?? '';
-        $review->message = $all['message'] ?? '';
-        $review->published = (int)($all['published'] ?? 0);
-        $review->created_at = $all['created_at'];
-        $review->save();*/
-
+        $result = (new \Seiger\sCommerce\Controllers\ReviewActionController())->save(request());
+        if ($result->getStatusCode() >= 400) { throw new HttpResponseException($result); }
+        $reviewId = $result->getData(true)['review_id'];
         $_SESSION['itemaction'] = 'Saving Review';
-        $_SESSION['itemname'] = $review->name . (($review->toProduct ?? false) ? ' for ' . $review->toProduct->title : '');
-        $back = str_replace('&i=0', '&i=' . $review->id, (request()->back ?? '&get=review'));
+        $_SESSION['itemname'] = sReview::find($reviewId)?->name ?? '';
+        $back = str_replace('&i=0', '&i=' . $reviewId, (request()->back ?? '&get=review'));
         return header('Location: ' . sCommerce::moduleUrl() . $back);
     case "reviewDelete":
-        $requestId = (int)request()->input('i', 0);
-        $review = sReview::find($requestId);
+        $result = (new \Seiger\sCommerce\Controllers\ReviewActionController())->delete(request());
+        if ($result->getStatusCode() >= 400) { throw new HttpResponseException($result); }
         $_SESSION['itemaction'] = 'Deleting Review';
-        $_SESSION['itemname'] = $review->name . (($review->toProduct ?? false) ? ' for ' . $review->toProduct->title : '');
-
-        if ($review) {
-            if ($review->product && $review->published) {
-                $product = sProduct::find($review->product);
-                if ($product) {
-                    $votes = data_is_json($product->votes ?? '', true);
-                    if ($votes && isset($votes[$review->rating])) {
-                        if ($votes[$review->rating] > 0) {
-                            $votes[$review->rating] = $votes[$review->rating] - 1;
-                            $votes['total'] = $votes['total'] > 0 ? $votes['total'] - 1 : 0;
-                        }
-
-                        $summ = 0;
-                        foreach ($votes as $key => $value) {
-                            if ((int)$key > 0) {
-                                $summ += (int)$key * (int)$value;
-                            }
-                        }
-
-                        $product->rating = round((int)$votes['total'] ? $summ / $votes['total'] : 0, 1);
-                        $product->votes = json_encode($votes);
-                        $product->update();
-                    }
-                }
-            }
-            $review->delete();
-        }
-
+        $_SESSION['itemname'] = __('sCommerce::global.reviews');
         $back = request()->back ?? '&get=reviews';
         return header('Location: ' . sCommerce::moduleUrl() . $back);
     /*

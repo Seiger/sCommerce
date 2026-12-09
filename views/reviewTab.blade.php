@@ -45,12 +45,7 @@
             </div>
             <div class="input-group col">
                 <div class="input-group-append">
-                    <input id="created_at" class="form-control DatePicker" name="created_at" value="{{$item->created_at ?? ''}}" onblur="documentDirty=true;" placeholder="dd-mm-YYYY hh:mm:ss" autocomplete="off">
-                    <span class="input-group-append">
-                        <a class="btn text-danger" href="javascript:(0);" onclick="document.form.created_at.value='';documentDirty=true; return true;">
-                            <i class="fa fa-calendar-times-o" title="@lang('global.remove_date')"></i>
-                        </a>
-                    </span>
+                    <input id="created_at" class="form-control" value="{{$item->created_at ?? ''}}" readonly aria-readonly="true">
                 </div>
             </div>
         </div>
@@ -63,6 +58,18 @@
             </div>
             <div class="col">
                 <input id="product" class="form-control" name="product" value="{{$item->product ?? 0}}" onchange="documentDirty=true;">
+            </div>
+        </div>
+    </div>
+
+    <div class="row-col col-12">
+        <div class="row form-row">
+            <div class="col-auto col-title">
+                <label for="parent" style="width:7rem">@lang('sCommerce::global.review_parent') (ID)</label>
+            </div>
+            <div class="col">
+                <input id="parent" class="form-control" name="parent" value="{{$item->parent ?? 0}}" onchange="documentDirty=true;">
+                <small class="text-muted">@lang('sCommerce::global.review_parent_help')</small>
             </div>
         </div>
     </div>

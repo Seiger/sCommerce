@@ -9,8 +9,15 @@ for scenario in missing manager api product language empty unknown forwarded err
 done
 ```
 
-Run from the package root with PHP 8.4, SQLite and the dependencies of a compatible
+Run from the package root with SQLite, mbstring and the dependencies of a compatible
 Evolution CMS installation. The CMS is not bootstrapped; database checks use in-memory SQLite.
+
+For each change, run the relevant runtime tests and PHP lint on **PHP 8.4, 8.5
+and 8.6**. Missing local binaries/extensions require a prepared isolated runtime
+or an explicit blocked result; lint alone does not confirm runtime compatibility.
+Keep warnings/deprecations enabled and distinguish package failures from dependency
+failures. Tests requiring an explicit database fixture, such as `*-concurrency.php`,
+run separately with their documented opt-in environment and disposable database.
 
 ```sh
 export SCOMMERCE_TEST_AUTOLOAD=/path/to/site/core/vendor/autoload.php
@@ -107,3 +114,6 @@ php tests/standalone/scommerce-checkout-validation.php
 
 
 Manager authorization and explicit POST UI checks: [README.manager-access.md](README.manager-access.md). Authorized manager fixtures need the corresponding action grants; an `exec_module`-only actor is read-only for the new mutations.
+
+
+Manager review allowlist, atomic vote updates and opt-in row-lock tests: [README.review-write.md](README.review-write.md).
