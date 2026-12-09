@@ -88,3 +88,7 @@ Manager payment discovery and list failures skip the affected candidate or row w
 ## Automatic method discovery
 
 Payment and delivery discovery reads PHP declarations from the existing optimized Composer classmap without executing unrelated files. Namespace imports, aliases and indirect class/interface inheritance identify candidates; runtime Reflection then confirms the interface and rejects abstract classes. Third-party methods remain automatic, with no new registry. Saved configurations and instance identifiers are preserved; an unavailable delivery SDK no longer interrupts other list rows. Runtime-only aliases/declarations require an already-loaded class because their ancestry cannot be inferred safely. PHP tokenizer is required. Tests and limits: `tests/standalone/README.method-discovery.md`.
+
+## Order placement messages
+
+Standard and quick checkout return the existing `sCommerce::order.success` key translated from `lang/<locale>/order.php` in all six package locales. Current/configured fallback translations and namespace/JSON project overrides take priority; English is used when no usable message is available, even if the CMS has no fallback. This does not change global translation settings or claim payment completion. Legacy successful replay responses containing the raw key are translated without changing the receipt or repeating side effects; human-readable snapshots and failure responses are retained. No migration is needed. Tests and limits: `tests/standalone/README.order-messages.md`.

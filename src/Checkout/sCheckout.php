@@ -497,6 +497,7 @@ class sCheckout
      * 6. Send notifications (test orders: only to the context's test recipients) and clear checkout session data.
      * Explicit Idempotency-Key/form keys use durable replay protection; legacy unkeyed
      * calls retain this flow. Replays never rerun payment or notifications.
+     * A legacy raw success key in a saved replay is translated only in the response.
      *
      * @return array{
      *     success: bool,
@@ -508,10 +509,19 @@ class sCheckout
      */
     public function processOrder(): array
     {
-        return CheckoutSubmission::run('checkout', request()->all(), fn () => $this->processOrderOnce());
+        $result = CheckoutSubmission::run('checkout', request()->all(), fn () => $this->processOrderOnce());
+        if (($result['success'] ?? false) === true && ($result['message'] ?? null) === 'sCommerce::order.success') {
+            $result['message'] = self::orderSuccessMessage();
+        }
+        return $result;
     }
 
-    /** Execute one checkout after any opt-in replay reservation has been claimed. @since 1.5.0 */
+    /**
+     * Execute one checkout after any opt-in replay reservation has been claimed.
+     * Successful responses use the shared localized order message; payment failures
+     * retain their provider message. No translation fallback changes order/payment state.
+     * @since 1.5.0
+     */
     private function processOrderOnce(): array
     {
         // One scope: the order and its payment_info update produce a single OrderCreated.
@@ -657,7 +667,7 @@ class sCheckout
 
             $response = [
                 'success' => $paymentSuccess,
-                'message' => $paymentSuccess ? __('sCommerce::order.success') : ($paymentOutcome['message'] ?? 'Payment processing failed.'),
+                'message' => $paymentSuccess ? self::orderSuccessMessage() : ($paymentOutcome['message'] ?? 'Payment processing failed.'),
                 'order' => $order,
             ];
 
@@ -698,6 +708,8 @@ class sCheckout
      * Measured lines retain base-unit normalization and scaled-price totals after validation.
      * The trusted checkout context is resolved before the order is built.
      * A saved guest quick order receives a bounded session receipt for its private payment view.
+     * Legacy raw success keys in replay responses use the current translation without
+     * changing the stored receipt or repeating order/notification work.
      * An explicit Idempotency-Key/form key replays the saved result without creating
      * or notifying twice; unkeyed callers retain the legacy behavior.
      *
@@ -711,10 +723,19 @@ class sCheckout
     {
         $input = $data;
         unset($data['idempotency_key']);
-        return CheckoutSubmission::run('quick', $input, static fn () => self::quickOrderOnce($data));
+        $result = CheckoutSubmission::run('quick', $input, static fn () => self::quickOrderOnce($data));
+        if (($result['success'] ?? false) === true && ($result['message'] ?? null) === 'sCommerce::order.success') {
+            $result['message'] = self::orderSuccessMessage();
+        }
+        return $result;
     }
 
-    /** Build and save one quick order after opt-in replay admission. @since 1.5.0 */
+    /**
+     * Build and save one quick order after opt-in replay admission.
+     * A successful quick order uses the same translated placement message as checkout;
+     * it does not imply that payment has been completed.
+     * @since 1.5.0
+     */
     private static function quickOrderOnce(array $data): array
     {
         // Product lines are built by the server below, never accepted from the request.
@@ -961,9 +982,31 @@ class sCheckout
 
         return [
             'success' => true,
-            'message' => __('sCommerce::order.success'),
+            'message' => self::orderSuccessMessage(),
             'order' => $order,
         ];
+    }
+
+    /**
+     * Resolve the placement message while preserving the existing project override key.
+     *
+     * The translator's current/fallback locale wins, then its English override. If
+     * the CMS has no fallback or an override is empty/malformed, bundled English
+     * prevents returning a raw key after an order has already been saved. This does
+     * not mutate the translator's locale or fallback, or imply payment confirmation.
+     *
+     * @return string Human-readable order placement message
+     * @since 1.5.0
+     */
+    private static function orderSuccessMessage(): string
+    {
+        $key = 'sCommerce::order.success';
+        foreach ([null, 'en'] as $locale) {
+            $message = __($key, [], $locale);
+            if (is_string($message) && trim($message) !== '' && $message !== $key) { return $message; }
+        }
+        $english = require dirname(__DIR__, 2) . '/lang/en/order.php';
+        return $english['success'];
     }
 
     /**

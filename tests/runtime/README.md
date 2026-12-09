@@ -1,5 +1,8 @@
 # Runtime regression checks
 
+Standard/quick order placement translations and legacy replay messages:
+[../standalone/README.order-messages.md](../standalone/README.order-messages.md).
+
 Automatic payment/delivery discovery without broad vendor autoload:
 [../standalone/README.method-discovery.md](../standalone/README.method-discovery.md).
 

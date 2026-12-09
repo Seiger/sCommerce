@@ -1,5 +1,8 @@
 # Isolated sCommerce regression checks
 
+Order placement translations, project/fallback behavior and legacy success replays:
+[README.order-messages.md](README.order-messages.md).
+
 Automatic payment/delivery discovery through static declaration ancestry:
 [README.method-discovery.md](README.method-discovery.md).
 
