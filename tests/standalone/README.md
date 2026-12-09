@@ -1,5 +1,8 @@
 # Isolated sCommerce regression checks
 
+Orders filtering by complete payment-instance keys, real Blade and navigation:
+[README.order-payment-filter.md](README.order-payment-filter.md).
+
 Order placement translations, project/fallback behavior and legacy success replays:
 [README.order-messages.md](README.order-messages.md).
 

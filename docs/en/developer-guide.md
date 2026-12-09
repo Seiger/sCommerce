@@ -92,3 +92,7 @@ Payment and delivery discovery reads PHP declarations from the existing optimize
 ## Order placement messages
 
 Standard and quick checkout return the existing `sCommerce::order.success` key translated from `lang/<locale>/order.php` in all six package locales. Current/configured fallback translations and namespace/JSON project overrides take priority; English is used when no usable message is available, even if the CMS has no fallback. This does not change global translation settings or claim payment completion. Legacy successful replay responses containing the raw key are translated without changing the receipt or repeating side effects; human-readable snapshots and failure responses are retained. No migration is needed. Tests and limits: `tests/standalone/README.order-messages.md`.
+
+## Payment-instance filters in Orders
+
+Orders options, selection and SQL use the complete payment `key` from `getIdentifier()` (name plus identifier for BasePaymentMethod), so instances sharing a name remain separate. Provider settings cannot override `key` in `getPayments()` or `getPayment()`. New URLs use `payment_method[]=card_A&payment_method[]=card_B` to preserve opaque values; legacy scalar keys and built-in CSV URLs such as `payment_method=cash,bank_invoice` still work. A base name does not select arbitrary instances. Changing/resetting the menu preserves other filters and resets pagination. Stored keys keep their existing format; no migration is needed. Tests and limits: `tests/standalone/README.order-payment-filter.md`.

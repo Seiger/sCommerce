@@ -1,5 +1,8 @@
 # Runtime regression checks
 
+Complete payment keys in Orders filters and browser-independent navigation checks:
+[../standalone/README.order-payment-filter.md](../standalone/README.order-payment-filter.md).
+
 Standard/quick order placement translations and legacy replay messages:
 [../standalone/README.order-messages.md](../standalone/README.order-messages.md).
 

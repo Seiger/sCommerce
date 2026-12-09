@@ -328,21 +328,24 @@ class sCheckout
      * Retrieve all available payment methods.
      *
      * This method returns a list of all registered payment methods with their details.
-     * The returned array includes the name, title, description, additional details,
-     * and settings for each payment method.
+     * Each instance has a canonical `key` from getIdentifier() (name plus identifier
+     * for BasePaymentMethod). Consumers must use this key for selection/filtering;
+     * several instances can share a name. Flattened provider settings cannot replace
+     * the system id/key/name/title/description fields.
      *
      * @return array An array of payment methods, where each method includes:
-     *               - `name` (string): The unique identifier of the payment method.
+     *               - `key` (string): The unique checkout key of this instance.
+     *               - `name` (string): The provider name, shared by its instances.
      *               - `title` (string): The localized title of the payment method.
      *               - `description` (string): The localized description of the payment method.
-     *               - `settings` (array): Configuration settings specific to the payment method.
+     *               - Additional settings are flattened into the same array.
      */
     public function getPayments(): array
     {
         $methods = [];
 
         if (sCommerce::config('basic.payments_on', 1) == 1) {
-            $reservedKeys = ['id', 'name', 'title', 'description'];
+            $reservedKeys = ['id', 'key', 'name', 'title', 'description'];
 
             foreach ($this->paymentMethods as $methodName => $methodInstance) {
                 $settings = $methodInstance->getSettings();
@@ -376,22 +379,24 @@ class sCheckout
     }
 
     /**
-     * Retrieve the details of a specific payment method by its name.
+     * Retrieve the details of a specific payment instance by its complete checkout key.
      *
-     * This method fetches the details of a registered payment method based on its unique name.
-     * If the payment method is not found, an exception is thrown.
+     * The key must match getIdentifier(), including the configured identifier.
+     * Provider settings cannot override system metadata, including `key`.
+     * If the payment instance is not found, an exception is thrown.
      *
      * Example usage:
      * ```php
      * $payment = $sCheckout->getPayment('cash');
      * ```
      *
-     * @param string $methodName The unique name of the payment method to retrieve.
+     * @param string $methodName The complete checkout key of the payment instance.
      * @return array An associative array containing the payment method details:
-     *               - `name` (string): The unique identifier of the payment method.
+     *               - `key` (string): The unique checkout key of this instance.
+     *               - `name` (string): The provider name, shared by its instances.
      *               - `title` (string): The localized title of the payment method.
      *               - `description` (string): The localized description of the payment method.
-     *               - `settings` (array): Configuration settings specific to the payment method.
+     *               - Additional settings are flattened into the same array.
      *
      * @throws \InvalidArgumentException If the payment method is not found.
      */
@@ -407,7 +412,7 @@ class sCheckout
             throw new \InvalidArgumentException("Payment method '{$methodName}' not found.");
         }
 
-        $reservedKeys = ['id', 'name', 'title', 'description'];
+        $reservedKeys = ['id', 'key', 'name', 'title', 'description'];
         $settings = $methodInstance->getSettings();
         $filteredSettings = array_diff_key($settings, array_flip($reservedKeys));
 

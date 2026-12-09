@@ -158,7 +158,7 @@
                                 <strong class="scom-orders-choice-menu__title scom-orders-choice-menu__title--section">@lang('sCommerce::global.payment_methods')</strong>
                                 @foreach($paymentMethods as $method)
                                     <label class="scom-orders-choice">
-                                        <input type="checkbox" data-filter-param="payment_method" value="{{$method['name'] ?? ''}}" @checked(in_array((string) ($method['name'] ?? ''), $selectedPaymentMethods, true))>
+                                        <input type="checkbox" data-filter-param="payment_method" value="{{$method['key'] ?? $method['name'] ?? ''}}" @checked(in_array((string) ($method['key'] ?? $method['name'] ?? ''), $selectedPaymentMethods, true))>
                                         <span class="scom-orders-choice__box" aria-hidden="true">@svg('tabler-check')</span>
                                         <span class="scom-orders-choice__label">{{$method['title'] ?? $method['name'] ?? ''}}</span>
                                     </label>
@@ -456,7 +456,9 @@
         const navigate = function (reset) {
             const url = new URL(window.location.href);
             params.forEach(function (param) {
-                url.searchParams.delete(param);
+                Array.from(url.searchParams.keys()).forEach(function (key) {
+                    if (key === param || key.startsWith(param + '[')) url.searchParams.delete(key);
+                });
             });
 
             if (!reset) {
@@ -465,7 +467,11 @@
                         .map(function (input) { return input.value; })
                         .filter(Boolean);
                     if (values.length) {
-                        url.searchParams.set(param, values.join(','));
+                        if (param === 'payment_method') {
+                            values.forEach(function (value) { url.searchParams.append(param + '[]', value); });
+                        } else {
+                            url.searchParams.set(param, values.join(','));
+                        }
                     }
                 });
             }

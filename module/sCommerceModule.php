@@ -435,7 +435,12 @@ switch ($get) {
         };
         $selectedStatuses = array_values(array_filter(array_map('intval', $parseFilterValues(request()->input('status', []))), static fn($value) => isset($dbStatuses[$value])));
         $selectedPaymentStatuses = array_values(array_filter(array_map('intval', $parseFilterValues(request()->input('payment_status', []))), static fn($value) => isset($dbPaymentStatuses[$value])));
-        $selectedPaymentMethods = $parseFilterValues(request()->input('payment_method', []));
+        $paymentFilter = request()->input('payment_method', []);
+        // Array values are opaque checkout keys. Keep commas/whitespace inside an
+        // identifier; legacy scalar URLs still use the comma-separated parser.
+        $selectedPaymentMethods = is_array($paymentFilter)
+            ? array_values(array_unique(array_filter($paymentFilter, static fn ($key) => is_string($key) && $key !== '')))
+            : $parseFilterValues(is_string($paymentFilter) || is_int($paymentFilter) ? $paymentFilter : '');
         $selectedDeliveryMethods = $parseFilterValues(request()->input('delivery_method', []));
         $selectedDomains = $parseFilterValues(request()->input('domain', []));
         $validDate = static function (string $value): string {
@@ -462,7 +467,7 @@ switch ($get) {
         if ($selectedDomains) {$query->whereIn('domain', $selectedDomains);}
         if ($selectedStatuses) {$query->whereIn('status', $selectedStatuses);}
         if ($selectedPaymentStatuses) {$query->whereIn('payment_status', $selectedPaymentStatuses);}
-        if ($selectedPaymentMethods) {$query->whereIn(DB::raw("JSON_UNQUOTE(JSON_EXTRACT(payment_info, '$.method'))"), $selectedPaymentMethods);}
+        if ($selectedPaymentMethods) {$query->whereIn('payment_info->method', $selectedPaymentMethods);}
         if ($selectedDeliveryMethods) {$query->whereIn(DB::raw("JSON_UNQUOTE(JSON_EXTRACT(delivery_info, '$.method'))"), $selectedDeliveryMethods);}
         if ($dateFrom !== '') {$query->whereDate('created_at', '>=', $dateFrom);}
         if ($dateTo !== '') {$query->whereDate('created_at', '<=', $dateTo);}
@@ -510,7 +515,7 @@ switch ($get) {
         $data['selectedDomains'] = $selectedDomains;
         $data['paymentStatuses'] = array_intersect_key(sOrder::listPaymentStatuses(), $dbPaymentStatuses);
         try {
-            $data['paymentMethods'] = collect(sCheckout::getPayments())->keyBy('name');
+            $data['paymentMethods'] = collect(sCheckout::getPayments())->keyBy('key');
         } catch (\Throwable) {
             $data['paymentMethods'] = collect();
         }
