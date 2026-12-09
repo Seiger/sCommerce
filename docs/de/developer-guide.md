@@ -172,3 +172,7 @@ Teilaktualisierungen einer Adresse verwenden die Regeln der gewählten Methode a
 Vor dem Speichern validiert Checkout die Lieferung nach der autoritativen Warenkorbaktualisierung und berechnet ihren Preis neu. Pickup akzeptiert die ältere Adresszeichenfolge oder den konfigurierten Standortindex des Widgets. Der Manager maskiert Feldnamen und Werte und zeigt verschachtelte Altdaten als Text. Keine Migration erforderlich. Methodenspezifische Adressformate und Preislogik bleiben Aufgabe des Anbieters.
 
 Fixtures, PHP 8.4/8.5/8.6, Kompatibilität und Testgrenzen: `tests/standalone/README.delivery-input.md`.
+
+## Lokale Sprachdateien
+
+Die Modulregistrierung verwendet die persönliche Managersprache aus der Sitzung oder, falls sie fehlt, die globale Sprache aus dem erzeugten Cache. `LanguageFile` akzeptiert eine einzelne Locale-Kennung und eine lesbare Datei, deren kanonischer Pfad im Sprachverzeichnis bleibt; ungültige oder fehlende Locales verwenden `en`. Der Cache wird als Text gelesen. Google Merchant Feed prüft Länderdateien auf dieselbe Weise. CMS-Übersetzungsnamensräume und projektspezifische Überschreibungen bleiben erhalten. Regressionstests und Grenzen: `tests/standalone/README.language-files.md`.

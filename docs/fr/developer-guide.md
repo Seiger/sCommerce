@@ -175,3 +175,7 @@ Les mises à jour partielles utilisent les règles du mode sélectionné même s
 Avant sauvegarde, checkout valide la livraison après le rafraîchissement autoritatif du panier et recalcule son coût. Pickup accepte l’ancienne chaîne d’adresse ou l’indice d’un lieu configuré du widget. Le manager échappe libellés et valeurs et affiche les anciennes données imbriquées comme texte. Aucune migration nécessaire. Les formats d’adresse et la logique du prix restent sous la responsabilité du prestataire.
 
 Fixtures, PHP 8.4/8.5/8.6, compatibilité et limites : `tests/standalone/README.delivery-input.md`.
+
+## Fichiers de langue locaux
+
+L’enregistrement du module utilise la langue personnelle du gestionnaire dans la session ou, à défaut, la langue globale du cache généré. `LanguageFile` accepte un identifiant de locale unique et un fichier lisible dont le chemin canonique reste dans le répertoire des langues ; les locales invalides ou absentes utilisent `en`. Le cache est lu comme du texte. Google Merchant Feed applique le même contrôle aux fichiers des pays. Les espaces de traduction du CMS et les surcharges du projet sont conservés. Tests de régression et limites : `tests/standalone/README.language-files.md`.

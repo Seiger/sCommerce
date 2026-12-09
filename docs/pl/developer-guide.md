@@ -169,3 +169,7 @@ Częściowe zmiany adresu korzystają z reguł bieżącej metody także bez pono
 Przed zapisem checkout waliduje dostawę po odświeżeniu koszyka z danych serwera i ponownie oblicza koszt. Pickup przyjmuje starszy tekst adresu lub indeks skonfigurowanego punktu z widżetu. Manager escapuje etykiety i wartości oraz wyświetla starsze zagnieżdżone dane jako tekst. Migracja nie jest potrzebna. Format adresu i logika ceny danej metody pozostają odpowiedzialnością operatora.
 
 Fixtures, PHP 8.4/8.5/8.6, zgodność i ograniczenia: `tests/standalone/README.delivery-input.md`.
+
+## Lokalne pliki językowe
+
+Rejestracja modułu używa osobistego języka menedżera z sesji lub, gdy go brakuje, języka globalnego z wygenerowanej pamięci podręcznej. `LanguageFile` akceptuje pojedynczy identyfikator lokalizacji i czytelny plik, którego ścieżka kanoniczna pozostaje w katalogu językowym; nieprawidłowe lub brakujące lokalizacje używają `en`. Pamięć podręczna jest odczytywana jako tekst. Google Merchant Feed tak samo sprawdza pliki nazw krajów. Przestrzenie tłumaczeń CMS i nadpisania projektu pozostają zachowane. Testy regresji i ich ograniczenia: `tests/standalone/README.language-files.md`.

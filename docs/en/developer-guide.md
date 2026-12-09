@@ -76,3 +76,7 @@ Partial delivery updates use the currently selected method's rules even when a l
 Final checkout validates delivery after authoritative cart refresh and recalculates its cost before saving. Pickup accepts a legacy address string or the shipped widget's configured location index. The manager escapes labels/values and displays nested legacy values as escaped text. No migration is required. Method-specific address formats and custom quote logic remain the provider's responsibility.
 
 Fixtures, PHP 8.4/8.5/8.6 commands, compatibility rules and verification limits: `tests/standalone/README.delivery-input.md`.
+
+## Local language files
+
+Module registration uses the personal manager language from the session, or the global language from the generated cache when the personal value is absent. `LanguageFile` accepts a single locale identifier and a readable file whose canonical path stays inside the language directory; invalid or missing locales use `en`. The cache is read as text. Google Merchant Feed applies the same check to country files. CMS translation namespaces and project overrides are unchanged. Regression coverage and limits: `tests/standalone/README.language-files.md`.

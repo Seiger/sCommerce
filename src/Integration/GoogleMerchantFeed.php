@@ -13,6 +13,7 @@ use Seiger\sCommerce\Controllers\sCommerceController;
 use Seiger\sCommerce\Facades\sCommerce;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Services\MeasuredQuantity;
+use Seiger\sCommerce\Services\LanguageFile;
 use Seiger\sGallery\Models\sGalleryModel as sGalleryModel;
 use Seiger\sLang\Facades\sLang;
 use Seiger\sTask\Models\sTaskModel;
@@ -1891,7 +1892,10 @@ class GoogleMerchantFeed extends BaseWorker
     }
 
     /**
-     * Load countries from manager language file and map to ISO codes.
+     * Load countries from a confined manager language file and map to ISO codes.
+     *
+     * The raw manager setting must identify a locale, not a path. Missing or
+     * invalid files use English; if English is absent, return an empty list.
      *
      * @return array Array of ISO country codes => country names in admin language
      */
@@ -1904,14 +1908,10 @@ class GoogleMerchantFeed extends BaseWorker
         $idToIso = $this->getCountryIdToIsoMap();
 
         // Load country file for admin language
-        $countryFile = EVO_BASE_PATH . 'manager/includes/lang/country/' . $adminLang . '_country.inc.php';
-        if (!file_exists($countryFile)) {
-            // Fallback to English if language file doesn't exist
-            $countryFile = EVO_BASE_PATH . 'manager/includes/lang/country/en_country.inc.php';
-        }
+        $countryFile = LanguageFile::resolve(EVO_BASE_PATH . 'manager/includes/lang/country', $adminLang, '_country.inc.php');
 
         $countries = [];
-        if (file_exists($countryFile)) {
+        if ($countryFile !== null) {
             $_country_lang = [];
             include $countryFile;
 

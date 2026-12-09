@@ -1,5 +1,8 @@
 # Isolated sCommerce regression checks
 
+Local module/country language includes, session/cache fallback and path confinement:
+[README.language-files.md](README.language-files.md).
+
 The not-found listener checks need only PHP, without CMS dependencies. Run each
 scenario in a separate process because Manager/API mode constants are immutable:
 

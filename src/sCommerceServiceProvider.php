@@ -7,6 +7,7 @@ use Seiger\sCommerce\Checkout\sCheckout;
 use Seiger\sCommerce\Events\DomainEventRecorder;
 use Seiger\sCommerce\Filter\sFilter;
 use Seiger\sCommerce\Services\ProductGalleryPolicy;
+use Seiger\sCommerce\Services\LanguageFile;
 use Seiger\sCommerce\Services\sPriceResolver;
 use Seiger\sCommerce\Wishlist\sWishlist;
 use Seiger\sGallery\Services\GalleryAccess;
@@ -249,8 +250,10 @@ class sCommerceServiceProvider extends ServiceProvider
      * Register the sCommerce module in EvolutionCMS manager.
      *
      * Registers the sCommerce module with the EvolutionCMS manager interface,
-     * including title, icon, and language-specific configuration.
-     * Only executed in manager mode.
+     * including title and icon. Personal language comes from the manager session;
+     * otherwise the global language is read as data from the generated cache.
+     * Invalid, missing or out-of-root language files fall back to bundled English.
+     * Only executed in manager mode; the cache is never evaluated as PHP here.
      *
      * @return void
      */
@@ -262,13 +265,17 @@ class sCommerceServiceProvider extends ServiceProvider
         } else {
             if (is_file(evo()->getSiteCacheFilePath())) {
                 $siteCache = file_get_contents(evo()->getSiteCacheFilePath());
-                preg_match('@\$c\[\'manager_language\'\]="\w+@i', $siteCache, $matches);
-                if (count($matches)) {
-                    $lang = str_replace('$c[\'manager_language\']="', '', $matches[0]);
+                preg_match('~(?:^|;|<\\?php)\\s*\\$c\\[[\'\"]manager_language[\'\"]\\]\\s*=\\s*([\'\"])([^\'\"\\r\\n]*)\\1\\s*;~m', $siteCache, $matches);
+                if (isset($matches[2])) {
+                    $lang = $matches[2];
                 }
             }
         }
-        $lang = include dirname(__DIR__) . '/lang/' . $lang . '/global.php';
+        $file = LanguageFile::resolve(dirname(__DIR__) . '/lang', $lang);
+        if ($file === null) {
+            throw new \RuntimeException('sCommerce English module translations are missing.');
+        }
+        $lang = include $file;
         $this->app->registerModule($lang['title'], dirname(__DIR__) . '/module/sCommerceModule.php', $lang['icon']);
     }
 }
