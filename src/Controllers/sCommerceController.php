@@ -20,6 +20,12 @@ use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Services\MeasuredQuantity;
 use Seiger\sLang\Models\sLangContent;
 
+/**
+ * Shared manager/catalogue helpers, including persistence of manager settings.
+ *
+ * Settings writers accept the package's request sections and store data-only PHP
+ * arrays in the existing core custom-config files; callers authorize the action.
+ */
 class sCommerceController
 {
     /**
@@ -70,17 +76,20 @@ class sCommerceController
     }
 
     /**
-     * Update file currencies
+     * Save submitted currency rates as PHP literals in the core custom config.
      *
-     * This method updates the file currencies based on the provided tabs array.
-     * It generates a PHP file with the updated settings and saves it in a specific location.
+     * Keeps the existing numeric conversions and fixed file name. Invalid data or
+     * a failed atomic replacement raises an exception without truncating the old file.
      *
-     * @return bool
+     * @return bool True after the complete configuration replaces the previous file.
+     * @throws \InvalidArgumentException When no rates or unsupported values are supplied.
+     * @throws \RuntimeException When the configuration cannot be replaced.
      */
     public function updateCurrenciesConfigs(): bool
     {
         $filters = ['currencies'];
-        $all = request()->all();
+        $all = $this->configRequestData($filters);
+        $config = [];
 
         // Data array formation
         foreach ($filters as $filter) {
@@ -112,29 +121,29 @@ class sCommerceController
             }
         }
 
-        // Preparation of deadlines with data
-        $string = '<?php return ' . $this->dataToString($config['currencies']) . ';';
-
-        // Save the config
-        $handle = fopen(EVO_CORE_PATH . 'custom/config/seiger/settings/sCommerceCurrencies.php', "w");
-        fwrite($handle, $string);
-        fclose($handle);
+        if (empty($config['currencies'])) {
+            throw new \InvalidArgumentException('No currency rates were supplied.');
+        }
+        $this->writeConfigFile('sCommerceCurrencies.php', $config['currencies']);
 
         return true;
     }
 
     /**
-     * Update file configurations
+     * Save the supported manager settings sections in the core custom config.
      *
-     * This method updates the file configurations based on the provided tabs array.
-     * It generates a PHP file with the updated settings and saves it in a specific location.
+     * Retains constructor, currency and measured-quantity normalization. Custom
+     * keys inside supported sections remain data; unrelated request fields are ignored.
+     * A failed write leaves the last complete file available to concurrent readers.
      *
-     * @return bool
+     * @return bool True after the complete configuration replaces the previous file.
+     * @throws \InvalidArgumentException When no settings or unsupported values are supplied.
+     * @throws \RuntimeException When the configuration cannot be replaced.
      */
     public function updateFileConfigs(): bool
     {
         $filters = ['basic', 'cart', 'constructor', 'currencies', 'notifications', 'orders', 'product', 'products', 'shipping'];
-        $all = request()->all();
+        $all = $this->configRequestData($filters);
 
         if (isset($all['main_product_constructors']) && is_array($all['main_product_constructors']) && count($all['main_product_constructors'])) {
             $keys = array_keys($all['main_product_constructors']);
@@ -204,19 +213,17 @@ class sCommerceController
             }
         }
 
+        if ($config === []) {
+            throw new \InvalidArgumentException('No supported settings were supplied.');
+        }
+
         // Invalid measured quantity defaults keep their stored values.
         if (isset($config['product']) && is_array($config['product'])) {
             $previous = sCommerce::config('product', []);
             $config['product'] = MeasuredQuantity::sanitizeSettings($config['product'], is_array($previous) ? $previous : [], $this->settingsErrors);
         }
 
-        // Preparation of deadlines with data
-        $string = '<?php return ' . $this->dataToString($config) . ';';
-
-        // Save the config
-        $handle = fopen(EVO_CORE_PATH . 'custom/config/seiger/settings/sCommerce.php', "w");
-        fwrite($handle, $string);
-        fclose($handle);
+        $this->writeConfigFile('sCommerce.php', $config);
 
         return true;
     }
@@ -1146,34 +1153,145 @@ class sCommerceController
     }
 
     /**
-     * Convert data to a string representation.
+     * Export settings as PHP literals without interpolation or object reconstruction.
      *
-     * @param mixed $data The data to convert.
-     * @return string The string representation of the data.
+     * Strings and array keys are preserved, including quotes, Unicode and line breaks.
+     * Only arrays, null, strings, booleans, integers and finite floats may be persisted.
+     *
+     * @param mixed $data Settings data, never objects or resources.
+     * @return string A PHP expression containing only the supplied data.
+     * @throws \InvalidArgumentException When a value cannot be safely persisted.
      */
     protected function dataToString(mixed $data): string
     {
-        ob_start();
-        var_dump($data);
-        $data = ob_get_contents();
-        ob_end_clean();
+        $this->validateConfigData($data);
+        return var_export($data, true);
+    }
 
-        $data = Str::of($data)->replaceMatches('/string\(\d+\) .*/', function ($match) {
-            return substr($match[0], (strpos($match[0], ') ') + 2)) . ',';
-        })->replaceMatches('/bool\(\w+\)/', function ($match) {
-            return str_replace(['bool(', ')'], ['', ','], $match[0]);
-        })->replaceMatches('/int\(\d+\)/', function ($match) {
-            return str_replace(['int(', ')'], ['', ','], $match[0]);
-        })->replaceMatches('/float\(\d+\.\d+\)/', function ($match) {
-            return str_replace(['float(', ')'], ['', ','], $match[0]);
-        })->replaceMatches('/array\(\d+\) /', function ($match) {
-            return str_replace($match[0], '', $match[0]);
-        })->replaceMatches('/=>\n[ \t]{1,}/', function () {
-            return ' => ';
-        })->replaceMatches('/  /', function () {
-            return '    ';
-        })->remove('[')->remove(']')->replace('{', '[')->replace('}', '],')->rtrim(",\n");
-
+    /**
+     * Select supported request sections and reject unsupported types before coercion.
+     *
+     * Constructor form data is accepted only by the general settings writer. Other
+     * request fields, including uploads and CSRF/routing fields, are not config data.
+     *
+     * @param list<string> $sections Allowed settings prefixes without the double underscore.
+     * @return array<string, mixed> Literal-data request values for the selected sections.
+     * @throws \InvalidArgumentException For unsupported values inside a selected section.
+     * @since 1.5.0
+     */
+    private function configRequestData(array $sections): array
+    {
+        $data = [];
+        foreach (request()->all() as $key => $value) {
+            if (!is_string($key)) {
+                continue;
+            }
+            $supported = $key === 'main_product_constructors' && in_array('constructor', $sections, true);
+            foreach ($sections as $section) {
+                $supported = $supported || str_starts_with($key, $section . '__');
+            }
+            if ($supported) {
+                $this->validateConfigData($value);
+                $data[$key] = $value;
+            }
+        }
         return $data;
+    }
+
+    /**
+     * Refuse executable/object values and bound recursion before exporting settings.
+     *
+     * The depth limit also rejects recursive arrays supplied by an internal caller.
+     * Dynamic constructor/currency keys are deliberately preserved as literal data.
+     *
+     * @param mixed $data A settings value or nested array.
+     * @param int $depth Current array nesting depth, at most 32.
+     * @return void
+     * @throws \InvalidArgumentException For unsupported values or excessive nesting.
+     * @since 1.5.0
+     */
+    private function validateConfigData(mixed $data, int $depth = 0): void
+    {
+        if ($depth > 32) {
+            throw new \InvalidArgumentException('Settings exceed the supported nesting depth.');
+        }
+        if (is_array($data)) {
+            foreach ($data as $value) {
+                $this->validateConfigData($value, $depth + 1);
+            }
+            return;
+        }
+        if ($data === null || is_string($data) || is_bool($data) || is_int($data)
+            || (is_float($data) && is_finite($data))) {
+            return;
+        }
+        throw new \InvalidArgumentException('Settings must contain only arrays and scalar data.');
+    }
+
+    /**
+     * Replace one of the package config files after a complete same-directory write.
+     *
+     * Readers see the old or the new PHP array, never an intentionally truncated file.
+     * New files allow owner read/write and group read; existing stricter permissions
+     * are retained. Failures remove only the temporary file and propagate to the caller.
+     *
+     * @param string $filename sCommerce.php or sCommerceCurrencies.php, never request input.
+     * @param array<array-key, mixed> $data Complete configuration to persist.
+     * @return void
+     * @throws \InvalidArgumentException For an unsupported file name or data value.
+     * @throws \RuntimeException When writing, permissions or atomic replacement fail.
+     * @since 1.5.0
+     */
+    protected function writeConfigFile(string $filename, array $data): void
+    {
+        if (!in_array($filename, ['sCommerce.php', 'sCommerceCurrencies.php'], true)) {
+            throw new \InvalidArgumentException('Unsupported settings file.');
+        }
+        $contents = "<?php\n\nreturn " . $this->dataToString($data) . ";\n";
+        $directory = realpath(EVO_CORE_PATH . 'custom/config/seiger/settings');
+        if ($directory === false || !is_dir($directory)) {
+            throw new \RuntimeException('The settings directory is unavailable.');
+        }
+        $path = $directory . DIRECTORY_SEPARATOR . $filename;
+        clearstatcache(true, $path);
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('The settings target must be a regular file.');
+        }
+        $permissions = 0640;
+        if (is_file($path)) {
+            $previous = @fileperms($path);
+            if ($previous === false) {
+                throw new \RuntimeException('Unable to read settings file permissions.');
+            }
+            $permissions &= $previous;
+        }
+
+        $temporary = @tempnam($directory, '.scommerce-');
+        if ($temporary === false) {
+            throw new \RuntimeException('Unable to create a temporary settings file.');
+        }
+        try {
+            // tempnam may silently fall back to the system directory on failure.
+            if (dirname($temporary) !== $directory) {
+                throw new \RuntimeException('Unable to create a same-directory settings file.');
+            }
+            if (@file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents)) {
+                throw new \RuntimeException('Unable to write the complete settings file.');
+            }
+            if (!@chmod($temporary, $permissions)) {
+                throw new \RuntimeException('Unable to restrict settings file permissions.');
+            }
+            if (!@rename($temporary, $path)) {
+                throw new \RuntimeException('Unable to replace the settings file.');
+            }
+            clearstatcache(true, $path);
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($path, true);
+            }
+        } finally {
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
+        }
     }
 }

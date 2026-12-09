@@ -42,6 +42,7 @@ php tests/standalone/scommerce-measured-quantities.php
 php tests/standalone/scommerce-actual-quantities.php
 php tests/standalone/scommerce-line-parts.php
 php tests/standalone/scommerce-currency-settings.php
+php tests/standalone/scommerce-config-files.php
 node tests/standalone/scommerce-bulk-status.mjs
 node tests/standalone/scommerce-bulk-export.mjs
 node tests/standalone/scommerce-review.mjs
@@ -58,6 +59,11 @@ node tests/standalone/scommerce-currency-settings.mjs
 Package classes, Blade templates and translations are loaded from this checkout,
 not the installed consumer copy. These checks do not replace browser QA.
 The new-order checks cover draft initialization and rendering, not order creation.
+
+`scommerce-config-files.php` writes only to a fresh native temporary directory.
+It checks both manager settings writers, PHP-literal round trips, rejected values,
+failed/partial writes, file permissions and concurrent readers/writers. Its child
+processes use the same temporary fixture; no CMS or site configuration is loaded.
 
 `scommerce-measured-quantities.php` compares the piece cart and order JSON with
 `fixtures/piece-cart-master.json`, captured from `master` by `fixtures/piece-cart-capture.php`; the
