@@ -150,3 +150,9 @@ Manager und Storefront verwenden denselben Scope mit eigenen Sichtbarkeitsregeln
 Nach der bisherigen Markup-/Zeichennormalisierung bleiben nur Wörter mit mehr als zwei Unicode-Zeichen. Ein beliebiges Wort kann in einem beliebigen Feld passen; jedes Wort zählt einen Punkt pro passendem Feld, einschließlich Wiederholungen. Es gibt keinen Phrasenbonus und keine Produktsuchmodi. `%` und `_` behalten ihre LIKE-Platzhalterfunktion innerhalb beibehaltener Wörter; Aliase werden nicht durchsucht. Ohne search gibt es keine Bewertung; ein vorhandener Wert ohne verbleibende Wörter ergänzt null Punkte ohne Filterung.
 
 Der Manager behält zusätzliche Sortierung, Paginierung und Sichtbarkeit unveröffentlichter Attribute; explizites `active()` schließt sie aus. Eigene Modell-/Übersetzungs-/Manager-Tests und Grenzen: `tests/standalone/README.attribute-search.md`.
+
+## Sprache in CSV-Abfragen
+
+CSV übergibt Sprachwerte über Bindings in WHERE und CASE-Sortierung. Bestehende Aliasquellen bevorzugen `en` vor der konfigurierten Sprache; SEO-Lesezugriffe bevorzugen `base` vor der Standardsprache. Importierte SEO-Daten der Standardsprache werden base zugeordnet und können eine ältere Standardsprachenzeile wiederverwenden. Explizite SEO-Zielsprachen bleiben gebunden. Ressourcen-, Typ- und Domainfilter bleiben erhalten.
+
+Bestehende Konfigurationsnormalisierung und Parser für sprachindizierte CSV-Köpfe behalten ihr Verhalten; Bindings validieren keine Sprachcodes. Globale Spracheinstellungen gehören zu CMS/sLang; CSV-Importe schreiben `s_lang_default` nicht. Getrennte Konfigurations-, Kopf- und SQL-Fixtures, PHP 8.4/8.5/8.6 und Testgrenzen: `tests/standalone/README.csv-languages.md`.

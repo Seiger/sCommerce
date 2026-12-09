@@ -54,3 +54,9 @@ Manager and storefront APIs share this scope while retaining their own publicati
 After existing markup/punctuation normalization, only words longer than two Unicode characters remain. Any retained word may match any field; each word contributes one point per matching field, including repeated words. There is no full-phrase bonus or product search mode. `%` and `_` retain LIKE wildcard meaning inside retained words; aliases are excluded. Absent search adds no score; a present value without retained words adds zero points without filtering.
 
 The manager retains its secondary sorting, pagination and visibility of unpublished attributes; explicit `active()` excludes them. Dedicated model/translation/manager checks and limits: `tests/standalone/README.attribute-search.md`.
+
+## CSV language queries
+
+CSV locale selection uses bindings in WHERE and CASE ordering. Existing alias sources prefer `en` before the configured language; SEO reads prefer `base` before the default locale. Imported default-language SEO maps to base and may reuse a legacy default-locale row. Explicit SEO targets remain bound values. Resource/type/domain filters stay in place.
+
+Existing config normalization and indexed-header parsers retain their behavior; SQL bindings do not validate locale syntax. Global language settings belong to CMS/sLang; CSV imports do not write `s_lang_default`. Model/query, config and header fixtures, PHP 8.4/8.5/8.6 commands and test limits: `tests/standalone/README.csv-languages.md`.

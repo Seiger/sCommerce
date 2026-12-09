@@ -121,3 +121,5 @@ Manager review allowlist, atomic vote updates and opt-in row-lock tests: [README
 Product search relevance/bindings and actual manager dispatch: [README.product-search.md](README.product-search.md).
 
 Attribute search bindings, translation prefixes and manager dispatch: [README.attribute-search.md](README.attribute-search.md).
+
+CSV locale bindings, alias/SEO priority, config and header fixtures: [README.csv-languages.md](README.csv-languages.md).

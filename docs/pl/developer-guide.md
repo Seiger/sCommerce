@@ -147,3 +147,9 @@ Manager i sklep korzystają z tego samego scope z własnymi zasadami widocznośc
 Po dotychczasowej normalizacji markup i interpunkcji pozostają tylko słowa dłuższe niż dwa znaki Unicode. Dowolne słowo może pasować do dowolnego pola; każde daje jeden punkt za pole ze zgodnością, również przy powtórzeniach. Nie ma premii za pełną frazę ani trybów wyszukiwania produktów. `%` i `_` zachowują znaczenie wildcard LIKE wewnątrz pozostawionych słów; aliasy są wyłączone. Brak search nie dodaje punktacji; obecna wartość bez pozostawionych słów dodaje zero punktów bez filtrowania.
 
 Manager zachowuje dodatkowe sortowanie, paginację i widoczność nieopublikowanych atrybutów; jawne `active()` je wyklucza. Osobne testy modelu, tłumaczeń i managera oraz ich ograniczenia: `tests/standalone/README.attribute-search.md`.
+
+## Język w zapytaniach CSV
+
+CSV przekazuje język przez bindings w WHERE i sortowaniu CASE. Istniejące źródła aliasów preferują `en` przed językiem konfiguracji; odczyt SEO preferuje `base` przed językiem domyślnym. Importowane SEO języka domyślnego jest przypisywane do base i może ponownie użyć starszego wiersza tego języka. Jawne języki docelowe pozostają wartościami bindings. Filtry zasobu, typu i domeny pozostają zachowane.
+
+Dotychczasowa normalizacja konfiguracji i parsery indeksowanych nagłówków zachowują działanie; bindings nie walidują kodu języka. Globalne ustawienia należą do CMS/sLang; import CSV nie zapisuje `s_lang_default`. Osobne fixtures konfiguracji, nagłówków i SQL, PHP 8.4/8.5/8.6 oraz ograniczenia: `tests/standalone/README.csv-languages.md`.

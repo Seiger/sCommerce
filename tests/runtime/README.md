@@ -5,3 +5,5 @@ Run each `*-test.php` with `PACKAGE_AUTOLOAD` pointing at an installed Evolution
 Product-only score/binding, prefix, manager-dispatch and storefront regressions: [../standalone/README.product-search.md](../standalone/README.product-search.md).
 
 Attribute-only score/binding, translation-prefix and manager regressions: [../standalone/README.attribute-search.md](../standalone/README.attribute-search.md).
+
+CSV language selection, header parsing and bound alias/SEO ordering: [../standalone/README.csv-languages.md](../standalone/README.csv-languages.md).

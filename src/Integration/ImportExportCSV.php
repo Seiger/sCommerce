@@ -1325,6 +1325,8 @@ class ImportExportCSV extends BaseWorker
      *
      * This method handles the core logic of creating or updating a product
      * based on CSV data. It performs duplicate checking and validation.
+     * Existing alias sources prefer English before the configured language;
+     * both language values are query bindings, including the ordering expression.
      *
      * @param array $data CSV row data
      * @return array Result with action and product info
@@ -1343,8 +1345,10 @@ class ImportExportCSV extends BaseWorker
         $prodCats = $product->categories->mapWithKeys(function ($value) {return [$value->id => $value->pivot->position];})->all();
 
         if (empty($alias) || str_starts_with($alias, 'new-product')) {
+            $aliasLang = $sCommerceController->langDefault();
             $translate = sProductTranslate::whereProduct($requestId)
-                ->whereIn('lang', ['en', $sCommerceController->langDefault()])->orderByRaw('FIELD(lang, "en", "' . $sCommerceController->langDefault() . '")')
+                ->whereIn('lang', ['en', $aliasLang])
+                ->orderByRaw('CASE lang WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', ['en', $aliasLang])
                 ->first();
             if ($translate) {
                 $alias = trim($translate->pagetitle) ?: 'new-product';
@@ -2402,6 +2406,9 @@ class ImportExportCSV extends BaseWorker
     /**
      * Get a single SEO field value for a product and language.
      *
+     * Base requests prefer the base row, then the configured default language.
+     * Language values remain bindings in filtering and ordering expressions.
+     *
      * @param sProduct $product Product model.
      * @param string $lang Language code.
      * @param string $field SEO field name.
@@ -2422,7 +2429,7 @@ class ImportExportCSV extends BaseWorker
         if ($lang === 'base') {
             $defaultLang = $this->csvDefaultLanguage(new sCommerceController());
             $item = $query->whereIn('lang', ['base', $defaultLang])
-                ->orderByRaw("FIELD(lang, 'base', '{$defaultLang}')")
+                ->orderByRaw('CASE lang WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', ['base', $defaultLang])
                 ->first();
         } else {
             $item = $query->where('lang', $lang)->first();
@@ -2433,6 +2440,9 @@ class ImportExportCSV extends BaseWorker
 
     /**
      * Persist imported SEO payload for a product across languages.
+     *
+     * Default-language payload maps to base and may reuse its legacy locale row.
+     * Prefer the target row with a bound ordering value before updating it.
      *
      * @param sProduct $product Product model.
      * @param array $payloadByLang SEO payload grouped by language.
@@ -2459,7 +2469,7 @@ class ImportExportCSV extends BaseWorker
                 ->where('resource_type', 'product')
                 ->where('domain_key', 'default')
                 ->whereIn('lang', $targetLang === 'base' ? ['base', $defaultLang] : [$targetLang])
-                ->orderByRaw($targetLang === 'base' ? "FIELD(lang, 'base', '{$defaultLang}')" : "FIELD(lang, '{$targetLang}')")
+                ->orderByRaw('CASE lang WHEN ? THEN 0 ELSE 1 END', [$targetLang])
                 ->first();
 
             if (!$item) {

@@ -153,3 +153,9 @@ Le manager et la boutique partagent ce scope avec leurs propres règles de visib
 Après la normalisation existante du balisage et de la ponctuation, seuls les mots de plus de deux caractères Unicode restent. Un mot quelconque peut correspondre à un champ quelconque ; chaque mot ajoute un point par champ correspondant, répétitions comprises. Aucun bonus de phrase ni mode de recherche des produits ne s’applique. `%` et `_` conservent leur fonction de jokers LIKE dans les mots retenus ; les alias sont exclus. Sans search, aucun score ; une valeur présente sans mot retenu ajoute zéro point sans filtrage.
 
 Le manager conserve son tri secondaire, sa pagination et les attributs non publiés ; `active()` les exclut explicitement. Tests distincts du modèle, des traductions et du manager, avec leurs limites : `tests/standalone/README.attribute-search.md`.
+
+## Langue dans les requêtes CSV
+
+CSV lie les valeurs de langue dans WHERE et le tri CASE. Les sources d’alias existantes préfèrent `en` à la langue configurée ; les lectures SEO préfèrent `base` à la langue par défaut. Le SEO importé pour la langue par défaut est associé à base et peut réutiliser une ancienne ligne de cette langue. Les langues cibles explicites restent liées. Les filtres de ressource, type et domaine sont conservés.
+
+La normalisation de configuration et les parseurs d’en-têtes indexés gardent leur comportement ; les valeurs liées ne valident pas les codes de langue. Les réglages globaux relèvent de CMS/sLang ; l’import CSV n’écrit pas `s_lang_default`. Fixtures distinctes de configuration, en-têtes et SQL, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.csv-languages.md`.
