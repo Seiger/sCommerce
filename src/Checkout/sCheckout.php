@@ -33,6 +33,8 @@ use View;
  * This class provides functionality for managing the checkout process,
  * including handling delivery and payment methods, validating user input,
  * and processing orders.
+ * Pay actions reload and authorize the saved order before delegating a server-built
+ * payload to a payment method; each gateway owns its invoice reservation/retry policy.
  *
  * @package Seiger\sCommerce\Checkout
  */
@@ -926,54 +928,74 @@ class sCheckout
     }
 
     /**
-     * Process the payment order.
+     * Authorize a pay action and pass only persisted order data to its configured method.
      *
-     * This method checks if the payment method exists and processes the payment
-     * using the corresponding payment method's processPayment() method.
-     * A client-sent `payment_request` is discarded. For an order (`order` = identifier) with a
-     * payment schedule, or paid with a method that honours `payment_request`, it is replaced by
-     * the next due installment or the unpaid rest computed from the ledger; 409 when nothing is due.
-     * Client environment flags are discarded; for a known order the method receives its persisted
-     * context in `checkout_context`, whoever opens the pay link.
+     * Account orders require their web owner; the opaque identifier is a guest order's
+     * capability. URL/body method selectors must agree with the saved method. Client
+     * totals, products, user data, metadata, context and payment requests are discarded.
+     * Schedules and balance requests come from PaymentFlow; legacy partial payments
+     * without ledger evidence and terminal financial states cannot be charged again.
      *
-     * @param string|null $method The payment method identifier (optional, can be from URL).
-     * @param array $data The data from the POST request (e.g., payment details).
-     * @return array The result of the payment processing.
+     * Gateways recheck under their own locks and reserve before external calls; this
+     * method deliberately opens no encompassing transaction that could undo a durable
+     * creation reservation. Boolean offline outcomes are normalized to the array contract.
+     *
+     * @param string|null $method Optional configured method key from the URL.
+     * @param array<string, mixed> $data Request containing the opaque `order` identifier.
+     * @return array<string, mixed> Payment outcome or a rejection before provider calls.
      */
     public function payOrder(?string $method, array $data): array
     {
-        if (!$method && isset($data['payment_method'])) {
-            $method = $data['payment_method'];
-        }
+        $notFound = ['success' => false, 'message' => __('sCommerce::global.order_not_found'), 'code' => 404];
+        $nothingDue = ['success' => false, 'message' => __('sCommerce::global.payment_nothing_due'), 'code' => 409];
+        $identifier = $data['order'] ?? null;
+        if (!is_string($identifier) || $identifier === '' || strlen($identifier) > 128
+            || preg_match('/[\x00-\x20\x7f]/', $identifier)) { return $notFound; }
+        $orders = sOrder::whereIdentifier($identifier)->limit(2)->get();
+        $order = $orders->count() === 1 ? $orders->first() : null;
+        $actor = (int)evo()->getLoginUserID('web');
+        if (!$order || ((int)$order->user_id !== 0 && (int)$order->user_id !== $actor)) { return $notFound; }
 
-        $paymentMethod = $this->paymentMethods[$method] ?? null;
-
-        if (!$paymentMethod) {
-            return [
-                'success' => false,
-                'message' => 'Payment method not found or invalid.',
-                'code' => 404,
-            ];
+        $info = is_array($order->payment_info) ? $order->payment_info : [];
+        $savedMethod = $info['method'] ?? null;
+        if (!is_string($savedMethod) || $savedMethod === '' || strlen($savedMethod) > 128) { return $nothingDue; }
+        foreach ([$method, $data['payment_method'] ?? null] as $selector) {
+            if ($selector !== null && $selector !== '' && $selector !== $savedMethod) { return $nothingDue; }
         }
-
-        // The amount to charge is computed on the server, never taken from the request.
-        unset($data['payment_request']);
-        $data = CheckoutContext::withoutClientFlags($data);
-        $identifier = isset($data['order']) && (is_string($data['order']) || is_int($data['order'])) ? trim((string)$data['order']) : '';
-        $order = $identifier !== '' ? sOrder::where('identifier', $identifier)->first() : null;
-        if ($order) {
-            $data['checkout_context'] = CheckoutContext::of($order);
+        $paymentMethod = $this->paymentMethods[$savedMethod] ?? null;
+        if (!$paymentMethod || $paymentMethod->getIdentifier() !== $savedMethod) {
+            return ['success' => false, 'message' => 'Payment method not found or invalid.', 'code' => 404];
         }
-        if ($order && PaymentSchedule::of($order) && !PaymentSchedule::supports($paymentMethod)) {
+        $supportsParts = PaymentSchedule::supports($paymentMethod);
+        if (PaymentSchedule::of($order) && !$supportsParts) {
             return [
                 'success' => false,
                 'message' => __('sCommerce::global.payment_schedule_unsupported'),
                 'code' => 422,
             ];
         }
-        // Methods that honour `payment_request` are asked for the unpaid rest only.
-        if ($order && PaymentSchedule::supports($paymentMethod)) {
-            $installment = PaymentSchedule::nextPayment($order, (new PaymentFlow())->summary($order));
+        $status = (int)$order->payment_status;
+        if (in_array($status, [sOrder::PAYMENT_STATUS_PAID, sOrder::PAYMENT_STATUS_REFUND_REQUESTED,
+            sOrder::PAYMENT_STATUS_REFUNDED, sOrder::PAYMENT_STATUS_PARTIALLY_REFUNDED, sOrder::PAYMENT_STATUS_DISPUTED,
+            sOrder::PAYMENT_STATUS_PENDING_VERIFICATION], true)) {
+            return $nothingDue;
+        }
+        $summary = (new PaymentFlow())->summary($order);
+        $fullCostAllocated = !$supportsParts && ($summary->allocatedMinor() > 0
+            || in_array($status, [sOrder::PAYMENT_STATUS_PARTIALLY_PAID, sOrder::PAYMENT_STATUS_AUTHORIZED], true));
+        $unknownLegacyAmount = $supportsParts && (($status === sOrder::PAYMENT_STATUS_PARTIALLY_PAID && $summary->capturedMinor === 0)
+            || ($status === sOrder::PAYMENT_STATUS_AUTHORIZED && $summary->authorizedMinor === 0));
+        if ($summary->totalMinor <= 0 || $summary->refundedMinor > 0 || $summary->disputed || $summary->unresolvedLegacyRefunds > 0
+            || $fullCostAllocated || $unknownLegacyAmount) { return $nothingDue; }
+
+        $paymentData = $order->toArray();
+        $paymentData['order'] = $order->identifier;
+        $paymentData['payment_method'] = $savedMethod;
+        $paymentData['payment'] = $info;
+        $paymentData['checkout_context'] = CheckoutContext::of($order);
+        unset($paymentData['payment_request']);
+        if ($supportsParts) {
+            $installment = PaymentSchedule::nextPayment($order, $summary);
             if (!$installment || !PaymentSchedule::isDue($installment, $order)) {
                 return [
                     'success' => false,
@@ -981,11 +1003,18 @@ class sCheckout
                     'code' => 409,
                 ];
             }
-            $data['payment_request'] = PaymentSchedule::paymentRequest($order, $installment);
+            $paymentData['payment_request'] = PaymentSchedule::paymentRequest($order, $installment);
         }
 
         if (method_exists($paymentMethod, 'processPayment')) {
-            return EventScope::run('storefront_pay', (int)evo()->getLoginUserID('web'), fn () => $paymentMethod->processPayment($data));
+            $outcome = EventScope::run('storefront_pay', $actor, fn () => $paymentMethod->processPayment($paymentData));
+            if (is_array($outcome)) { $outcome['success'] = (bool)($outcome['success'] ?? true); }
+            if (is_array($outcome) && !$outcome['success']) {
+                // A failed or stale creation can carry internal reconciliation proof.
+                // Keep that in storage; a pay response exposes only the error contract.
+                return array_intersect_key($outcome, array_flip(['success', 'code', 'error_code', 'message']));
+            }
+            return is_array($outcome) ? $outcome : ($outcome === true ? ['success' => true, 'code' => 200] : $nothingDue);
         }
 
         return [

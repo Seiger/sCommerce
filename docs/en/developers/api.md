@@ -75,3 +75,31 @@ The worker parses the verified open stream. Update both sTask and sCommerce toge
 ## Project overrides
 
 Project-specific endpoints can still be registered through `core/custom/composer.json` under `extra.sapi.route_providers`. sApi discovery gives custom descriptors priority over vendor descriptors for the same `{version}/{endpoint}` key.
+
+## Paying a saved order again
+
+`POST /scommerce/pay-order/{method?}` requires a session CSRF token and `order`,
+the opaque identifier of a saved order. A numeric primary ID is not a substitute.
+Account orders require their web owner; a guest order's opaque identifier is its
+capability. Missing, deleted, ambiguous or foreign orders return `404` before
+the payment method is called.
+
+The method comes from `payment_info.method`. A conflicting URL method or body
+`payment_method` returns `409`, including another configured instance. The method
+receives saved order data and server-built `order`, `payment`, `payment_method`
+and `checkout_context`. Client totals, products, currency, owner, customer fields,
+payment metadata, payment requests and test/live flags cannot replace them;
+arbitrary request fields are not forwarded to `processPayment()`.
+
+Received, refunded, disputed and pending-verification payments do not start a new
+collection. A full-cost method cannot collect again against received or reserved
+funds. Only `InstallmentPaymentMethodInterface` methods may collect an exact ledger
+balance or due installment. Legacy partial/authorized payments without a known
+amount require reconciliation. Nothing due returns `409`; unsupported schedules
+return `422`. The HTTP response preserves rejection codes and gateway `503`.
+Failed responses expose only error fields, excluding internal bindings and URLs.
+
+Gateways own row locking, revalidation and attempt reuse. Persist a reservation
+before external creation or use documented provider idempotency. `payOrder()`
+does not wrap the bank request in a transaction that could roll back the durable
+reservation. Boolean offline outcomes are normalized to result arrays.

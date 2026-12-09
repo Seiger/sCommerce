@@ -211,8 +211,11 @@ $checkout()->payOrder('instpsp', ['order' => $plain->identifier, 'payment_reques
 $check($charge()['payment_request']['amount'] === 100.0 && $charge()['payment_request']['kind'] === 'final'
     && $charge()['payment_request']['key'] === "installment/{$plain->id}/1/10000", 'Client payment_request is never passed through');
 $calls = count(RecordingMethod::$charges);
-$checkout('fullpsp')->payOrder('fullpsp', ['order' => $plain->identifier, 'payment_request' => ['amount' => 1]]);
-$check(count(RecordingMethod::$charges) === $calls + 1 && !isset($charge()['payment_request']), 'Methods without installment support get no payment_request (BC)');
+$denied = $checkout('fullpsp')->payOrder('fullpsp', ['order' => $plain->identifier, 'payment_request' => ['amount' => 1]]);
+$check($denied['code'] === 409 && count(RecordingMethod::$charges) === $calls, 'A request cannot replace the order payment method');
+$fullOrder = $checkout('fullpsp')->processOrder()['order'];
+$checkout('fullpsp')->payOrder('fullpsp', ['order' => $fullOrder->identifier, 'payment_request' => ['amount' => 1]]);
+$check(!isset($charge()['payment_request']), 'A matching full-cost method receives no client payment_request');
 
 // 5. Without a schedule the pay link asks for the unpaid rest only.
 $flow->record($plain, new LedgerEntry('final', 'captured', 40, 'EUR', 'instpsp', 'pi_plain_40'));
@@ -287,7 +290,7 @@ $order->status = sOrder::ORDER_STATUS_COMPLETED;
 $order->history = [['status' => sOrder::ORDER_STATUS_DELIVERED]];
 $check(PaymentSchedule::isDue(['due' => 'on_status:7'], $order) && !PaymentSchedule::isDue(['due' => 'on_status:9'], $order), 'Status from history counts');
 $payment = $checkout()->payOrder('fullpsp', ['order' => $order->identifier]);
-$check($payment['success'] === false && $payment['code'] === 422, 'Pay link refuses a method without installment support');
+$check($payment['success'] === false && $payment['code'] === 409, 'Pay link refuses a different method before invoking it');
 
 // The final installment absorbs cost changes; the deposit stays as agreed.
 $items = PaymentSchedule::normalize([['kind' => 'deposit', 'amount' => 30], ['kind' => 'final', 'amount' => 70, 'due' => 'manual']], 100);

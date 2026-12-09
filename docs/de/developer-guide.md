@@ -65,3 +65,22 @@ Blade-Template gerenderte Token. HTML und Skripte mit Token pro Sitzung rendern
 und vom gemeinsamen Seiten-/CDN-Cache ausschließen. Eigene Checkout-Formulare
 und Skripte müssen das Token ebenfalls senden. `payment-callback/*` verwendet
 diese Browser-Middleware nicht; die Zahlungsmethode authentifiziert den Callback.
+
+## Erneute Zahlung einer gespeicherten Bestellung
+
+`POST /scommerce/pay-order/{method?}` benötigt ein CSRF-Token und `order`, den
+undurchsichtigen Bestellschlüssel statt der numerischen Datenbank-ID.
+Kontobestellungen erfordern die Web-Sitzung ihres Eigentümers; bei Gastbestellungen
+berechtigt der geheime Bestellschlüssel. Unbekannte oder fremde Bestellungen
+werden vor dem Zahlungsaufruf mit `404` abgewiesen. Die Methode muss exakt mit
+`payment_info.method` übereinstimmen, einschließlich der konfigurierten Instanz.
+
+Der Zahlungsanbieter erhält gespeicherte Beträge, Produkte, Währung, Kundendaten
+und den gespeicherten Test-/Live-Kontext. Client-Felder überschreiben diese Daten
+nicht. Bezahlte, erstattete, strittige oder noch zu prüfende Zahlungen starten
+keinen neuen Einzug. Teilzahlungen benötigen `InstallmentPaymentMethodInterface`
+und den im Ledger berechneten Restbetrag. Unbekannte Legacy-Teilbeträge erfordern
+einen Abgleich. Ablehnungscodes `404`/`409`/`422` und Anbieterfehler `503` bleiben
+im HTTP-Status erhalten; Fehlerantworten enthalten keine internen Zahlungslinks.
+Das Gateway muss seine Versuche sperren, erneut prüfen und vor der externen
+Erstellung dauerhaft reservieren oder dokumentierte Anbieter-Idempotenz nutzen.

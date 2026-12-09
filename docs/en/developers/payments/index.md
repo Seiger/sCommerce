@@ -1080,11 +1080,11 @@ The amount to charge is always computed on the server and passed to `processPaym
 ```
 
 - At checkout, only an installment due `checkout` is requested. When the first open installment is due later, `processPayment()` is not called.
-- `sCheckout::payOrder()` discards any `payment_request` sent by the client. When the request contains `order` (the order identifier) and the order has a schedule, it sets the next due installment, or answers that nothing is due. Pay links must therefore send `order`.
+- `sCheckout::payOrder()` requires the saved `order` identifier and its authorized owner/guest capability. It builds provider data from storage; client financial fields are discarded. See [saved-order pay actions](../api.md#paying-a-saved-order-again).
 - `sCommerce::payButton()` passes the order with `payment_request` when it is called with an order id or identifier, and renders nothing when no installment is due.
 - Received, authorized and pending payments are allocated to the installments in order. A partially paid installment requests only its rest. Refunds do not reopen an installment: collecting again needs a new explicit request.
 - The last installment absorbs cost changes made after checkout: it is the current order cost minus the earlier installments. A surcharge raises it, a lower weighed cost lowers it, and earlier installments stay as agreed. The panel shows the adjusted amount.
-- For an order without a schedule paid with an `InstallmentPaymentMethodInterface` method, `payOrder()` and `payButton()` also pass `payment_request`: one `final` payment of the unpaid rest (`scheduleItem` `1`, due by payment link). A partially paid order is therefore never charged its full cost again, and a paid order or an open authorization answers that nothing is due. Methods without the marker behave as before.
+- For methods implementing `InstallmentPaymentMethodInterface`, `payOrder()` computes the next due installment or the exact unpaid rest from the ledger. Full-cost methods cannot collect against received/held funds; unknown legacy partial amounts require reconciliation. `payButton()` behavior is documented separately.
 
 Payment methods must declare that they charge `payment_request.amount` by implementing the marker `InstallmentPaymentMethodInterface`, and record each payment with the requested `kind`. Checkout and pay links refuse a scheduled order for other methods. Offline methods (cash, bank invoice) accept schedules.
 

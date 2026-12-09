@@ -94,7 +94,9 @@ $check($quick['success'] && sOrder::query()->find($quick['order']->id)->isTest()
 $check($quick['order']->products[0]['weight'] === 125, 'Quick order stores attribute-backed delivery weight');
 Event::forget(CheckoutContext::EVENT);
 
-// 5. Pay links use the persisted context, whoever opens them.
+// 5. Account pay links require the web owner; admitted links retain persisted context.
+$db->table('s_orders')->where('id', $test->id)->update(['user_id' => 7]);
+$test = $test->fresh();
 $pay = static function (sOrder $order, int $user, array $data = []) use ($app, $checkout): array {
     $app->webUser = $user;
     RecordingPayment::$charges = [];
@@ -102,7 +104,8 @@ $pay = static function (sOrder $order, int $user, array $data = []) use ($app, $
     $app->webUser = 0;
     return RecordingPayment::$charges[0] ?? [];
 };
-$check($pay($test, 0, ['checkout_context' => ['environment' => 'live'], 'environment' => 'live'])['checkout_context']['environment'] === 'test', 'Logged-out pay link keeps the test binding');
+$check($pay($test, 0) === [] && $pay($test, 8) === [], 'Logged-out and foreign users cannot initiate an account payment');
+$check($pay($test, 7, ['checkout_context' => ['environment' => 'live'], 'environment' => 'live'])['checkout_context']['environment'] === 'test', 'Owner pay link keeps the test binding');
 $check($pay($live, 7)['checkout_context']['environment'] === 'live', 'A test user opening a live pay link stays live');
 $check(!isset($pay($live, 0, ['sandbox' => 1])['sandbox']), 'Client sandbox flag is discarded');
 

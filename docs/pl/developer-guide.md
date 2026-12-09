@@ -65,3 +65,20 @@ Blade. Fragmenty HTML/skryptów z tokenem generuj dla bieżącej sesji i wyklucz
 ze wspólnego cache stron/CDN. Własne formularze i skrypty zamówień również muszą
 wysyłać token. Trasy `payment-callback/*` nie używają tego middleware przeglądarki;
 metoda płatności uwierzytelnia callback.
+
+## Ponowna płatność za zapisane zamówienie
+
+`POST /scommerce/pay-order/{method?}` wymaga tokenu CSRF i pola `order` z nieprzejrzystym
+identyfikatorem zamówienia zamiast liczbowego ID. Zamówienie konta wymaga sesji web
+właściciela; dla gościa uprawnieniem jest tajny identyfikator. Nieznane lub cudze
+zamówienie zwraca `404` przed wywołaniem płatności. Metoda musi dokładnie odpowiadać
+`payment_info.method`, łącznie ze skonfigurowaną instancją.
+
+Bramka otrzymuje zapisane kwoty, produkty, walutę, dane klienta i kontekst test/live.
+Pola klienta nie zastępują tych danych. Płatność otrzymana, zwrócona, sporna lub
+oczekująca weryfikacji nie rozpoczyna nowego pobrania. Płatności częściowe wymagają
+`InstallmentPaymentMethodInterface` i salda obliczonego z ledger. Nieznana stara
+kwota częściowa wymaga uzgodnienia. Kody odmowy `404`/`409`/`422` i błędy bramki
+`503` pozostają w statusie HTTP; odpowiedzi błędów nie ujawniają wewnętrznych linków.
+Bramka odpowiada za blokady, ponowną weryfikację i trwałą rezerwację przed
+utworzeniem płatności albo udokumentowaną idempotencję operatora.

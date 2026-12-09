@@ -40,7 +40,8 @@ Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/
     $payOrderHandler = function ($method = null) {
         $result = sCheckout::payOrder($method, request()->all());
         if (request()->header('Accept') && strpos(request()->header('Accept'), 'application/json') !== false) {
-            return response()->json($result, $result['success'] ? 200 : 422);
+            $code = $result['code'] ?? 422;
+            return response()->json($result, $result['success'] ? 200 : (is_int($code) && $code >= 400 && $code <= 599 ? $code : 422));
         }
         unset($_SESSION['payOrderResponse']);
         $_SESSION['payOrderResponse'] = $result;
@@ -74,7 +75,6 @@ Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/
     Route::post('remove-from-cart', $removeFromCartHandler)->name('removeFromCart');
     Route::post('set-order-data', $setOrderDataHandler)->name('setOrderData');
     Route::post('process-order', $processOrderHandler)->name('processOrder');
-    Route::post('pay-order/{method?}', $payOrderHandler)->name('payOrder');
     Route::post('quick-order', $quickOrderHandler)->name('quickOrder');
     Route::post('wishlist', $wishlistHandler)->name('wishlist');
     Route::post('vat-display', $vatDisplayHandler)->name('vatDisplay');
@@ -93,6 +93,9 @@ Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/
         Route::post('vat-display' . $suffix, $vatDisplayHandler);
         Route::post('container-exchange' . $suffix, $containerExchangeHandler);
     }
+    // Register after the suffixed route so `{method}` cannot consume `.html` as
+    // part of the method key and bypass the intended friendly URL match.
+    Route::post('pay-order/{method?}', $payOrderHandler)->name('payOrder');
 });
 
 Route::middleware('web')->match(['GET', 'POST'], 'payment-callback/{method?}', function (?string $method = null) {

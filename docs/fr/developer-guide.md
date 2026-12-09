@@ -67,3 +67,23 @@ et excluez-les du cache partagé des pages/CDN. Les formulaires et scripts de
 commande personnalisés doivent aussi envoyer le jeton. Les routes
 `payment-callback/*` restent hors de ce middleware ; le moyen de paiement
 authentifie le callback.
+
+## Relancer le paiement d’une commande enregistrée
+
+`POST /scommerce/pay-order/{method?}` exige un jeton CSRF et `order`, l’identifiant
+opaque de la commande, plutôt que son ID numérique. Une commande liée à un compte
+exige la session web de son propriétaire ; pour un invité, l’identifiant secret
+autorise l’accès. Une commande inconnue ou appartenant à un autre client renvoie
+`404` avant tout appel de paiement. La méthode doit correspondre exactement à
+`payment_info.method`, y compris l’instance configurée.
+
+La passerelle reçoit les montants, produits, devise, coordonnées et contexte
+test/live enregistrés. Les champs du client ne remplacent pas ces valeurs.
+Un paiement reçu, remboursé, contesté ou en cours de vérification ne déclenche
+aucun nouvel encaissement. Les paiements partiels exigent
+`InstallmentPaymentMethodInterface` et le solde calculé depuis le ledger.
+Les montants partiels anciens inconnus nécessitent un rapprochement.
+Les codes de refus `404`/`409`/`422` et les erreurs `503` restent dans le statut
+HTTP ; les erreurs n’exposent aucun lien de paiement interne. La passerelle gère
+le verrouillage, la nouvelle vérification et la réservation durable avant création,
+ou utilise l’idempotence documentée du prestataire.
