@@ -1022,6 +1022,7 @@ class sCheckout
      * totals, products, user data, metadata, context and payment requests are discarded.
      * Schedules and balance requests come from PaymentFlow; legacy partial payments
      * without ledger evidence and terminal financial states cannot be charged again.
+     * Canceled, returned and deleted fulfillment states also prohibit a new payment.
      *
      * Gateways recheck under their own locks and reserve before external calls; this
      * method deliberately opens no encompassing transaction that could undo a durable
@@ -1042,6 +1043,7 @@ class sCheckout
         $order = $orders->count() === 1 ? $orders->first() : null;
         $actor = (int)evo()->getLoginUserID('web');
         if (!$order || ((int)$order->user_id !== 0 && (int)$order->user_id !== $actor)) { return $notFound; }
+        if (!$order->allowsPaymentCollection()) { return $nothingDue; }
 
         $info = is_array($order->payment_info) ? $order->payment_info : [];
         $savedMethod = $info['method'] ?? null;

@@ -106,7 +106,18 @@ try {
     $check(str_contains($html, 'class="index">1</td>') && str_contains($html, '<colgroup>') && str_contains($html, 'class="signature"'), 'Numbered table and signature line render');
     $check(!str_contains($html, 'VAT') && !str_contains($html, 'ПДВ'), 'No tax classification invented');
 } finally { $files->deleteDirectory($cache); }
+$checkClosedBulk = static function (bool $ledger) use ($call, $check): void {
+    foreach ([sOrder::ORDER_STATUS_CANCELED, sOrder::ORDER_STATUS_RETURNED, sOrder::ORDER_STATUS_DELETED] as $status) {
+        $closed = (new sOrder())->forceFill(['status' => $status, 'payment_status' => 0, 'cost' => 100, 'currency' => 'UAH', 'payment_info' => ['method' => 'cash']]);
+        $closed->save();
+        $response = $call(['ids' => [(int)$closed->id]]);
+        $check($response->getStatusCode() === 422 && (int)$closed->fresh()->payment_status === 0
+            && (!$ledger || !sOrderPayment::query()->where('order_id', $closed->id)->exists()), 'Bulk paid cannot bypass the closed-order collection policy, with or without a ledger');
+    }
+};
+$checkClosedBulk(true);
 $db->schema()->drop('s_order_payments');
+$checkClosedBulk(false);
 $check($call(['ids'=>[11]])->getStatusCode() === 200 && sOrder::find(11)->payment_status === 3, 'Legacy without ledger supported');
 $db->table('s_orders')->where('id',12)->update(['payment_status'=>2]);
 $check($call(['ids'=>[12]])->getStatusCode() === 422, 'Legacy partial without balance rejected');

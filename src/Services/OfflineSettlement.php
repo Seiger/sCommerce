@@ -79,6 +79,8 @@ final class OfflineSettlement
 
     /**
      * Settle one order if its current status and payment method call for it.
+     * Closed states cannot collect even if configured; pending/authorized money is
+     * reserved across methods before calculating the automatic receipt.
      *
      * @return LedgerResult|null The recorded capture, or null when nothing was settled.
      * @since 1.5.0
@@ -97,13 +99,13 @@ final class OfflineSettlement
         return EventScope::run(self::SOURCE, 0, fn () => DB::transaction(function () use ($order, $method): ?LedgerResult {
             /** @var sOrder|null $locked */
             $locked = sOrder::query()->whereKey($order->id)->lockForUpdate()->first();
-            if (!$locked || !in_array((int)$locked->status, self::statusesOf($method), true)) {
+            if (!$locked || !$locked->allowsPaymentCollection() || !in_array((int)$locked->status, self::statusesOf($method), true)) {
                 return null;
             }
             $active = sPaymentOperation::query()->where('order_id', $locked->id)->whereIn('state', sPaymentOperation::ACTIVE_STATES)->exists();
             $summary = $this->flow->summary($locked);
             // Returned money needs a new explicit collection, never an automatic recollection.
-            if ($active || $summary->refundedMinor > 0 || $summary->outstandingMinor() <= 0 || $summary->ignoredCurrencies !== []) {
+            if ($active || $summary->refundedMinor > 0 || $summary->receivableMinor() <= 0 || $summary->ignoredCurrencies !== []) {
                 return null;
             }
             $provider = $method->getName();
@@ -112,7 +114,7 @@ final class OfflineSettlement
                 return null;
             }
 
-            return $this->flow->record($locked, new LedgerEntry('final', 'captured', $summary->outstandingMinor() / 100, $summary->currency,
+            return $this->flow->record($locked, new LedgerEntry('final', 'captured', $summary->receivableMinor() / 100, $summary->currency,
                 $provider, $reference, null, ['source' => self::SOURCE, 'trigger_status' => (int)$locked->status]));
         }));
     }

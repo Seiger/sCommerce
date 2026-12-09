@@ -163,6 +163,22 @@ class sOrder extends Model
     }
 
     /**
+     * Whether new money may be collected for the current fulfillment state.
+     *
+     * Canceled, returned and deleted orders retain their ledger and refund rights,
+     * but cannot be charged. Reopening restores collection against the net balance;
+     * completion alone does not forgive an unpaid delivery.
+     *
+     * @since 1.5.0
+     */
+    public function allowsPaymentCollection(): bool
+    {
+        return !$this->trashed() && !in_array((int)$this->status, [
+            self::ORDER_STATUS_DELETED, self::ORDER_STATUS_CANCELED, self::ORDER_STATUS_RETURNED,
+        ], true);
+    }
+
+    /**
      * Shipments of the order, in creation order.
      *
      * @since 1.5.0

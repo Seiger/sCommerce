@@ -28,6 +28,9 @@
             <p data-payment-totals>
                 @lang('sCommerce::global.payment_order_total'): <strong>{{$totals['total']}}</strong> {{$totals['currency']}}
                 &middot; @lang('sCommerce::global.payment_paid_total'): <strong data-payment-paid>{{$totals['paid']}}</strong> {{$totals['currency']}}
+                @if(($totals['refunded'] ?? '0.00') !== '0.00')
+                    &middot; @lang('sCommerce::global.payment_status_refunded'): <strong data-payment-refunded>{{$totals['refunded']}}</strong> {{$totals['currency']}}
+                @endif
                 &middot; @lang('sCommerce::global.payment_balance_due'): <strong data-payment-due>{{$totals['due']}}</strong> {{$totals['currency']}}
                 @if($totals['overpaid'] !== '0.00')
                     &middot; <span class="text-danger">@lang('sCommerce::global.payment_overpaid'): <strong data-payment-overpaid>{{$totals['overpaid']}}</strong> {{$totals['currency']}}</span>
@@ -101,7 +104,7 @@
             <div class="d-flex flex-wrap" style="gap:1rem" data-payment="0" data-label="">
                 @isset($orderActions['receive'])
                     <span class="text-nowrap" data-payment-form="receive">
-                        <input type="text" inputmode="decimal" size="8" data-payment-amount value="{{$totals['due'] ?? ''}}" aria-label="@lang('sCommerce::global.payment_record_amount')" title="@lang('sCommerce::global.payment_balance_due'): {{$totals['due'] ?? ''}}">
+                        <input type="text" inputmode="decimal" size="8" data-payment-amount value="{{$totals['receivable'] ?? ''}}" aria-label="@lang('sCommerce::global.payment_record_amount')" title="@lang('sCommerce::global.payment_balance_due'): {{$totals['receivable'] ?? ''}}">
                         <input type="text" size="14" maxlength="255" data-payment-reason placeholder="@lang('sCommerce::global.payment_record_note')" aria-label="@lang('sCommerce::global.payment_record_note')">
                         <button type="button" class="btn btn-sm btn-success" data-payment-action="receive" data-nonce="{{$orderActions['receive']}}">@lang('sCommerce::global.payment_record')</button>
                     </span>

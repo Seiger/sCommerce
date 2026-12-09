@@ -98,6 +98,7 @@ $db->setAsGlobal();
 $db->bootEloquent();
 $app->instance('db', $db->getDatabaseManager());
 $app->instance('db.schema', $db->schema());
+$app->instance('request', Illuminate\Http\Request::create('/checkout', 'POST'));
 $schema = $db->schema();
 $schema->create('s_orders', static function ($table): void {
     $table->bigIncrements('id');

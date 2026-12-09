@@ -1331,3 +1331,17 @@ Controllers must separately authorize access **before** displaying order numbers
 items, contacts or other details. A protected payment fragment cannot protect
 fields rendered elsewhere. Never share-cache fragments containing payment
 details, payment links or session CSRF tokens across visitors.
+
+## Collectible balance and closed orders
+
+`PaymentFlow::summary()` keeps financial history separate from collection policy:
+
+- `outstandingMinor()` is the arithmetic order cost minus net receipts. A refund can increase it even after closure.
+- `collectibleMinor()` is zero for canceled, returned, status-deleted or soft-deleted orders. Other statuses, including completed, retain their net balance due.
+- `receivableMinor()` also deducts authorized and pending payments across all methods. The manager receipt default and server limit use this amount.
+
+Closed orders cannot start receipts, capture, payment links, automatic offline settlement or container credit payments. Refunds and authorization cancellation remain available within their existing permissions and limits. Capture is capped at the authorization and the current collectible balance; a full-only provider cannot capture an authorization above that balance.
+
+A full refund on a canceled order remains refunded with zero collectible. A partial refund on an active order makes that amount collectible by an explicit manager receipt; overpayment leaves zero due. Reopening restores collection against net receipts without changing ledger rows. Automatic settlement and storefront payment links keep their refund safety checks: they do not automatically recollect returned money. Mixed-provider totals do not select credentials or change refund routing.
+
+The server reloads the order under its row lock before accepting a new manager receipt or capture. Previously completed requests can replay their saved result. Reconciliation may record a confirmed earlier capture after closure, but a null provider lookup cannot resend that capture on a closed order. Late callbacks remain accounting facts and never reopen collection by themselves.

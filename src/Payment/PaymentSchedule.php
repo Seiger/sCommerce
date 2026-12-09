@@ -170,12 +170,16 @@ final class PaymentSchedule
      * schedule the unpaid rest as one `final` payment due by payment link.
      *
      * Money already received, authorized or pending is not requested again.
+     * Closed orders cannot request an installment even with a previously computed summary.
      *
      * @return array{id: string, kind: string, amount: float, amountMinor: int, due: string, label?: string}|null
      * @since 1.5.0
      */
     public static function nextPayment(sOrder $order, PaymentSummary $summary): ?array
     {
+        if (!$order->allowsPaymentCollection() || $summary->collectibleMinor() <= 0) {
+            return null;
+        }
         if (self::of($order)) {
             return $summary->nextInstallment;
         }

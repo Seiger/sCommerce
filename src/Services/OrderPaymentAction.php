@@ -109,12 +109,13 @@ final class OrderPaymentAction
      * order-level offline actions and the order totals.
      *
      * Issues a form nonce per offered action. `capturable` is the suggested capture amount
-     * (the authorization capped at the balance due); `partialCapture` whether it may be lowered.
+     * (the authorization capped at the collectible balance); `partialCapture` whether it may be lowered.
+     * `due` excludes closed orders and `receivable` also deducts payments in progress.
      * `containerLines` lists the lines whose container deposit can be returned (index => label).
      *
      * @return array{rows: list<array{payment: sOrderPayment, parentProviderRef: ?string, refundable: ?string, capturable: ?string, actions: array<string, string>}>,
      *               operations: list<sPaymentOperation>, orderActions: array<string, string>, partialCapture: bool,
-     *               totals: ?array{total: string, paid: string, due: string, overpaid: string, returnable: string, currency: string}}
+     *               totals: ?array{total: string, paid: string, refunded: string, due: string, receivable: string, overpaid: string, returnable: string, currency: string}}
      * @since 1.5.0
      */
     public function panel(sOrder $order): array
@@ -144,16 +145,13 @@ final class OrderPaymentAction
         if ($containerLines !== [] && $payments->isNotEmpty() && self::permitted(self::CONTAINER_ACTION)) {
             $orderActions[self::CONTAINER_ACTION] = self::issueNonce((int)$order->id, 0, self::CONTAINER_ACTION);
         }
-        if ($payments->isEmpty() && $orderActions === []) {
-            return $empty;
-        }
-
         $rows = [];
         foreach ($payments as $payment) {
             $actions = [];
             foreach (self::ACTIONS as $action) {
                 if ($method && self::supports($method, $action) && self::permitted($action)
-                    && $this->eligible($action, $order, $payment, $payments, $operations)) {
+                    && $this->eligible($action, $order, $payment, $payments, $operations,
+                        $action === 'capture' && !self::partialCapture($method) ? PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0) : null)) {
                     $actions[$action] = self::issueNonce((int)$order->id, (int)$payment->id, $action);
                 }
             }
@@ -162,7 +160,7 @@ final class OrderPaymentAction
                 'parentProviderRef' => self::parentRef($payment),
                 'refundable' => $payment->kind === 'refund' ? null : PaymentSummary::decimal($this->refundableMinor($payment, $payments, $operations)),
                 'capturable' => isset($actions['capture'])
-                    ? PaymentSummary::decimal(min(PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0), max(1, $summary->outstandingMinor())))
+                    ? PaymentSummary::decimal(min(PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0), $summary->collectibleMinor()))
                     : null,
                 'actions' => $actions,
             ];
@@ -177,7 +175,9 @@ final class OrderPaymentAction
             'totals' => [
                 'total' => PaymentSummary::decimal($summary->totalMinor),
                 'paid' => PaymentSummary::decimal($summary->netMinor()),
-                'due' => PaymentSummary::decimal($summary->outstandingMinor()),
+                'refunded' => PaymentSummary::decimal($summary->refundedMinor),
+                'due' => PaymentSummary::decimal($summary->collectibleMinor()),
+                'receivable' => PaymentSummary::decimal($summary->receivableMinor()),
                 'overpaid' => PaymentSummary::decimal($summary->overpaidMinor()),
                 'returnable' => PaymentSummary::decimal($method ? $this->offlineLimitMinor('return', $method, $summary, $payments) : 0),
                 'currency' => $summary->currency,
@@ -283,8 +283,14 @@ final class OrderPaymentAction
                 $this->log('sCommerce payment operation lookup failed', $operation, $exception);
                 return $this->outcome($operation);
             }
-            // Null means the provider never received the request: resend it with the same key.
-            $result ??= $this->call($method, $operation, $request);
+            // A lookup may confirm an old fact after closure, but must not start a new capture.
+            if ($result === null) {
+                $captureAmount = PaymentFlow::toMinor($request->amount ?? $request->payment->getAttributes()['amount'] ?? 0);
+                if ($request->action === 'capture' && $captureAmount > $this->flow->summary($order)->collectibleMinor()) {
+                    return $this->outcome($operation);
+                }
+                $result = $this->call($method, $operation, $request);
+            }
         } else {
             $result = $this->call($method, $operation, $request);
         }
@@ -417,7 +423,9 @@ final class OrderPaymentAction
         $payments = sOrderPayment::query()->where('order_id', $order->id)->orderBy('sequence')->orderBy('id')->lockForUpdate()->get();
         $operations = $this->operations($order, true);
         $current = $payments->firstWhere('id', $payment->id);
-        if (!$current || !$this->eligible($this->actionOf($key), $order, $current, $payments, $operations, $amountMinor)) {
+        $eligibilityAmount = $this->actionOf($key) === 'capture' && $amountMinor === null && $current
+            ? PaymentFlow::toMinor($current->getAttributes()['amount'] ?? 0) : $amountMinor;
+        if (!$current || !$this->eligible($this->actionOf($key), $order, $current, $payments, $operations, $eligibilityAmount)) {
             throw new PaymentActionException('payment_action_ineligible');
         }
         $action = $this->actionOf($key);
@@ -556,11 +564,26 @@ final class OrderPaymentAction
 
     /**
      * Hand the request to a method with its own operation store.
+     * Capture still checks the current order state and collectible amount locally;
+     * the delegated method retains responsibility for its operation idempotency.
      *
      * @return array{state: string, message: string, operation: ?sPaymentOperation, payment: ?sOrderPayment}
      */
     private function delegate(DelegatedPaymentOperationsInterface $method, PaymentOperationRequest $request): array
     {
+        if ($request->action === 'capture') {
+            DB::transaction(function () use ($request): void {
+                $this->lockOrder($request->order);
+                $payments = sOrderPayment::query()->where('order_id', $request->order->id)->lockForUpdate()->get();
+                $current = $payments->firstWhere('id', $request->payment->id);
+                $amount = PaymentFlow::toMinor($request->amount ?? $current?->getAttributes()['amount'] ?? 0);
+                if (!$current || $amount <= 0 || !$this->eligible('capture', $request->order, $current, $payments,
+                    $this->operations($request->order, true), $amount)) {
+                    throw new PaymentActionException('payment_action_ineligible');
+                }
+                $request->payment->setRawAttributes($current->getAttributes(), true);
+            });
+        }
         $payment = $request->payment;
         if (!in_array((string)$payment->kind, self::PAYMENT_KINDS, true) || trim((string)$payment->provider_ref) === ''
             || strtoupper((string)$payment->currency) !== $request->currency) {
@@ -584,6 +607,8 @@ final class OrderPaymentAction
 
     /**
      * Whether an action is allowed on a ledger row given the other rows and operations of the order.
+     * Capture cannot collect against a closed order or exceed the current net balance;
+     * cancel and refund remain available after fulfillment closes.
      *
      * @param Collection<int, sOrderPayment> $payments
      * @param Collection<int, sPaymentOperation> $operations
@@ -599,7 +624,8 @@ final class OrderPaymentAction
 
         return match ($action) {
             'capture' => !$busy && $payment->status === 'authorized'
-                && ($amountMinor === null || $amountMinor <= PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0)),
+                && ($limit = min(PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0), $this->flow->summary($order)->collectibleMinor())) > 0
+                && ($amountMinor === null || $amountMinor <= $limit),
             'cancel' => !$busy && in_array($payment->status, ['pending', 'authorized'], true),
             'refund' => in_array($payment->status, ['captured', 'partially_refunded'], true)
                 && ($refundable = $this->refundableMinor($payment, $payments, $operations)) > 0
@@ -647,8 +673,8 @@ final class OrderPaymentAction
     }
 
     /**
-     * Largest amount an offline action may record, in minor units: for a receipt the balance due
-     * less payments in progress; for a return what this method received less what it returned,
+     * Largest amount an offline action may record, in minor units: for a receipt the collectible
+     * balance less payments in progress; for a return what this method received less what it returned,
      * capped at the net money received for the order.
      *
      * @param Collection<int, sOrderPayment> $payments
@@ -656,7 +682,7 @@ final class OrderPaymentAction
     private function offlineLimitMinor(string $action, PaymentMethodInterface $method, PaymentSummary $summary, Collection $payments): int
     {
         if ($action === 'receive') {
-            return max(0, $summary->outstandingMinor() - $summary->authorizedMinor - $summary->pendingMinor);
+            return $summary->receivableMinor();
         }
 
         $provider = strtolower(trim($method->getName()));
@@ -763,11 +789,21 @@ final class OrderPaymentAction
         return $operation->updated_at === null || $operation->updated_at->lt(now()->subSeconds(self::IN_FLIGHT_TIMEOUT));
     }
 
+    /**
+     * Reload the current order under its row lock before checking collection eligibility.
+     *
+     * Replaces a caller's stale status, cost and deletion state so a previously issued
+     * form cannot charge an order that was closed before this transaction acquired the lock.
+     *
+     * @since 1.5.0
+     */
     private function lockOrder(sOrder $order): void
     {
-        if (!sOrder::withTrashed()->whereKey($order->id)->lockForUpdate()->exists()) {
+        $locked = sOrder::withTrashed()->whereKey($order->id)->lockForUpdate()->first();
+        if (!$locked) {
             throw new PaymentActionException('payment_action_ineligible');
         }
+        $order->setRawAttributes($locked->getAttributes(), true);
     }
 
     private function actionOf(string $key): string

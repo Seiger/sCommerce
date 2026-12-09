@@ -5,14 +5,23 @@ use Seiger\sCommerce\Models\sOrderPayment;
 use Seiger\sCommerce\Payment\LedgerEntry;
 use Seiger\sCommerce\Payment\PaymentFlow;
 
-/** Called inside a transaction with the order locked. Never changes provider transactions. */
+/**
+ * Record an eligible bulk manual receipt inside a transaction with the order locked.
+ * Closed fulfillment states cannot receive new money; provider transactions are never changed.
+ */
 final class OrderManualPayment
 {
+    /**
+     * Fill an eligible offline balance with one manual receipt, or replay an already paid state.
+     *
+     * The caller must supply the current order under its row lock. Closed orders are
+     * refused before any ledger or payment-status write, including legacy orders without a ledger.
+     */
     public function apply(sOrder $order, int $managerId): bool
     {
         if ((int) $order->payment_status === sOrder::PAYMENT_STATUS_PAID) return false;
         $info = is_array($order->payment_info) ? $order->payment_info : [];
-        if (!in_array($info['method'] ?? '', ['', 'cash', 'bank_invoice'], true)
+        if (!$order->allowsPaymentCollection() || !in_array($info['method'] ?? '', ['', 'cash', 'bank_invoice'], true)
             || !in_array((int) $order->payment_status, [sOrder::PAYMENT_STATUS_PENDING, sOrder::PAYMENT_STATUS_AWAITING_CONFIRMATION, sOrder::PAYMENT_STATUS_PARTIALLY_PAID], true)
             || !is_numeric($order->cost) || (float) $order->cost <= 0 || !preg_match('/\A[A-Z]{3}\z/', (string) $order->currency)) {
             throw new \DomainException(__('sCommerce::global.bulk_paid_ineligible'));

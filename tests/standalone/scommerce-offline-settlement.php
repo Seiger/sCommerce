@@ -229,4 +229,19 @@ $check(is_file($package . '/views/partials/multiselectField.blade.php'), 'Multis
 $check(sCommerce::supportsIntegration('offline-settlement'), 'Feature key offline-settlement');
 $check(!array_filter($app['log']->records, static fn ($record) => $record[0] === 'error'), 'No settlement errors logged');
 
+// Configuring a terminal status cannot override the collection policy.
+foreach ([sOrder::ORDER_STATUS_CANCELED, sOrder::ORDER_STATUS_RETURNED] as $status) {
+    $settle('cash', [$status]);
+    $order = $newOrder();
+    $setStatus($order, $status);
+    $check((new OfflineSettlement())->settle((int)$order->id) === null && $rows($order)->isEmpty(), 'Closed status never triggers automatic cash collection');
+}
+$settle('cash', [sOrder::ORDER_STATUS_DELIVERED]);
+$order = $newOrder();
+$flow->record($order, new LedgerEntry('final', 'authorized', 30, 'EUR', 'card', 'reserved-card'));
+$flow->record($order, new LedgerEntry('final', 'pending', 20, 'EUR', 'card', 'pending-card'));
+$setStatus($order, sOrder::ORDER_STATUS_DELIVERED);
+$payments = $rows($order);
+$check($payments->count() === 3 && (float)$payments->last()->amount === 50.0, 'Automatic receipt deducts other methods authorized and pending amounts');
+
 echo "$checks offline settlement checks passed\n";

@@ -73,12 +73,13 @@ final class PaymentView
      * Build read-only renderer data and an exact due installment from the ledger.
      * Paid/returned/disputed/unknown financial states never expose an action.
      * Only methods honoring payment_request may show an unpaid partial balance.
+     * Closed fulfillment states never expose new payment instructions.
      * @return array<string, mixed>|null Stored fields and trusted due data, or no action.
      * @since 1.5.0
      */
     public static function data(sOrder $order, PaymentMethodInterface $method): ?array
     {
-        if ((int)sCommerce::config('basic.payments_on', 1) !== 1 || !$method->isActive()
+        if (!$order->allowsPaymentCollection() || (int)sCommerce::config('basic.payments_on', 1) !== 1 || !$method->isActive()
             || ($order->payment_info['method'] ?? null) !== $method->getIdentifier()) { return null; }
         $status = (int)$order->payment_status;
         if (in_array($status, [sOrder::PAYMENT_STATUS_PAID, sOrder::PAYMENT_STATUS_REFUND_REQUESTED,

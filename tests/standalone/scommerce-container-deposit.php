@@ -177,4 +177,12 @@ $skipped = ContainerDeposit::applyToLines([['deposit_unit' => 0.5, 'quantity' =>
 $check($skipped[0]['deposit_amount'] === 0.0 && !isset($skipped[0]['deposit_quantity']), 'Measured lines are skipped defensively');
 $check(sCommerce::supportsIntegration('container-deposit'), 'Feature key container-deposit');
 
+foreach ([sOrder::ORDER_STATUS_CANCELED, sOrder::ORDER_STATUS_RETURNED, sOrder::ORDER_STATUS_DELETED] as $status) {
+    $closed = (new sOrder())->forceFill(['identifier' => 'closed-credit-' . $status, 'status' => $status, 'cost' => 100, 'currency' => 'EUR']);
+    $closed->save();
+    $refuse(fn () => $service->returnContainers(['reference' => 'closed-credit-' . $status, 'unit' => 10, 'quantity' => 1,
+        'settlement' => 'credit', 'creditOrder' => $closed], 42), 'container_credit_exceeds');
+    $check($rows($closed)->isEmpty(), 'Container credit cannot collect money for a closed order');
+}
+
 echo "$checks container deposit checks passed (isolated SQLite; no site database)\n";

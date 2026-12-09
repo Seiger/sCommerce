@@ -504,7 +504,8 @@ class PaymentFlow
     }
 
     /**
-     * Totals and projected status of the given rows.
+     * Totals and projected status of the given rows, plus the current collection policy.
+     * Closing an order suppresses new installments without rewriting financial history.
      *
      * @param iterable<sOrderPayment> $rows Rows ordered by sequence.
      */
@@ -556,6 +557,7 @@ class PaymentFlow
         $outstanding = max(0, $total - max(0, $captured - $refunded));
 
         $schedule = PaymentSchedule::of($order);
+        $collectionAllowed = $order->allowsPaymentCollection();
 
         return new PaymentSummary(
             $currency,
@@ -568,8 +570,9 @@ class PaymentFlow
             array_values($ignored),
             $unresolved,
             // Installments already received or in progress are not requested again.
-            $schedule ? PaymentSchedule::next($schedule, $captured + $authorized + $pending, $outstanding, $total) : null,
-            $pending
+            $schedule && $collectionAllowed ? PaymentSchedule::next($schedule, $captured + $authorized + $pending, $outstanding, $total) : null,
+            $pending,
+            $collectionAllowed
         );
     }
 

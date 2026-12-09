@@ -184,7 +184,8 @@ final class ContainerDeposit
      *   lowered and a refund (`container_deposit` provider) is recorded there.
      * - Without a source order (a standalone return): `unit` or the product deposit gives the amount.
      * - `settlement = credit`: the amount is recorded as a payment of `creditOrder`, capped at its
-     *   balance due; `cash`: the money is paid out and the return row is the journal entry.
+     *   collectible balance less payments in progress. Closed targets cannot receive credit.
+     *   `cash`: the money is paid out and the return row is the journal entry.
      *
      * The same `reference` returns the existing record, so a resubmitted form records once.
      *
@@ -269,7 +270,7 @@ final class ContainerDeposit
                 /** @var sOrder $credit */
                 $credit = sOrder::query()->whereKey($credit->id)->lockForUpdate()->firstOrFail();
                 if (strtoupper((string)$credit->currency) !== $row['currency']
-                    || $this->flow->summary($credit)->outstandingMinor() < PaymentFlow::toMinor($amount)) {
+                    || $this->flow->summary($credit)->receivableMinor() < PaymentFlow::toMinor($amount)) {
                     throw new PaymentActionException('container_credit_exceeds', 422);
                 }
                 $this->flow->record($credit, new LedgerEntry('manual', 'captured', $amount, $row['currency'], self::PROVIDER,
