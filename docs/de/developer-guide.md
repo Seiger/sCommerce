@@ -142,3 +142,11 @@ Ein Treffer der normalisierten Gesamtphrase zählt 10 Punkte pro Feld, jedes gef
 `%` und `_` behalten ihre bisherige LIKE-Platzhalterfunktion. Ohne `search` wird keine Bewertung ergänzt. Ein vorhandener leerer oder reiner Markup-Wert ergänzt eine Leerphrasenbewertung ohne Wortfilter. Nichtleere kurze Wörter bleiben möglich. Groß-/Kleinschreibung und Akzente hängen von der Datenbank-Kollation ab.
 
 Manager und Storefront verwenden denselben Scope mit eigenen Sichtbarkeitsregeln und zusätzlicher Sortierung. Projektcontroller können eigene Längen- und AJAX-Bedingungen anwenden. Regressionstest: `tests/standalone/scommerce-product-search.php`; Aufruf und Grenzen: `tests/standalone/README.product-search.md`.
+
+## Attributsuche
+
+`sAttribute::lang($locale)->search()` durchsucht `pagetitle`, `longtitle`, `introtext` und `content` der gewählten Übersetzung mit Rückgriff auf base. Die Query-Grammatik schützt korrelierte Spaltenbezeichner auch bei Tabellenpräfixen mit Bindestrich; Sprache und Suchmuster bleiben gebundene Werte.
+
+Nach der bisherigen Markup-/Zeichennormalisierung bleiben nur Wörter mit mehr als zwei Unicode-Zeichen. Ein beliebiges Wort kann in einem beliebigen Feld passen; jedes Wort zählt einen Punkt pro passendem Feld, einschließlich Wiederholungen. Es gibt keinen Phrasenbonus und keine Produktsuchmodi. `%` und `_` behalten ihre LIKE-Platzhalterfunktion innerhalb beibehaltener Wörter; Aliase werden nicht durchsucht. Ohne search gibt es keine Bewertung; ein vorhandener Wert ohne verbleibende Wörter ergänzt null Punkte ohne Filterung.
+
+Der Manager behält zusätzliche Sortierung, Paginierung und Sichtbarkeit unveröffentlichter Attribute; explizites `active()` schließt sie aus. Eigene Modell-/Übersetzungs-/Manager-Tests und Grenzen: `tests/standalone/README.attribute-search.md`.

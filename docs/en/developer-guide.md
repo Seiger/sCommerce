@@ -46,3 +46,11 @@ A full normalized phrase match contributes 10 points per field; each matching wo
 `%` and `_` retain their existing LIKE wildcard meaning. An absent `search` adds no score; a present empty or markup-only value adds empty-phrase scores without word filtering. Nonempty short words remain supported by the model. Case/accent comparisons depend on database collation.
 
 Manager and storefront APIs share this scope while retaining their own publication policy and secondary sorting. A project controller can apply different length gates or AJAX conditions. Dedicated regression matrix: `tests/standalone/scommerce-product-search.php`; commands and limits are in `tests/standalone/README.product-search.md`.
+
+## Attribute search
+
+`sAttribute::lang($locale)->search()` searches `pagetitle`, `longtitle`, `introtext` and `content` in the selected translation, with base fallback. Correlated column identifiers use query grammar quoting, including hyphenated table prefixes; locale and search patterns remain bound values.
+
+After existing markup/punctuation normalization, only words longer than two Unicode characters remain. Any retained word may match any field; each word contributes one point per matching field, including repeated words. There is no full-phrase bonus or product search mode. `%` and `_` retain LIKE wildcard meaning inside retained words; aliases are excluded. Absent search adds no score; a present value without retained words adds zero points without filtering.
+
+The manager retains its secondary sorting, pagination and visibility of unpublished attributes; explicit `active()` excludes them. Dedicated model/translation/manager checks and limits: `tests/standalone/README.attribute-search.md`.

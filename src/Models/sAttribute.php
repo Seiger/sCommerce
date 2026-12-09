@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use ReflectionClass;
 
@@ -60,9 +59,12 @@ class sAttribute extends Model
     /**
      * Join the language translations table on the query based on the provided locale.
      *
-     * @param \Illuminate\Database\Query\Builder $query The query builder instance.
+     * Prefer the requested translation, falling back to base. Column comparison
+     * uses query grammar quoting so table prefixes remain valid identifiers.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query The query builder instance.
      * @param string $locale The locale to filter the translations by.
-     * @return \Illuminate\Database\Query\Builder The modified query builder instance.
+     * @return \Illuminate\Database\Eloquent\Builder The modified query builder instance.
      */
     public static function scopeLang($query, string $locale)
     {
@@ -71,7 +73,7 @@ class sAttribute extends Model
                 ->where('lang', function ($leftJoin) use ($locale) {
                     $leftJoin->select('lang')
                         ->from('s_attribute_translates')
-                        ->whereRaw(DB::getTablePrefix() . 's_attribute_translates.attribute = ' . DB::getTablePrefix() . 's_attributes.id')
+                        ->whereColumn('s_attribute_translates.attribute', 's_attributes.id')
                         ->whereIn('lang', [$locale, 'base'])
                         ->orderByRaw("CASE lang WHEN ? THEN 0 WHEN 'base' THEN 1 ELSE 2 END", [$locale])
                         ->limit(1);
@@ -81,6 +83,12 @@ class sAttribute extends Model
 
     /**
      * Filter and rank attributes using bound word patterns.
+     *
+     * Search any of the four translated text fields with words longer than two
+     * characters. Each matching word adds one point per field; repeated words
+     * retain their weights and there is no phrase bonus. Percent/underscore keep
+     * LIKE wildcard semantics. Present input with no retained words adds zero
+     * points without filtering; absent input leaves the query unchanged.
      *
      * @param \Illuminate\Database\Eloquent\Builder $query The query builder object
      *

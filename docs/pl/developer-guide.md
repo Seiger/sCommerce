@@ -139,3 +139,11 @@ Pełna znormalizowana fraza daje 10 punktów na pole, a każde dopasowane słowo
 `%` i `_` zachowują znaczenie znaków wieloznacznych LIKE. Brak `search` nie dodaje punktacji. Obecna pusta wartość lub sam markup dodaje punktację pustej frazy bez filtra słów. Niepuste krótkie słowa nadal działają. Porównywanie wielkości liter i akcentów zależy od kolacji bazy.
 
 Manager i sklep korzystają z tego samego scope z własnymi zasadami widoczności i dodatkowym sortowaniem. Kontroler projektu może mieć inne progi długości i warunki AJAX. Test: `tests/standalone/scommerce-product-search.php`; uruchamianie i ograniczenia: `tests/standalone/README.product-search.md`.
+
+## Wyszukiwanie atrybutów
+
+`sAttribute::lang($locale)->search()` przeszukuje `pagetitle`, `longtitle`, `introtext` i `content` wybranego tłumaczenia z fallback na base. Gramatyka zapytań chroni skorelowane nazwy kolumn, także przy prefiksach tabel z łącznikiem; język i wzorce pozostają wartościami bindings.
+
+Po dotychczasowej normalizacji markup i interpunkcji pozostają tylko słowa dłuższe niż dwa znaki Unicode. Dowolne słowo może pasować do dowolnego pola; każde daje jeden punkt za pole ze zgodnością, również przy powtórzeniach. Nie ma premii za pełną frazę ani trybów wyszukiwania produktów. `%` i `_` zachowują znaczenie wildcard LIKE wewnątrz pozostawionych słów; aliasy są wyłączone. Brak search nie dodaje punktacji; obecna wartość bez pozostawionych słów dodaje zero punktów bez filtrowania.
+
+Manager zachowuje dodatkowe sortowanie, paginację i widoczność nieopublikowanych atrybutów; jawne `active()` je wyklucza. Osobne testy modelu, tłumaczeń i managera oraz ich ograniczenia: `tests/standalone/README.attribute-search.md`.

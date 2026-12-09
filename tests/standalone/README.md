@@ -119,3 +119,5 @@ Manager authorization and explicit POST UI checks: [README.manager-access.md](RE
 Manager review allowlist, atomic vote updates and opt-in row-lock tests: [README.review-write.md](README.review-write.md).
 
 Product search relevance/bindings and actual manager dispatch: [README.product-search.md](README.product-search.md).
+
+Attribute search bindings, translation prefixes and manager dispatch: [README.attribute-search.md](README.attribute-search.md).

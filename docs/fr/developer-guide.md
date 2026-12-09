@@ -145,3 +145,11 @@ Une phrase normalisée complète rapporte 10 points par champ ; chaque mot trouv
 `%` et `_` conservent leur fonction de jokers LIKE. Sans `search`, aucun score n’est ajouté. Une valeur vide ou composée uniquement de balisage ajoute le score de phrase vide sans filtrage par mots. Les mots courts non vides restent pris en charge. La casse et les accents dépendent de la collation de la base.
 
 Le manager et la boutique partagent ce scope avec leurs propres règles de visibilité et de tri secondaire. Un contrôleur de projet peut appliquer des seuils de longueur et des conditions AJAX différents. Test dédié : `tests/standalone/scommerce-product-search.php` ; commandes et limites : `tests/standalone/README.product-search.md`.
+
+## Recherche d’attributs
+
+`sAttribute::lang($locale)->search()` recherche dans `pagetitle`, `longtitle`, `introtext` et `content` de la traduction choisie, avec repli sur base. La grammaire de requête protège les colonnes corrélées, y compris les préfixes de table avec tiret ; langue et motifs restent des valeurs liées.
+
+Après la normalisation existante du balisage et de la ponctuation, seuls les mots de plus de deux caractères Unicode restent. Un mot quelconque peut correspondre à un champ quelconque ; chaque mot ajoute un point par champ correspondant, répétitions comprises. Aucun bonus de phrase ni mode de recherche des produits ne s’applique. `%` et `_` conservent leur fonction de jokers LIKE dans les mots retenus ; les alias sont exclus. Sans search, aucun score ; une valeur présente sans mot retenu ajoute zéro point sans filtrage.
+
+Le manager conserve son tri secondaire, sa pagination et les attributs non publiés ; `active()` les exclut explicitement. Tests distincts du modèle, des traductions et du manager, avec leurs limites : `tests/standalone/README.attribute-search.md`.
