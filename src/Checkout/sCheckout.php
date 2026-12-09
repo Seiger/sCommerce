@@ -36,6 +36,8 @@ use View;
  * and processing orders.
  * Pay actions reload and authorize the saved order before delegating a server-built
  * payload to a payment method; each gateway owns its invoice reservation/retry policy.
+ * Delivery previews expose a server-calculated amount/currency without selecting
+ * the candidate method; final checkout always validates and calculates again.
  *
  * @package Seiger\sCommerce\Checkout
  */
@@ -235,21 +237,28 @@ class sCheckout
      *
      * This method returns a list of all registered delivery methods with their details.
      * The returned array includes the name, title, description, rendered widget HTML,
-     * and additional settings for each delivery method.
+     * and additional settings for each delivery method. `cost` is a fresh server quote
+     * in `currency` (the checkout currency), using the same conversion as final checkout.
+     * Quotes use only the candidate method's admitted address and never update the session.
+     * Set $withQuote to false for manager labels that must not call carrier pricing APIs.
      *
+     * @param bool $withQuote Include calculated cost/currency; false returns metadata only.
      * @return array An array of delivery methods, where each method includes:
      *               - `name` (string): The unique identifier of the delivery method.
      *               - `title` (string): The localized title of the delivery method.
      *               - `description` (string): The localized description of the delivery method.
      *               - `widget` (string): The rendered HTML widget for the delivery method.
+     *               - `cost` (float): Nonnegative finite amount, rounded to two decimal places.
+     *               - `currency` (string): Uppercase checkout currency code.
      *               - Additional settings specific to each delivery method.
+     * @throws \Throwable When present address data is invalid or a carrier quote fails.
      */
-    public function getDeliveries(): array
+    public function getDeliveries(bool $withQuote = true): array
     {
         $methods = [];
 
         if (sCommerce::config('basic.deliveries_on', 1) == 1) {
-            $reservedKeys = ['name', 'title', 'description', 'widget'];
+            $reservedKeys = ['name', 'title', 'description', 'widget', 'cost', 'currency'];
 
             foreach ($this->deliveryMethods as $methodName => $methodInstance) {
                 $settings = $methodInstance->getSettings();
@@ -275,7 +284,7 @@ class sCheckout
                     'title' => $methodInstance->getTitle(),
                     'description' => $methodInstance->getDescription(),
                     'widget' => $methodInstance->renderWidget($this->orderData),
-                ], $filteredSettings);
+                ], $withQuote ? $this->deliveryQuote($methodInstance) : [], $filteredSettings);
             }
         }
         return $methods;
@@ -286,6 +295,8 @@ class sCheckout
      *
      * This method fetches the details of a registered delivery method based on its unique name.
      * If the delivery method is not found, an exception is thrown.
+     * Cost/currency use the same server calculation as getDeliveries() and final checkout;
+     * flattened settings cannot override them. This payload still omits widget HTML.
      *
      * Example usage:
      * ```php
@@ -297,13 +308,16 @@ class sCheckout
      *               - `name` (string): The unique identifier of the delivery method.
      *               - `title` (string): The localized title of the delivery method.
      *               - `description` (string): The localized description of the delivery method.
-     *               - `settings` (array): Configuration settings specific to the delivery method.
+     *               - `cost` (float): The fresh delivery amount in the checkout currency.
+     *               - `currency` (string): Uppercase checkout currency code.
+     *               - Additional settings are flattened into the same array.
      *
      * @throws \InvalidArgumentException If the delivery method is not found.
+     * @throws \Throwable When present address data is invalid or a carrier quote fails.
      */
     public function getDelivery(string $methodName): array
     {
-        if (sCommerce::config('basic.deliveries_on', 1) !== 1) {
+        if (sCommerce::config('basic.deliveries_on', 1) != 1) {
             return [];
         }
 
@@ -313,7 +327,7 @@ class sCheckout
             throw new \InvalidArgumentException("Delivery method '{$methodName}' not found.");
         }
 
-        $reservedKeys = ['name', 'title', 'description'];
+        $reservedKeys = ['name', 'title', 'description', 'widget', 'cost', 'currency'];
         $settings = $methodInstance->getSettings();
         $filteredSettings = array_diff_key($settings, array_flip($reservedKeys));
 
@@ -321,7 +335,7 @@ class sCheckout
             'name' => $methodInstance->getName(),
             'title' => $methodInstance->getTitle(),
             'description' => $methodInstance->getDescription(),
-        ], $filteredSettings);
+        ], $this->deliveryQuote($methodInstance), $filteredSettings);
     }
 
     /**
@@ -1210,20 +1224,71 @@ class sCheckout
     }
 
     /**
-     * Delivery cost in the order currency. A method states its cost in the currency of its settings row
-     * (`getCostCurrency()`), else in the main shop currency. Negative and non-finite costs count as 0.
+     * Preview a candidate method with its current admitted address, without selecting it.
+     *
+     * Switching methods drops the old delivery branch just as setOrderData() does.
+     * Partial validation permits an unfinished address; supplied values still obey the
+     * method/extension rules. Final checkout validates and quotes again after cart refresh.
+     * No delivery is charged for a cart that does not require shipping.
+     *
+     * @return array{cost: float, currency: string} Finite amount in the checkout currency.
+     * @throws \Throwable For invalid present address fields or an unavailable provider quote.
+     * @since 1.5.0
      */
-    private function deliveryCost(DeliveryMethodInterface $method): float
+    private function deliveryQuote(DeliveryMethodInterface $method): array
     {
-        $cost = (float)$method->calculateCost($this->orderData);
+        $currency = $this->deliveryCurrency();
+        if (!$this->requiresDelivery()) {
+            return ['cost' => 0.0, 'currency' => $currency];
+        }
+        $data = $this->orderData;
+        $name = $method->getName();
+        if (($data['delivery']['method'] ?? null) !== $name) {
+            $data['delivery'] = [];
+        }
+        $data['delivery']['method'] = $name;
+        $rules = DeliveryInput::rules($this->getValidationRules($data), $name, array_keys($this->deliveryMethods), true);
+        $validated = Validator::make($data, DeliveryInput::partialRules($rules))->validate();
+        $data['delivery'] = DeliveryInput::project($validated['delivery'] ?? [], $rules, $name);
+
+        return ['cost' => $this->deliveryCost($method, $data), 'currency' => $currency];
+    }
+
+    /**
+     * Normalized target currency for delivery quotes and the final checkout charge.
+     *
+     * The order currency is server-owned; a missing legacy snapshot uses the shop's
+     * current currency. Provider settings must not replace this response field.
+     *
+     * @since 1.5.0
+     */
+    private function deliveryCurrency(): string
+    {
+        return strtoupper(trim((string)($this->orderData['currency'] ?? '')))
+            ?: strtoupper(trim((string)sCommerce::currentCurrency()));
+    }
+
+    /**
+     * Delivery cost in the order currency, shared by previews, setter and final checkout.
+     *
+     * A method states its cost in its settings-row currency (`getCostCurrency()`),
+     * else in the main shop currency. Negative/non-finite source or converted costs
+     * count as zero. Rounding occurs once after conversion, never in the frontend.
+     *
+     * @param array<string, mixed>|null $data Projected preview data, or the current validated checkout.
+     */
+    private function deliveryCost(DeliveryMethodInterface $method, ?array $data = null): float
+    {
+        $cost = (float)$method->calculateCost($data ?? $this->orderData);
         if (!is_finite($cost) || $cost <= 0) {
             return 0.0;
         }
         $from = method_exists($method, 'getCostCurrency') ? strtoupper(trim((string)$method->getCostCurrency())) : '';
         $from = $from !== '' ? $from : strtoupper(trim((string)sCommerce::config('basic.main_currency', 'USD')));
-        $to = strtoupper(trim((string)($this->orderData['currency'] ?? ''))) ?: sCommerce::currentCurrency();
+        $to = $this->deliveryCurrency();
 
-        return round($from === $to ? $cost : (float)sCommerce::convertPriceNumber($cost, $from, $to), 2);
+        $converted = $from === $to ? $cost : (float)sCommerce::convertPriceNumber($cost, $from, $to);
+        return is_finite($converted) && $converted > 0 ? round($converted, 2) : 0.0;
     }
 
     /**

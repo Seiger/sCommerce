@@ -32,6 +32,7 @@ final class OrderBulkMenuController
 
     /**
      * Validate the selection and run the menu action inside the bulk-menu event scope.
+     * Print resolves method labels without calculating current storefront/carrier quotes.
      *
      * @since 1.5.0
      */
@@ -51,7 +52,7 @@ final class OrderBulkMenuController
                 if ($orders->count() !== count($ids)) return $this->error('bulk_menu_missing', 409);
                 $ordered = array_map(static fn ($id) => $orders->get($id), array_values($ids));
                 try {
-                    $deliveryMethods = collect(\Seiger\sCommerce\Facades\sCheckout::getDeliveries())->keyBy('name')->all();
+                    $deliveryMethods = collect(\Seiger\sCommerce\Facades\sCheckout::getDeliveries(false))->keyBy('name')->all();
                 } catch (\Throwable) {
                     $deliveryMethods = [];
                 }

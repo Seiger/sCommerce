@@ -520,7 +520,7 @@ switch ($get) {
             $data['paymentMethods'] = collect();
         }
         try {
-            $data['deliveryMethods'] = collect(sCheckout::getDeliveries())->keyBy('name');
+            $data['deliveryMethods'] = collect(sCheckout::getDeliveries(false))->keyBy('name');
         } catch (\Throwable) {
             $data['deliveryMethods'] = collect();
         }

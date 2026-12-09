@@ -383,6 +383,31 @@ Leave it off when an ERP or another integration sets the order status; exactly o
 
 Every change dispatches `sCommerce.ShipmentUpdated` after commit. See [Events](events.md#shipment-events).
 
+## Calculated checkout delivery quotes
+
+Since 1.5.0, `sCheckout::getDeliveries()` and `sCheckout::getDelivery($name)` include:
+
+| Field | Meaning |
+| --- | --- |
+| `cost` | Fresh server-calculated delivery amount, converted into the checkout currency and rounded to two decimal places. |
+| `currency` | Uppercase currency code of that amount, from the current checkout snapshot. |
+
+```php
+$delivery = sCheckout::getDelivery('courier');
+// Example: 150 UAH configured on the method, checkout in EUR at 0.025:
+// $delivery['cost'] === 3.75; $delivery['currency'] === 'EUR';
+```
+
+Display these fields together; do not convert a configured tariff again in the frontend. Provider amounts use optional `getCostCurrency()` (the method row's currency for `BaseDeliveryMethod`), or the main shop currency for older interface-only methods. Negative/non-finite amounts before or after conversion become zero. Provider exceptions propagate; an unavailable quote is not replaced with a free tariff.
+
+The list retains its widget HTML; the single response omits it. Other provider settings stay flat, but cannot override `name`, `title`, `description`, `widget`, `cost` or `currency`.
+
+Previews do not select a method or update checkout/session state. The selected method uses admitted current address fields. Another method starts with its own empty delivery branch, as a real method switch would; the old method's address is never reused. Missing fields allow a base quote when supported by the provider, while invalid present fields are rejected. Methods must support incomplete address previews without creating shipments. Non-shipping carts return zero without invoking carrier pricing.
+
+After an address change, call `setOrderData()` and fetch the list or single quote again. These are checkout facade methods, not new HTTP routes. `set-order-data` still supplies the server-calculated delivery cost and root checkout currency. Final submission always refreshes the authoritative cart, validates the full address and recalculates delivery; a changed cart/currency can require the existing `cart_changed` retry instead of charging the stale preview.
+
+For metadata-only lookups, use `sCheckout::getDeliveries(false)`: it omits `cost`/`currency` and makes no carrier pricing call. The manager order list, printing and CSV export use this mode. Shipment creation, courier field formats and tracking APIs are unchanged.
+
 ## See Also
 
 - [Payment Methods](payments/methods.md)

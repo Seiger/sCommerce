@@ -18,6 +18,7 @@ final class OrderBulkExportController
      * Authorize this manager action before validation, queries or side effects.
      * The common policy requires physical POST, its role permission and body/header
      * CSRF; the endpoint retains its business validation, nonce and response contract.
+     * Delivery labels are loaded without recalculating carrier quotes for a storefront cart.
      * @param Request $request Current manager request.
      * @since 1.5.0
      */
@@ -42,7 +43,7 @@ final class OrderBulkExportController
                 return new JsonResponse(['message' => __('sCommerce::global.bulk_export_missing')], 409);
             }
             try {
-                $deliveryMethods = collect(sCheckout::getDeliveries())->keyBy('name')->all();
+                $deliveryMethods = collect(sCheckout::getDeliveries(false))->keyBy('name')->all();
             } catch (\Throwable) {
                 $deliveryMethods = []; // Saved delivery name/method remains available if an integration was removed.
             }

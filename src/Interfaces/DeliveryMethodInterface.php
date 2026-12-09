@@ -67,6 +67,10 @@ interface DeliveryMethodInterface
      *
      * This method calculates the cost of delivery based on order-related data
      * such as location, weight, or other criteria.
+     * Checkout may request a preview with an incomplete address before final validation;
+     * this must not create a shipment or mutate the checkout. Return the raw amount in
+     * getCostCurrency() when provided, otherwise in the shop's main currency. Checkout
+     * converts and rounds the result into its own currency for preview and final charge.
      *
      * @param array $data An array containing order-related data.
      * @return float The calculated delivery cost.
