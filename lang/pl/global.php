@@ -345,4 +345,11 @@ return array_replace($labels, [
     "payment_view_pay" => "Opłać zamówienie",
     "payment_view_reconcile" => "Ta płatność wymaga uzgodnienia. Skontaktuj się ze sklepem.",
     "payment_view_confirm_app" => "Potwierdź płatność w aplikacji bankowej.",
+    'permission_orders_edit' => 'Edytuj zamówienia',
+    'permission_catalog_edit' => 'Edytuj katalog',
+    'permission_reviews_edit' => 'Moderuj opinie',
+    'permission_payments_manage' => 'Zarządzaj ustawieniami płatności',
+    'permission_deliveries_manage' => 'Zarządzaj ustawieniami dostawy',
+    'permission_currencies_manage' => 'Zarządzaj kursami walut',
+    'manager_discover_methods' => 'Zarejestruj dostępne metody',
 ]);

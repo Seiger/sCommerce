@@ -1,6 +1,7 @@
 <h3>@lang('sCommerce::global.sortproducts_help') <b>{{$catName}}</b></h3>
 <div class="split my-3"></div>
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=sortproductssave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="cat" value="{{$cat}}">
     <div class="table-responsive seiger__module-table">
         <table class="table table-condensed table-hover sectionTrans scom-table sortable">
@@ -148,10 +149,12 @@
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_products')</span>
             </a>
             @if($cat > 0)
+                @if(\Seiger\sCommerce\Services\ManagerAccess::allows('sortproductssave'))
                 <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                     <i class="fa fa-floppy-o"></i>
                     <span>@lang('global.save')</span>
                 </a>
+                @endif
             @endif
         </div>
     </div>

@@ -10,6 +10,7 @@ use Seiger\sCommerce\Models\sPaymentOperation;
 use Seiger\sCommerce\Payment\PaymentActionException;
 use Seiger\sCommerce\Services\ContainerDeposit;
 use Seiger\sCommerce\Services\OrderPaymentAction;
+use Seiger\sCommerce\Services\ManagerAccess;
 
 /**
  * Manager endpoint for capture, refund and cancel of one ledger row, and for recording money
@@ -23,22 +24,17 @@ final class OrderPaymentActionController
     {
     }
 
+    /**
+     * Authorize this manager action before validation, queries or side effects.
+     * The common policy requires physical POST, its role permission and body/header
+     * CSRF; the endpoint retains its business validation, nonce and response contract.
+     * @param Request $request Current manager request.
+     * @since 1.5.0
+     */
     public function handle(Request $request): JsonResponse
     {
-        if ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST')) {
-            return new JsonResponse(['success' => false, 'message' => __('sCommerce::global.bulk_status_post_only')], 405, ['Allow' => 'POST']);
-        }
-        $managerId = (int) evo()->getLoginUserID('mgr');
-        if (empty($_SESSION['mgrValidated']) || $managerId < 1 || !evo()->hasPermission('exec_module')) {
-            return $this->fail('payment_action_forbidden', 403);
-        }
-
-        // Fail closed even on installations with the legacy optional-token middleware.
-        $token = $request->input('_token', $request->header('X-CSRF-TOKEN'));
-        $sessionToken = $_SESSION['_token'] ?? null;
-        if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return $this->fail('bulk_status_session_expired', 403);
-        }
+        if ($denied = ManagerAccess::check($request, 'orderPaymentAction')) { return $denied; }
+        $managerId = (int)evo()->getLoginUserID('mgr');
 
         $action = $request->input('action');
         if ($action === OrderPaymentAction::CONTAINER_ACTION) {

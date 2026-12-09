@@ -32,6 +32,8 @@ use Seiger\sCommerce\Models\sOrder;
 
 $app = new class extends Container {
     public function getConfig($key, $default = null) { return $default; }
+    public function getLoginUserID($context) { return 42; }
+    public function hasPermission($key, $context = '') { return in_array($key, ['exec_module', 'scommerce_orders_edit'], true); }
 };
 Container::setInstance($app);
 Facade::setFacadeApplication($app);
@@ -44,7 +46,7 @@ class_alias(Seiger\sCommerce\Facades\sCommerce::class, 'sCommerce');
 $loader = new ArrayLoader();
 $loader->addMessages('en', 'global', require dirname(__DIR__, 2) . '/lang/en/global.php', 'sCommerce');
 $app->instance('translator', new Translator($loader, 'en'));
-$_SESSION = ['_token' => 'test-only-csrf-token'];
+$_SESSION = ['mgrValidated' => true, '_token' => 'test-only-csrf-token'];
 
 $db = new Capsule($app);
 $db->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
@@ -72,7 +74,7 @@ $initialize = substr($module, $start, $end - $start);
 $loadOrder = static function (int $id) use ($app, $initialize): sOrder {
     $app->instance('request', Request::create('/', 'GET', ['i' => $id]));
     $iUrl = '';
-    eval('use Seiger\sCommerce\Models\sOrder; switch ("order") {' . $initialize . 'break;}');
+    eval('use Seiger\sCommerce\Models\sOrder; use Seiger\sCommerce\Services\ManagerAccess; use Illuminate\Http\Exceptions\HttpResponseException; switch ("order") {' . $initialize . 'break;}');
     return $item;
 };
 $checks = 0;

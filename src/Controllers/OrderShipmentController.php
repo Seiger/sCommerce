@@ -10,6 +10,7 @@ use Seiger\sCommerce\Services\OrderPaymentAction;
 use Seiger\sCommerce\Services\OrderShipments;
 use Seiger\sCommerce\Shipping\ShipmentConflictException;
 use Seiger\sCommerce\Shipping\ShipmentData;
+use Seiger\sCommerce\Services\ManagerAccess;
 
 /**
  * Manager endpoint of the "Add tracking" form: creates a whole-order shipment, or updates the
@@ -26,20 +27,17 @@ final class OrderShipmentController
     {
     }
 
+    /**
+     * Authorize this manager action before validation, queries or side effects.
+     * The common policy requires physical POST, its role permission and body/header
+     * CSRF; the endpoint retains its business validation, nonce and response contract.
+     * @param Request $request Current manager request.
+     * @since 1.5.0
+     */
     public function handle(Request $request): JsonResponse
     {
-        if ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST')) {
-            return new JsonResponse(['success' => false, 'message' => __('sCommerce::global.bulk_status_post_only')], 405, ['Allow' => 'POST']);
-        }
+        if ($denied = ManagerAccess::check($request, 'orderShipmentSave')) { return $denied; }
         $managerId = (int)evo()->getLoginUserID('mgr');
-        if (empty($_SESSION['mgrValidated']) || $managerId < 1 || !evo()->hasPermission('exec_module')) {
-            return $this->fail('payment_action_forbidden', 403);
-        }
-        $token = $request->input('_token', $request->header('X-CSRF-TOKEN'));
-        $sessionToken = $_SESSION['_token'] ?? null;
-        if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return $this->fail('bulk_status_session_expired', 403);
-        }
 
         $integer = static fn ($value, int $min) => (is_int($value) || is_string($value))
             ? filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min]]) : false;

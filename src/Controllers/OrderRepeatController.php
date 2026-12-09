@@ -15,6 +15,7 @@ use Seiger\sCommerce\Services\QuantityRules;
 use Seiger\sCommerce\Services\OrderLineIdentity;
 use Seiger\sCommerce\Services\OrderTaxes;
 use Seiger\sCommerce\Services\OrderRepeater;
+use Seiger\sCommerce\Services\ManagerAccess;
 
 /**
  * Manager-only POST endpoint for saving an explicitly reviewed repeat draft.
@@ -33,22 +34,13 @@ final class OrderRepeatController
      *
      * @param Request $request Manager form with current CSRF and draft token.
      * @return JsonResponse Success redirect or a non-mutating validation/error response.
+     * Requires action permission, physical POST and body/header CSRF before effects.
      * @since 1.4.0
      */
     public function handle(Request $request): JsonResponse
     {
-        if ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST')) {
-            return $this->error('bulk_status_post_only', 405);
-        }
-        $managerId = (int) evo()->getLoginUserID('mgr');
-        if (empty($_SESSION['mgrValidated']) || $managerId < 1 || !evo()->hasPermission('exec_module')) {
-            return $this->error('bulk_status_forbidden', 403);
-        }
-        $token = $request->input('_token');
-        if (!is_string($token) || !is_string($_SESSION['_token'] ?? null)
-            || $_SESSION['_token'] === '' || !hash_equals($_SESSION['_token'], $token)) {
-            return $this->error('bulk_status_session_expired', 403);
-        }
+        if ($denied = ManagerAccess::check($request, 'orderRepeatSave')) { return $denied; }
+        $managerId = (int)evo()->getLoginUserID('mgr');
 
         return EventScope::run('manager_repeat', $managerId, fn () => $this->process($request, $managerId));
     }

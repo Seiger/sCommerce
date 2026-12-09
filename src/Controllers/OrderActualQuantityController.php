@@ -9,6 +9,7 @@ use Seiger\sCommerce\Services\MeasuredQuantityException;
 use Seiger\sCommerce\Services\OrderActualQuantity;
 use Seiger\sCommerce\Services\OrderPaymentAction;
 use Seiger\sCommerce\Services\StockShortageException;
+use Seiger\sCommerce\Services\ManagerAccess;
 
 /**
  * Manager endpoint of the "Actual" input of a measured order line.
@@ -32,21 +33,12 @@ final class OrderActualQuantityController
      * `over_tolerance`, with the CSRF token and the form nonce.
      *
      * @since 1.5.0
+     * Requires action permission, physical POST and body/header CSRF before effects.
      */
     public function handle(Request $request): JsonResponse
     {
-        if ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST')) {
-            return new JsonResponse(['success' => false, 'message' => __('sCommerce::global.bulk_status_post_only')], 405, ['Allow' => 'POST']);
-        }
+        if ($denied = ManagerAccess::check($request, 'orderActualQuantitySave')) { return $denied; }
         $managerId = (int)evo()->getLoginUserID('mgr');
-        if (empty($_SESSION['mgrValidated']) || $managerId < 1 || !evo()->hasPermission('exec_module')) {
-            return $this->fail('payment_action_forbidden', 403);
-        }
-        $token = $request->input('_token', $request->header('X-CSRF-TOKEN'));
-        $sessionToken = $_SESSION['_token'] ?? null;
-        if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return $this->fail('bulk_status_session_expired', 403);
-        }
 
         $orderId = is_int($order = $request->input('order')) || is_string($order)
             ? filter_var($order, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;

@@ -8,26 +8,23 @@ use Illuminate\Support\Facades\Log;
 use Seiger\sCommerce\Events\EventScope;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\OrderStatusUpdater;
+use Seiger\sCommerce\Services\ManagerAccess;
 
+/** Manager-only POST endpoint with action permissions and CSRF before business effects. @since 1.5.0 */
 final class OrderBulkStatusController
 {
     public const MAX_ORDERS = 500;
 
+    /**
+     * Authorize this manager action before validation, queries or side effects.
+     * The common policy requires physical POST, its role permission and body/header
+     * CSRF; the endpoint retains its business validation, nonce and response contract.
+     * @param Request $request Current manager request.
+     * @since 1.5.0
+     */
     public function handle(Request $request): JsonResponse
     {
-        if ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST')) {
-            return new JsonResponse(['message' => __('sCommerce::global.bulk_status_post_only')], 405, ['Allow' => 'POST']);
-        }
-        if (empty($_SESSION['mgrValidated']) || (int) evo()->getLoginUserID('mgr') < 1 || !evo()->hasPermission('exec_module')) {
-            return new JsonResponse(['message' => __('sCommerce::global.bulk_status_forbidden')], 403);
-        }
-
-        // Fail closed even on installations with the legacy optional-token middleware.
-        $token = $request->input('_token', $request->header('X-CSRF-TOKEN'));
-        $sessionToken = $_SESSION['_token'] ?? null;
-        if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return new JsonResponse(['message' => __('sCommerce::global.bulk_status_session_expired')], 403);
-        }
+        if ($denied = ManagerAccess::check($request, 'ordersBulkStatus')) { return $denied; }
 
         $managerId = (int) evo()->getLoginUserID('mgr');
 

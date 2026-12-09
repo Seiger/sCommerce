@@ -4,6 +4,7 @@
 
 <div class="row-col col-12">
     <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=modificationsSave" onsubmit="documentDirty=false;">
+    @csrf
         <input type="hidden" name="back" value="&get=modifications&i={{request()->integer('i')}}" />
         <input type="hidden" name="i" value="{{request()->integer('i')}}" />
         <div class="row form-row">
@@ -104,13 +105,17 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}&get=products{{request()->has('page') ? '&page=' . request()->page : ''}}">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_products')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('modificationsSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productDelete'))
             <a id="Button3" class="btn btn-danger" data-href="{!!$moduleUrl!!}&get=productDelete&i={{$product->id}}" data-delete="{{$product->id}}" data-name="{{$product->pagetitle}}">
                 <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
             </a>
+            @endif
         </div>
     </div>
     <script>

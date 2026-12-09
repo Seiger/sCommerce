@@ -60,7 +60,7 @@ $initialize = substr($module, $start, strpos($module, '$domains = null;', $start
 $app->instance('request', Request::create('/', 'GET', ['i' => 0, 'repeat_from' => $sourceId]));
 $iUrl = '';
 $data = [];
-eval('use Seiger\\sCommerce\\Models\\sOrder; switch ("order") {' . $initialize . 'break;}');
+eval('use Seiger\\sCommerce\\Models\\sOrder; use Seiger\\sCommerce\\Services\\ManagerAccess; use Illuminate\\Http\\Exceptions\\HttpResponseException; switch ("order") {' . $initialize . 'break;}');
 $check(!$item->exists && $data['repeatSourceId'] === $sourceId && strlen($data['repeatToken']) === 64, 'Actual module opens the copy form');
 $check(sOrder::withTrashed()->count() === $countBefore, 'Actual GET creates no order');
 $controller = new OrderRepeatController();

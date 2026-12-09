@@ -104,3 +104,6 @@ verify positive legacy values are consumed and zeroed atomically on save, and ex
 ```bash
 php tests/standalone/scommerce-checkout-validation.php
 ```
+
+
+Manager authorization and explicit POST UI checks: [README.manager-access.md](README.manager-access.md). Authorized manager fixtures need the corresponding action grants; an `exec_module`-only actor is read-only for the new mutations.

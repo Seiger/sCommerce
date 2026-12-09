@@ -1,3 +1,7 @@
+<form method="post" action="{{sCommerce::moduleUrl()}}&amp;get=paymentsDiscover" class="mb-3">
+    @csrf
+    <button type="submit" class="btn btn-secondary">@lang('sCommerce::global.manager_discover_methods')</button>
+</form>
 <div class="table-responsive seiger__module-table">
     <table class="table table-condensed table-hover sectionTrans scom-table">
         <thead>

@@ -34,6 +34,7 @@
 <div class="split my-3"></div>
 
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=productSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="{{$productBack}}"/>
     <input type="hidden" name="i" value="{{(int)request()->input('i', 0)}}"/>
     <div class="row-col col-12">
@@ -400,12 +401,14 @@
                             <a href="{!!$moduleUrl!!}&get=review&i={{$review->id}}" class="btn btn-outline-success">
                                 <i class="fa fa-pencil"></i> <span>@lang('global.edit')</span>
                             </a>
+                            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('reviewDelete'))
                             <a href="#" data-href="{!!$moduleUrl!!}&get=reviewDelete&i={{$review->id}}"
                                data-delete="{{$review->id}}"
                                data-name="{{$review->name ?? __('sCommerce::global.no_text')}}"
                                class="btn btn-outline-danger">
                                 <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
                             </a>
+                            @endif
                         </div>
                     </td>
                 </tr>
@@ -421,16 +424,22 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}{{$productsBack}}">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_products')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productDuplicate'))
             <a id="Button6" class="btn btn-info" data-href="{!!$moduleUrl!!}&get=productDuplicate&i={{$item->id}}" data-duplicate="{{$item->id}}" data-name="{{$item->pagetitle}}">
                 <i class="fa fa-clone"></i> <span>@lang('global.duplicate')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productDelete'))
             <a id="Button3" class="btn btn-danger" data-href="{!!$moduleUrl!!}&get=productDelete&i={{$item->id}}&back={{urlencode($productsBack)}}" data-delete="{{$item->id}}" data-name="{{$item->pagetitle}}">
                 <i class="fa fa-trash"></i> <span>@lang('global.delete')</span>
             </a>
+            @endif
         </div>
     </div>
     <script>

@@ -266,9 +266,11 @@
                         <a href="{!!$moduleUrl!!}&get=product&i={{$item->id}}{{request()->has('page') ? '&page=' . request()->page : ''}}&back={{urlencode($productsBack)}}" class="btn btn-outline-success">
                             <i class="fa fa-pencil"></i> <span>@lang('global.edit')</span>
                         </a>
+                        @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productDelete'))
                         <a href="#" data-href="{!!$moduleUrl!!}&get=productDelete&i={{$item->id}}&back={{urlencode($productsBack)}}" data-delete="{{$item->id}}" data-name="{{$item->pagetitle ?? __('sCommerce::global.no_text')}}" class="btn btn-outline-danger">
                             <i class="fa fa-trash"></i> <span>@lang('global.delete')</span>
                         </a>
+                        @endif
                     </div>
                 </td>
             </tr>
@@ -339,9 +341,9 @@
     </script>
     <div id="actions">
         <div class="btn-group">
-            <a id="Button2" href="{!!$moduleUrl!!}&get=product&i=0" class="btn btn-primary" title="@lang('sCommerce::global.add_product_help')">
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productSave'))<a id="Button2" href="{!!$moduleUrl!!}&get=product&i=0" class="btn btn-primary" title="@lang('sCommerce::global.add_product_help')">
                 <i class="fa fa-plus"></i> <span>@lang('global.add')</span>
-            </a>
+            </a>@endif
             @if($cat > 0)
                 <a id="Button7" href="{!!$moduleUrl!!}&get=sortproducts&cat={{$cat}}" class="btn btn-info" title="@lang('sCommerce::global.change_sorting')">
                     <i class="fa fa-sort"></i> <span>@lang('sCommerce::global.change_sorting')</span>

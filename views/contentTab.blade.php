@@ -1,4 +1,5 @@
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=contentSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="&get=content&lang={{request()->lang ?? 'base'}}&i={{(int)request()->input('i', 0)}}" />
     <input type="hidden" name="i" value="{{(int)request()->input('i', 0)}}" />
     <input type="hidden" name="lang" value="{{request()->input('lang', $sCommerceController->langDefault())}}" />
@@ -128,13 +129,17 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}&get=products{{request()->has('page') ? '&page=' . request()->page : ''}}">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_products')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('contentSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('productDelete'))
             <a id="Button3" class="btn btn-danger" data-href="{!!$moduleUrl!!}&get=productDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="{{$item->pagetitle}}">
                 <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
             </a>
+            @endif
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>

@@ -3,6 +3,7 @@
 <div class="split my-3"></div>
 
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=attrvaluesSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="&get=attrvalues&i={{(int)request()->input('i', 0)}}" />
     <input type="hidden" name="i" value="{{(int)request()->input('i', 0)}}" />
     <div class="row form-row widgets sortable">
@@ -60,10 +61,12 @@
             <a id="Button2" class="btn btn-primary" href="javascript:void(0);" onclick="addItem();">
                 <i class="fa fa-plus"></i><span>@lang('global.add')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('attrvaluesSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
         </div>
     </div>
     <div class="draft-value hidden">

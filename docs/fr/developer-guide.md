@@ -104,3 +104,23 @@ aucune API de paiement, traiter aucun callback, rediriger ni modifier les financ
 Les passerelles utilisent `PaymentView::order()` et `PaymentView::data()`.
 Les contrôleurs autorisent séparément les détails avant leur affichage ; liens
 de paiement et fragments CSRF ne doivent pas être mis en cache entre visiteurs.
+
+
+## Autorisations des actions du manager
+
+| Autorisation | Actions |
+| --- | --- |
+| `scommerce_orders_edit` | Commandes, statuts, répétitions, expéditions et quantités réelles |
+| `scommerce_catalog_edit` | Produits, attributs, contenu, tri, duplication et suppression du catalogue |
+| `scommerce_reviews_edit` | Modification et suppression des avis |
+| `scommerce_payments_manage` | Paramètres de paiement, identifiants, tests de connexion et enregistrement des méthodes |
+| `scommerce_deliveries_manage` | Paramètres de livraison, prix et enregistrement des méthodes |
+| `scommerce_currencies_manage` | Taux de change |
+
+Exécutez les migrations du paquet avec `php artisan migrate` dans le core du CMS. Seul le rôle administrateur 1 reçoit automatiquement les six nouvelles autorisations. Attribuez explicitement les droits nécessaires aux autres rôles, puis reconnectez-vous au manager pour actualiser la session.
+
+Chaque action exige une session manager validée et `exec_module`. Les commandes existantes, le catalogue et les avis restent consultables ; les commandes de modification suivent leurs autorisations. Les vues de configuration exigent le droit de gestion correspondant. La suppression des commandes et les paramètres globaux nécessitent toujours `settings`. Les actions financières conservent leurs droits capture/refund/cancel/record. Une modification manuelle du statut de paiement exige record, plus refund/capture pour les états de remboursement/autorisation concernés et cancel pour réinitialiser ou refuser le paiement ; les deux états sont vérifiés.
+
+Les modifications exigent un POST réel avec un jeton CSRF dans le corps ou l’en-tête `X-CSRF-TOKEN` ; un jeton présent uniquement dans l’URL ne suffit pas. Adaptez vos liens de suppression/duplication et vos formulaires. Les tests de connexion utilisent également POST. La consultation des listes de paiement/livraison n’enregistre plus les méthodes : utilisez **Enregistrer les méthodes disponibles**.
+
+La politique de galerie par défaut exige également `scommerce_catalog_edit` pour écrire, en conservant les droits fichiers du CMS. Les politiques personnalisées et handlers externes doivent effectuer leurs propres contrôles. CMS ModuleAccess reste requis. Modifier le checkout du paquet ne migre aucun site automatiquement.

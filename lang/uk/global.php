@@ -842,4 +842,11 @@
     "payment_view_pay" => "Оплатити замовлення",
     "payment_view_reconcile" => "Платіж потребує звірки. Зверніться до магазину.",
     "payment_view_confirm_app" => "Підтвердьте оплату в застосунку банку.",
+    'permission_orders_edit' => 'Редагувати замовлення',
+    'permission_catalog_edit' => 'Редагувати каталог',
+    'permission_reviews_edit' => 'Модерувати відгуки',
+    'permission_payments_manage' => 'Керувати налаштуваннями оплат',
+    'permission_deliveries_manage' => 'Керувати налаштуваннями доставок',
+    'permission_currencies_manage' => 'Керувати курсами валют',
+    'manager_discover_methods' => 'Зареєструвати доступні методи',
 ];

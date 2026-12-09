@@ -98,3 +98,23 @@ pochodzą z zamówienia lub ledger. Wyświetlanie nie wywołuje API płatności,
 przekierowania ani zapisu finansowego. Bramki używają `PaymentView::order()`
 i `PaymentView::data()`. Kontrolery osobno autoryzują dane przed ich pokazaniem;
 linków płatności i fragmentów CSRF nie wolno współdzielić w cache między gośćmi.
+
+
+## Uprawnienia do działań managera
+
+| Uprawnienie | Działania |
+| --- | --- |
+| `scommerce_orders_edit` | Zamówienia, statusy, powtórzenia, przesyłki i rzeczywiste ilości |
+| `scommerce_catalog_edit` | Produkty, atrybuty, treść, sortowanie, duplikowanie i usuwanie w katalogu |
+| `scommerce_reviews_edit` | Edycja i usuwanie opinii |
+| `scommerce_payments_manage` | Ustawienia płatności, dane dostępowe, testy połączenia i rejestracja metod |
+| `scommerce_deliveries_manage` | Ustawienia dostawy, ceny i rejestracja metod |
+| `scommerce_currencies_manage` | Kursy walut |
+
+Uruchom migracje pakietu przez `php artisan migrate` w core CMS. Sześć nowych uprawnień otrzymuje automatycznie tylko rola administratora 1. Pozostałym rolom przypisz potrzebne uprawnienia jawnie, a następnie zaloguj się ponownie do managera, aby odświeżyć sesję.
+
+Każde działanie wymaga potwierdzonej sesji managera i `exec_module`. Istniejące zamówienia, katalog i opinie pozostają czytelne; przyciski zmian odpowiadają uprawnieniom. Widoki konfiguracji wymagają odpowiedniego prawa zarządzania. Usuwanie zamówień i ustawienia globalne nadal wymagają `settings`. Operacje finansowe zachowują uprawnienia capture/refund/cancel/record. Ręczna zmiana statusu płatności wymaga record oraz refund/capture dla stanów zwrotu/autoryzacji i cancel przy resetowaniu lub odrzuceniu płatności; sprawdzany jest stary i nowy stan.
+
+Zmiany wymagają rzeczywistego POST z tokenem CSRF w treści lub nagłówku `X-CSRF-TOKEN`; token tylko w URL nie wystarcza. Dostosuj własne odnośniki usuwania/duplikowania i formularze. Testy połączenia także używają POST. Odczyt list płatności i dostaw nie rejestruje już metod: użyj **Zarejestruj dostępne metody**.
+
+Domyślna polityka galerii wymaga dodatkowo `scommerce_catalog_edit` do zmian i zachowuje prawa CMS do plików. Własne polityki i zewnętrzne handlery muszą wykonywać własne kontrole. CMS ModuleAccess nadal obowiązuje. Zmiana checkoutu pakietu nie uruchamia migracji witryny automatycznie.

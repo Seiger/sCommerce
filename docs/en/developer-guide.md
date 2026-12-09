@@ -5,3 +5,23 @@
 When sPricing is available, it receives the current-user context. If it is not installed or cannot return an applicable price, sCommerce keeps the historical `price_special` / `price_regular` rule. Existing stores therefore remain compatible.
 
 Cached product or page data stay user-neutral. The resolver applies the current user's price during the request, preventing a shared cache from leaking one customer's price to another.
+
+
+## Manager action permissions
+
+| Permission | Actions |
+| --- | --- |
+| `scommerce_orders_edit` | Order edits, status changes, repeat orders, shipments and actual quantities |
+| `scommerce_catalog_edit` | Products, attributes, content, sorting, duplication and catalog deletion |
+| `scommerce_reviews_edit` | Review editing and deletion |
+| `scommerce_payments_manage` | Payment settings, credentials, connection checks and method registration |
+| `scommerce_deliveries_manage` | Delivery settings, prices and method registration |
+| `scommerce_currencies_manage` | Currency exchange rates |
+
+Run the package migrations (`php artisan migrate` in the CMS core) before enabling this version. The new migration grants these six permissions only to administrator role 1. Assign the required permissions to other roles explicitly, then sign out and back into the manager to refresh session permissions. No fallback grants all module users write access.
+
+`exec_module` and a validated manager session are required for every built-in action. Existing order/catalog/review views stay readable by module users; save, create, duplicate and delete controls follow their action grant. Configuration tabs and credential forms require the corresponding management permission. Order deletion and global settings still require `settings`. Existing capture/refund/cancel/record permissions govern financial actions. Manual payment-status overrides in the order form require `scommerce_payment_record`, plus refund/capture permissions for affected refund/authorization states and cancel permission when clearing or failing payment; checking both old and new states prevents erasing protected evidence.
+
+Mutations require a physical POST and a matching CSRF token in the body or `X-CSRF-TOKEN` header. A query-only token is insufficient. Update custom delete/duplicate links to POST and add body tokens to custom forms. The built-in UI already does this. Payment connection checks also use POST. Reading the payment/delivery list no longer registers methods: use **Register available methods** to run explicit authorized registration.
+
+The default product gallery policy additionally requires `scommerce_catalog_edit` for writes, alongside the existing CMS document/file permissions. Custom gallery policies retain their own responsibility. CMS ModuleAccess remains required; external manager tabs/handlers must enforce their own permissions and CSRF. No site database or installed project is migrated by editing the package checkout.

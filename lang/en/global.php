@@ -840,4 +840,11 @@
     "payment_view_pay" => "Pay for the order",
     "payment_view_reconcile" => "This payment needs reconciliation. Contact the store.",
     "payment_view_confirm_app" => "Confirm the payment in your banking app.",
+    'permission_orders_edit' => 'Edit orders',
+    'permission_catalog_edit' => 'Edit catalog',
+    'permission_reviews_edit' => 'Moderate reviews',
+    'permission_payments_manage' => 'Manage payment settings',
+    'permission_deliveries_manage' => 'Manage delivery settings',
+    'permission_currencies_manage' => 'Manage currency rates',
+    'manager_discover_methods' => 'Register available methods',
 ];

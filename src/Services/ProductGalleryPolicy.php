@@ -12,6 +12,7 @@ final class ProductGalleryPolicy
 {
     /**
      * Check module and action permissions before looking up the product.
+     * Catalog mutation also needs scommerce_catalog_edit; read access stays unchanged.
      * sGallery checks the manager session and any file library permissions separately.
      *
      * @param string $action Gallery operation requested by the manager.
@@ -33,7 +34,8 @@ final class ProductGalleryPolicy
                 $cms->hasPermission('edit_document', 'mgr') && $cms->hasPermission('save_document', 'mgr'),
             default => false,
         };
-        if (!$allowed || ($action === 'delete' && !$cms->hasPermission('delete_document', 'mgr'))) {
+        if (!$allowed || ($action !== 'read' && !$cms->hasPermission(ManagerAccess::CATALOG, 'mgr'))
+            || ($action === 'delete' && !$cms->hasPermission('delete_document', 'mgr'))) {
             return false;
         }
 

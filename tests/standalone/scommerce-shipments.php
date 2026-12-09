@@ -40,7 +40,7 @@ use Seiger\sCommerce\Shipping\ShipmentData;
 use Seiger\sCommerce\sCommerce;
 
 $app = new class extends Container {
-    public array $permissions = ['exec_module'];
+    public array $permissions = ['exec_module', 'scommerce_orders_edit'];
     public function getConfig($key, $default = null) { return $default; }
     public function getLocale() { return 'en'; }
     public function getLoginUserID($context) { return 42; }
@@ -311,7 +311,7 @@ $check($call(['status' => 'shipped', '_token' => 'wrong'])->getStatusCode() === 
 $check($call(['status' => 'shipped', 'nonce' => 'other'])->getStatusCode() === 403, 'Form nonce required');
 $app->permissions = [];
 $check($call(['status' => 'shipped'])->getStatusCode() === 403, 'exec_module required');
-$app->permissions = ['exec_module'];
+$app->permissions = ['exec_module', 'scommerce_orders_edit'];
 $check($call(['status' => 'lost'])->getStatusCode() === 422 && $call(['status' => 'shipped', 'tracking_url' => 'ftp://x'])->getStatusCode() === 422, 'Invalid input rejected');
 $events = [];
 $response = $call(['status' => 'shipped', 'carrier' => 'DPD', 'tracking_number' => '123', 'tracking_url' => 'https://dpd.example/123']);

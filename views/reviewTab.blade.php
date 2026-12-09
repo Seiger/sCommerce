@@ -161,13 +161,17 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}&get=reviews{{request()->has('page') ? '&page=' . request()->page : ''}}">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_reviews')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('reviewSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('reviewDelete'))
             <a id="Button3" class="btn btn-danger" data-href="{!!$moduleUrl!!}&get=reviewDelete&i={{$item->id ?? 0}}" data-delete="{{$item->id ?? 0}}" data-name="{{(int)request()->input('i', 0) == 0 ? __('sCommerce::global.new_review') : $item->name ?? ''}}">
                 <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
             </a>
+            @endif
         </div>
     </div>
 @endpush

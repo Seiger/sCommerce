@@ -345,4 +345,11 @@ return array_replace($labels, [
     "payment_view_pay" => "Payer la commande",
     "payment_view_reconcile" => "Ce paiement nécessite un rapprochement. Contactez la boutique.",
     "payment_view_confirm_app" => "Confirmez le paiement dans votre application bancaire.",
+    'permission_orders_edit' => 'Modifier les commandes',
+    'permission_catalog_edit' => 'Modifier le catalogue',
+    'permission_reviews_edit' => 'Modérer les avis',
+    'permission_payments_manage' => 'Gérer les paramètres de paiement',
+    'permission_deliveries_manage' => 'Gérer les paramètres de livraison',
+    'permission_currencies_manage' => 'Gérer les taux de change',
+    'manager_discover_methods' => 'Enregistrer les méthodes disponibles',
 ]);

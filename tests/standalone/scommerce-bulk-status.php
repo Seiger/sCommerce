@@ -18,10 +18,11 @@ use Seiger\sCommerce\Models\sOrder;
 
 $app = new class extends Container {
     public bool $permitted = true;
+    public array $permissions = ['exec_module', 'scommerce_orders_edit', 'scommerce_payment_record', 'settings'];
     public bool $eventFailure = false;
     public array $events = [];
     public function getLoginUserID($context) { return 42; }
-    public function hasPermission($permission) { return $this->permitted && $permission === 'exec_module'; }
+    public function hasPermission($permission) { return $this->permitted && in_array($permission, $this->permissions, true); }
     public function getConfig($key, $default = null) { return $default; }
     public function clearCache($type) {}
     public function invokeEvent($name, $params) {
@@ -155,6 +156,15 @@ try {
     $check(!str_contains($html, __('sCommerce::global.payment_link')), 'No payment-link menu item without an available payment link');
     $check((bool) preg_match('/<button[^>]*data-orders-bulk-export[^>]*get=ordersBulkExport[^>]*>/', $html), 'Actual Blade renders export endpoint');
     $check(!str_contains($html, "@lang('sCommerce::global.bulk_status"), 'No uncompiled bulk translation directives');
+    $app->permissions = ['exec_module'];
+    $readonly = $view->make('sCommerce::ordersTab', [
+        'items' => $items, 'domains' => null, 'statuses' => sOrder::listOrderStatuses(),
+        'paymentStatuses' => sOrder::listPaymentStatuses(),
+    ])->render();
+    $check(!preg_match('/<form\b[^>]*data-orders-bulk-form/', $readonly) && !str_contains($readonly, 'repeat_from='), 'Read-only Blade hides status mutation and repeat actions');
+    $check(!preg_match('/<button\b[^>]*data-bulk-action="(?:paid|delete)"/', $readonly) && !str_contains($readonly, 'data-delete='), 'Read-only Blade hides paid and delete actions');
+    $check(str_contains($readonly, 'data-bulk-action="print"') && str_contains($readonly, 'data-orders-bulk-export'), 'Read-only Blade keeps print and export available');
+    $app->permissions = ['exec_module', 'scommerce_orders_edit', 'scommerce_payment_record', 'settings'];
 } finally {
     // Only remove the random cache directory created by this isolated test.
     $files->deleteDirectory($cache);

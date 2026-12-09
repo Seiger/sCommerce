@@ -345,4 +345,11 @@ return array_replace($labels, [
     "payment_view_pay" => "Bestellung bezahlen",
     "payment_view_reconcile" => "Diese Zahlung muss abgeglichen werden. Bitte kontaktieren Sie den Shop.",
     "payment_view_confirm_app" => "Bestätigen Sie die Zahlung in Ihrer Banking-App.",
+    'permission_orders_edit' => 'Bestellungen bearbeiten',
+    'permission_catalog_edit' => 'Katalog bearbeiten',
+    'permission_reviews_edit' => 'Bewertungen moderieren',
+    'permission_payments_manage' => 'Zahlungseinstellungen verwalten',
+    'permission_deliveries_manage' => 'Versandeinstellungen verwalten',
+    'permission_currencies_manage' => 'Wechselkurse verwalten',
+    'manager_discover_methods' => 'Verfügbare Methoden registrieren',
 ]);

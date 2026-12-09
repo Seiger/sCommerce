@@ -174,6 +174,7 @@
 @if(!is_writable(EVO_CORE_PATH . 'custom/config/seiger/settings/sCommerce.php'))<div class="alert alert-danger" role="alert">@lang('sCommerce::global.not_writable')</div>@endif
 @if(!is_writable(EVO_CORE_PATH . 'custom/config/seiger/settings/sCommerceCurrencies.php'))<div class="alert alert-danger" role="alert">@lang('sCommerce::global.not_writable_currencies')</div>@endif
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=settingsSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="&get=settings" />
     {{--<h3 class="sectionTrans">
         @lang('sCommerce::global.additional_fields_main_product_tab')
@@ -287,9 +288,11 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}">
                 <i class="fa fa-times-circle"></i><span>@lang('global.cancel')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('settingsSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fas fa-save"></i><span>@lang('global.save')</span>
             </a>
+            @endif
         </div>
     </div>
     <div class="draft-value hidden">

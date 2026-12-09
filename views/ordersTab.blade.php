@@ -113,7 +113,7 @@
 
         <div class="scom-orders-controls">
             <div class="scom-orders-filter-row">
-                <a class="scom-orders-add" href="{!!sCommerce::moduleUrl()!!}&get=order&i=0" title="@lang('sCommerce::global.add')" aria-label="@lang('sCommerce::global.add')">@svg('tabler-plus')</a>
+                @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderSave'))<a class="scom-orders-add" href="{!!sCommerce::moduleUrl()!!}&get=order&i=0" title="@lang('sCommerce::global.add')" aria-label="@lang('sCommerce::global.add')">@svg('tabler-plus')</a>@endif
 
                 <div class="scom-orders-filter-triggers" aria-label="@lang('sCommerce::global.status') / @lang('sCommerce::global.payments') / @lang('sCommerce::global.deliveries') / @lang('sCommerce::global.domains') / @lang('sCommerce::global.created')">
                 <details class="scom-orders-filter">
@@ -275,6 +275,7 @@
             <strong data-orders-selected-count>0</strong>
         </div>
         <div class="scom-orders-bulk-bar__actions">
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('ordersBulkStatus'))
             <details class="scom-orders-filter scom-orders-bulk-status" data-orders-bulk-status>
                 <summary class="scom-orders-bulk-bar__status">@lang('sCommerce::global.change_status') @svg('tabler-chevron-down')</summary>
                 <form class="scom-orders-filter-menu scom-orders-choice-menu" action="{{sCommerce::moduleUrl()}}&amp;get=ordersBulkStatus" method="post" data-orders-bulk-form
@@ -300,6 +301,7 @@
                     </div>
                 </form>
             </details>
+            @endif
             <button class="scom-orders-bulk-bar__button" type="button" data-orders-bulk-export
                     data-url="{{sCommerce::moduleUrl()}}&amp;get=ordersBulkExport"
                     data-pending="@lang('sCommerce::global.bulk_export_pending')" data-success="@lang('sCommerce::global.bulk_export_success')"
@@ -311,9 +313,9 @@
                      data-cancel="@lang('global.cancel')">
                 <summary class="scom-orders-bulk-bar__button scom-orders-bulk-bar__more" aria-label="@lang('sCommerce::global.additional_actions')">@svg('tabler-dots-vertical')</summary>
                 <div class="scom-orders-filter-menu scom-orders-bulk-menu__items">
-                    <button type="button" data-bulk-action="paid" data-confirm="@lang('sCommerce::global.bulk_paid_confirm')">@svg('tabler-credit-card') @lang('sCommerce::global.bulk_paid')</button>
+                    @if(\Seiger\sCommerce\Services\ManagerAccess::has('scommerce_payment_record'))<button type="button" data-bulk-action="paid" data-confirm="@lang('sCommerce::global.bulk_paid_confirm')">@svg('tabler-credit-card') @lang('sCommerce::global.bulk_paid')</button>@endif
                     <button type="button" data-bulk-action="print">@svg('tabler-printer') @lang('sCommerce::global.bulk_print')</button>
-                    <button type="button" class="scom-orders-bulk-menu__delete" data-bulk-action="delete" data-confirm="@lang('sCommerce::global.bulk_delete_confirm')">@svg('tabler-trash') @lang('sCommerce::global.bulk_delete')</button>
+                    @if(\Seiger\sCommerce\Services\ManagerAccess::has('settings'))<button type="button" class="scom-orders-bulk-menu__delete" data-bulk-action="delete" data-confirm="@lang('sCommerce::global.bulk_delete_confirm')">@svg('tabler-trash') @lang('sCommerce::global.bulk_delete')</button>@endif
                 </div>
             </details>
         </div>
@@ -357,7 +359,22 @@
                         </td>
                         <td class="scom-orders-cell--payment"><span @class(['scom-orders-payment', $paymentClass((int) $item->payment_status)])>{{sOrder::getPaymentStatusName($item->payment_status)}}</span></td>
                         <td class="scom-orders-cell--delivery"><span class="scom-orders-delivery-name">{{$delivery['name']}}</span>@if($delivery['tracking'] !== '')<span class="scom-orders-delivery-tracking">{{$delivery['tracking']}}</span>@endif</td>
-                        <td class="scom-orders-cell--actions"><span class="scom-orders-actions"><a class="scom-orders-edit" href="{!!sCommerce::moduleUrl()!!}&get=order&i={{$item->id}}{{request()->has('page') ? '&page=' . request()->page : ''}}" title="@lang('global.edit')" aria-label="@lang('global.edit')">@svg('tabler-pencil')</a><details class="scom-order-actions-menu"><summary title="@lang('sCommerce::global.additional_actions')" aria-label="@lang('sCommerce::global.additional_actions')">@svg('tabler-dots-vertical')</summary><div class="scom-order-actions-menu__popup"><a href="{{sCommerce::moduleUrl()}}&get=order&i=0&repeat_from={{$item->id}}">@lang('sCommerce::global.repeat_order')</a>@if (evo()->hasPermission('settings'))<button class="scom-orders-delete" type="button" data-href="{!!sCommerce::moduleUrl()!!}&get=orderDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="#{{$item->id}}">@lang('global.remove')</button>@endif</div></details></span></td>
+                        <td class="scom-orders-cell--actions">
+                            <span class="scom-orders-actions">
+                                <a class="scom-orders-edit" href="{!!sCommerce::moduleUrl()!!}&get=order&i={{$item->id}}{{request()->has('page') ? '&page=' . request()->page : ''}}" title="@lang('global.edit')" aria-label="@lang('global.edit')">@svg('tabler-pencil')</a>
+                                <details class="scom-order-actions-menu">
+                                    <summary title="@lang('sCommerce::global.additional_actions')" aria-label="@lang('sCommerce::global.additional_actions')">@svg('tabler-dots-vertical')</summary>
+                                    <div class="scom-order-actions-menu__popup">
+                                        @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderSave'))
+                                            <a href="{{sCommerce::moduleUrl()}}&get=order&i=0&repeat_from={{$item->id}}">@lang('sCommerce::global.repeat_order')</a>
+                                        @endif
+                                        @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderDelete'))
+                                            <button class="scom-orders-delete" type="button" data-href="{!!sCommerce::moduleUrl()!!}&get=orderDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="#{{$item->id}}">@lang('global.remove')</button>
+                                        @endif
+                                    </div>
+                                </details>
+                            </span>
+                        </td>
                     </tr>
                 @empty
                     <tr><td class="scom-orders-empty" colspan="8">@lang('sCommerce::global.orders_not_found')</td></tr>

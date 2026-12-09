@@ -101,3 +101,23 @@ keinen Zahlungs-API-Aufruf, Callback, Redirect oder Finanzschreibzugriff auslös
 Eigene Gateways verwenden `PaymentView::order()` und `PaymentView::data()`.
 Controller müssen Bestelldetails zusätzlich vor deren Ausgabe autorisieren;
 Zahlungslinks und CSRF-Fragmente dürfen nicht besucherübergreifend gecacht werden.
+
+
+## Berechtigungen für Manager-Aktionen
+
+| Berechtigung | Aktionen |
+| --- | --- |
+| `scommerce_orders_edit` | Bestellungen, Status, Wiederholungen, Sendungen und tatsächliche Mengen |
+| `scommerce_catalog_edit` | Produkte, Attribute, Inhalte, Sortierung, Duplikate und Löschungen im Katalog |
+| `scommerce_reviews_edit` | Bewertungen bearbeiten und löschen |
+| `scommerce_payments_manage` | Zahlungseinstellungen, Zugangsdaten, Verbindungstests und Methodenregistrierung |
+| `scommerce_deliveries_manage` | Versandeinstellungen, Preise und Methodenregistrierung |
+| `scommerce_currencies_manage` | Wechselkurse |
+
+Führen Sie die Paketmigrationen mit `php artisan migrate` im CMS-Core aus. Nur Administratorrolle 1 erhält die sechs neuen Berechtigungen automatisch. Weisen Sie anderen Rollen die benötigten Rechte ausdrücklich zu und melden Sie sich danach im Manager erneut an.
+
+Jede Aktion erfordert eine bestätigte Manager-Sitzung und `exec_module`. Bestehende Bestellungen, Katalog und Bewertungen bleiben lesbar; Schreibschaltflächen folgen dem jeweiligen Aktionsrecht. Konfigurationsansichten benötigen das Verwaltungsrecht. Bestellungen löschen und globale Einstellungen erfordern weiterhin `settings`. Finanzaktionen behalten die vorhandenen capture/refund/cancel/record-Rechte. Manuelle Zahlungsstatusänderungen erfordern record sowie refund/capture für betroffene Rückerstattungs-/Autorisierungszustände und cancel beim Zurücksetzen oder Ablehnen; alter und neuer Zustand werden geprüft.
+
+Änderungen benötigen einen tatsächlichen POST mit CSRF-Token im Body oder im Header `X-CSRF-TOKEN`; ein Token nur in der URL genügt nicht. Aktualisieren Sie eigene Lösch-/Duplikatlinks und Formulare entsprechend. Verbindungstests verwenden ebenfalls POST. Die Zahlungs-/Versandliste registriert beim Lesen keine Methoden mehr: Verwenden Sie **Verfügbare Methoden registrieren**.
+
+Die Standard-Galerierichtlinie verlangt für Änderungen zusätzlich `scommerce_catalog_edit`; bestehende CMS-Dateirechte bleiben erforderlich. Eigene Richtlinien und externe Manager-Handler müssen ihre Zugriffsprüfung selbst durchführen. CMS ModuleAccess bleibt bestehen. Änderungen am Paket-Checkout migrieren keine Website automatisch.

@@ -1,4 +1,5 @@
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=currenciesSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="&get=currencies" />
     @if(count(sCommerce::config('basic.available_currencies', [])) && trim(sCommerce::config('basic.main_currency', '')))
         <h3>@lang('sCommerce::global.currency_conversion')</h3>
@@ -27,9 +28,11 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}">
                 <i class="fa fa-times-circle"></i><span>@lang('global.cancel')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('currenciesSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fas fa-save"></i><span>@lang('global.save')</span>
             </a>
+            @endif
         </div>
     </div>
 @endpush

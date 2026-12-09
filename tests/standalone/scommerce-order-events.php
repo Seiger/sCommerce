@@ -27,7 +27,7 @@ use Seiger\sCommerce\sCommerce;
 $app = new class extends Container {
     public array $legacyEvents = [];
     public function getLoginUserID($context) { return $context === 'mgr' ? 42 : 0; }
-    public function hasPermission($permission) { return $permission === 'exec_module'; }
+    public function hasPermission($permission) { return in_array($permission, ['exec_module', 'scommerce_orders_edit', 'scommerce_payment_record', 'settings'], true); }
     public function getConfig($key, $default = null) { return $default; }
     public function invokeEvent($name, $params) { $this->legacyEvents[] = [$name, $params['item']->id]; }
 };
@@ -345,7 +345,7 @@ $check(sCommerce::integrationFeatures()[0] === 'order-events', 'Feature list');
 // Scoped entry points and removed integration routes (source checks).
 $module = file_get_contents($package . '/module/sCommerceModule.php');
 $orderSave = substr($module, strpos($module, 'case "orderSave":'), strpos($module, 'case "orderDelete":') - strpos($module, 'case "orderSave":'));
-$check(preg_match('/if \(\$item\) \{\s+\$scope = EventScope::begin\(\'manager\'/', $orderSave) === 1
+$check(preg_match('/if \(\$item\) \{[\s\S]+?\$scope = EventScope::begin\(\'manager\'/', $orderSave) === 1
     && preg_match('/\$scope->end\(\);\s+if \(\$saved\) \{\s+evo\(\)->invokeEvent\(\'sCommerceAfterOrderSave\', compact\(\'item\'\)\);\s+\}\s+\}/', $orderSave) === 1, 'Manager save scope closes before the legacy hook, inside the found-order branch');
 $check(str_contains($orderSave, "'&i=' . (\$item->id ?? 0)"), 'Unknown order id no longer dereferences null');
 $checkout = file_get_contents($package . '/src/Checkout/sCheckout.php');

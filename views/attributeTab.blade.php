@@ -3,6 +3,7 @@
 <div class="split my-3"></div>
 
 <form id="form" name="form" method="post" enctype="multipart/form-data" action="{!!$moduleUrl!!}&get=attributeSave" onsubmit="documentDirty=false;">
+    @csrf
     <input type="hidden" name="back" value="&get=attribute&i={{(int)request()->input('i', 0)}}" />
     <input type="hidden" name="i" value="{{(int)request()->input('i', 0)}}" />
     <div class="row form-row">
@@ -133,13 +134,17 @@
             <a id="Button5" class="btn btn-secondary" href="{!!$moduleUrl!!}&get=attributes">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_attributes')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('attributeSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('attributeDelete'))
             <a id="Button3" class="btn btn-danger" data-href="{!!$moduleUrl!!}&get=attributeDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="{{$item->pagetitle}}">
                 <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
             </a>
+            @endif
         </div>
     </div>
 @endpush

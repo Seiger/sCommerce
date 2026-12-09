@@ -89,9 +89,11 @@
                         <a href="{!!$moduleUrl!!}&get=review&i={{$item->id}}{{request()->has('page') ? '&page=' . request()->page : ''}}" class="btn btn-outline-success">
                             <i class="fa fa-pencil"></i> <span>@lang('global.edit')</span>
                         </a>
+                        @if(\Seiger\sCommerce\Services\ManagerAccess::allows('reviewDelete'))
                         <a href="#" data-href="{!!$moduleUrl!!}&get=reviewDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="{{$item->name ?? __('sCommerce::global.no_text')}}" class="btn btn-outline-danger">
                             <i class="fa fa-trash"></i> <span>@lang('global.remove')</span>
                         </a>
+                        @endif
                     </div>
                 </td>
             </tr>
@@ -138,9 +140,9 @@
 @push('scripts.bot')
     <div id="actions">
         <div class="btn-group">
-            <a id="Button2" href="{!!$moduleUrl!!}&get=review&i=0" class="btn btn-primary" title="@lang('sCommerce::global.add_product_help')">
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('reviewSave'))<a id="Button2" href="{!!$moduleUrl!!}&get=review&i=0" class="btn btn-primary" title="@lang('sCommerce::global.add_product_help')">
                 <i class="fa fa-plus"></i> <span>@lang('global.add')</span>
-            </a>
+            </a>@endif
         </div>
     </div>
 @endpush

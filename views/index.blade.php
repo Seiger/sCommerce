@@ -100,8 +100,7 @@
                     "@lang('sCommerce::global.confirm_duplicate')",
                     "@lang('sCommerce::global.you_sure_duplicate') <b>"+_this.attr('data-name')+"</b> @lang('sCommerce::global.with_id') <b>"+_this.attr('data-duplicate')+"</b>",
                     function() {
-                        alertify.success("@lang('sCommerce::global.copied')");
-                        window.location.href = _this.attr('data-href');
+                        submitManagerAction(_this.attr('data-href'));
                     },
                     function() {
                         alertify.error("@lang('global.cancel')");
@@ -228,6 +227,23 @@
             saveForm('#form');
         }
 
+        // Explicit manager mutations use POST; never put the CSRF token in the URL.
+        function submitManagerAction(href) {
+            const url = new URL(href, window.location.href);
+            if (url.origin !== window.location.origin) return;
+            url.searchParams.delete('_token');
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = url.href;
+            const token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = '_token';
+            token.value = @json(csrf_token());
+            form.append(token);
+            document.body.append(form);
+            form.submit();
+        }
+
         {{-- Delete Item --}}
         document.addEventListener("click", function(e) {
             const target = e.target.closest("[data-delete]");
@@ -242,8 +258,7 @@
                     "@lang('sCommerce::global.confirm_delete')",
                     "@lang('sCommerce::global.you_sure') <b>" + name + "</b> @lang('sCommerce::global.with_id') <b>" + id + "</b>",
                     function () {
-                        alertify.success("@lang('sCommerce::global.deleted')");
-                        window.location.href = href;
+                        submitManagerAction(href);
                     },
                     function () {
                         alertify.error("@lang('global.cancel')");

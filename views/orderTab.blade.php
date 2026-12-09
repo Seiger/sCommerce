@@ -82,9 +82,11 @@
                 @endif
                 <p>
                     <strong>@lang('sCommerce::global.order_status'):</strong>
-                    <select name="status" @disabled(isset($repeatSourceId)) @style(['display:inline-block', 'width:auto', 'margin-left:10px', 'padding:5px'])>
+                    <select name="status" @disabled(isset($repeatSourceId) || ((int)$item->status === sOrder::ORDER_STATUS_DELETED && !\Seiger\sCommerce\Services\ManagerAccess::has('settings'))) @style(['display:inline-block', 'width:auto', 'margin-left:10px', 'padding:5px'])>
                         @foreach(sOrder::listOrderStatuses() as $sId => $sName)
+                            @if((int)$sId !== sOrder::ORDER_STATUS_DELETED || (int)$item->status === (int)$sId || \Seiger\sCommerce\Services\ManagerAccess::has('settings'))
                             <option value="{{$sId}}" @if($sId == $item->status) selected @endif>{{$sName}}</option>
+                            @endif
                         @endforeach
                     </select>
                 </p>
@@ -98,9 +100,9 @@
                 <p><strong>@lang('sCommerce::global.payment_name'):</strong>@if(!$payment) @lang('sCommerce::global.not_selected_or_unknown') @else {{$payment['title']}}@endif</p>
                 <p>
                     <strong>@lang('sCommerce::global.payment_status'):</strong>
-                    <select name="payment_status" @disabled(isset($repeatSourceId)) @style(['display:inline-block', 'width:auto', 'margin-left:10px', 'padding:5px'])>
+                    <select name="payment_status" @disabled(isset($repeatSourceId) || !\Seiger\sCommerce\Services\ManagerAccess::has('scommerce_payment_record')) @style(['display:inline-block', 'width:auto', 'margin-left:10px', 'padding:5px'])>
                         @foreach(sOrder::listPaymentStatuses() as $psId => $psName)
-                            <option value="{{$psId}}" @if($psId == $item->payment_status) selected @endif>{{$psName}}</option>
+                            @if(\Seiger\sCommerce\Services\ManagerAccess::paymentStatus((int)$item->payment_status, (int)$psId))<option value="{{$psId}}" @if($psId == $item->payment_status) selected @endif>{{$psName}}</option>@endif
                         @endforeach
                     </select>
                 </p>
@@ -446,10 +448,12 @@
             <a id="Button5" class="btn btn-secondary" href="{!!sCommerce::moduleUrl()!!}&get=orders{{request()->has('page') ? '&page=' . request()->page : ''}}">
                 <i class="fa fa-times-circle"></i><span>@lang('sCommerce::global.to_list_orders')</span>
             </a>
+            @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderSave'))
             <a id="Button1" class="btn btn-success" href="javascript:void(0);" onclick="saveForm('#form');">
                 <i class="fa fa-floppy-o"></i>
                 <span>@lang('global.save')</span>
             </a>
+            @endif
         </div>
     </div>
     <script>

@@ -33,6 +33,7 @@ use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 use Seiger\sCommerce\Models\sReview;
 use Seiger\sCommerce\Payment\PaymentFlow;
+use Seiger\sCommerce\Services\ManagerAccess;
 use Seiger\sGallery\Facades\sGallery;
 use Seiger\sGallery\Models\sGalleryField;
 use Seiger\sGallery\Models\sGalleryModel;
@@ -40,13 +41,16 @@ use Seiger\sTask\Facades\sTask;
 use Seiger\sTask\Models\sWorker;
 
 if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE != 'true') die("No access");
+$get = request()->input('get', 'dashboard');
+if ($denied = ManagerAccess::check(request(), $get)) {
+    throw new HttpResponseException($denied);
+}
 if (!file_exists(EVO_CORE_PATH . 'custom/config/seiger/settings/sCommerce.php')) {
     evo()->webAlertAndQuit(__('sCommerce::global.finish_configuring'), "index.php?a=2");
 }
 
 $sCommerceController = new sCommerceController();
 Paginator::defaultView('sCommerce::partials.pagination');
-$get = request()->get ?? "dashboard";
 $iUrl = (int)request()->input('i', 0) > 0 ? '&i=' . (int)request()->input('i', 0) : '';
 $pUrl = (int)request()->input('page', 1) > 1 ? '&page=' . (int)request()->input('page', 1) : '';
 $editor = [];
@@ -125,7 +129,10 @@ if (sCommerce::config('basic.deliveries_on', 1) == 1) {
 if (evo()->hasPermission('settings')) {
     $tabs[] = 'settings';
 }
-$tabs = $extendManagerTabs($tabs, ['area' => 'root', 'get' => $get]);
+// A write dispatch has no tab-render lifecycle: do not run UI extension events
+// before an action's business validation has decided whether it can change data.
+$tabs = array_values(array_filter(array_key_exists($get, ManagerAccess::ACTIONS)
+    ? $tabs : $extendManagerTabs($tabs, ['area' => 'root', 'get' => $get]), ManagerAccess::allows(...)));
 
 switch ($get) {
     /*
@@ -522,6 +529,9 @@ switch ($get) {
         $_SESSION['itemname'] = __('sCommerce::global.title');
         break;
     case "order":
+        if ((request()->integer('i') < 1 || request()->has('repeat_from')) && !ManagerAccess::allows('orderSave')) {
+            throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false], 403));
+        }
         $tabs = ['order'];
         $iUrl = trim($iUrl) ?: '&i=0';
         $requestId = (int)request()->input('i', 0);
@@ -646,12 +656,12 @@ switch ($get) {
         if ($item->exists && !isset($data['repeatSourceId']) && \Seiger\sCommerce\Services\OrderShipments::available()) {
             $data['shipmentPanel'] = [
                 'rows' => $item->shipments()->get(),
-                'nonce' => evo()->hasPermission('exec_module')
+                'nonce' => ManagerAccess::allows('orderShipmentSave')
                     ? \Seiger\sCommerce\Services\OrderPaymentAction::issueNonce((int)$item->id, 0, \Seiger\sCommerce\Controllers\OrderShipmentController::NONCE_ACTION) : null,
             ];
         }
         $data['actualQuantityNonce'] = null;
-        if ($item->exists && !isset($data['repeatSourceId']) && evo()->hasPermission('exec_module')
+        if ($item->exists && !isset($data['repeatSourceId']) && ManagerAccess::allows('orderActualQuantitySave')
             && collect(is_array($item->products) ? $item->products : [])->contains(static fn ($line) => is_array($line) && isset($line['measure']))) {
             $data['actualQuantityNonce'] = \Seiger\sCommerce\Services\OrderPaymentAction::issueNonce((int)$item->id, 0, \Seiger\sCommerce\Controllers\OrderActualQuantityController::NONCE_ACTION);
         }
@@ -696,6 +706,27 @@ switch ($get) {
         $quantityNotice = null;
 
         if ($item) {
+            // Refuse the whole request before notes, stock, ledger or status events.
+            $orderStatus = request()->input('status', $item->status);
+            if ((!is_int($orderStatus) && !is_string($orderStatus))
+                || filter_var($orderStatus, FILTER_VALIDATE_INT) === false
+                || !array_key_exists((int)$orderStatus, sOrder::listOrderStatuses())) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false], 422));
+            }
+            if ((int)$orderStatus !== (int)$item->status
+                && ((int)$orderStatus === sOrder::ORDER_STATUS_DELETED || (int)$item->status === sOrder::ORDER_STATUS_DELETED)
+                && !ManagerAccess::has('settings')) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false, 'message' => __('sCommerce::global.payment_action_forbidden')], 403));
+            }
+            $paymentStatus = request()->input('payment_status', $item->payment_status);
+            if ((!is_int($paymentStatus) && !is_string($paymentStatus))
+                || filter_var($paymentStatus, FILTER_VALIDATE_INT) === false
+                || !array_key_exists((int)$paymentStatus, sOrder::listPaymentStatuses())) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false], 422));
+            }
+            if (!ManagerAccess::paymentStatus((int)$item->payment_status, (int)$paymentStatus)) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false, 'message' => __('sCommerce::global.payment_action_forbidden')], 403));
+            }
             $scope = EventScope::begin('manager', (int)evo()->getLoginUserID('mgr'));
             $history = $item->history;
             if (!is_array($history)) {
@@ -2308,11 +2339,7 @@ switch ($get) {
     | Deliveries
     |--------------------------------------------------------------------------
     */
-    case "deliveries":
-        $perpage = Cookie::get('scom_deliveries_page_items', 50);
-        $order = request()->input('order', 'position');
-        $direc = request()->input('direc', 'asc');
-
+    case "deliveriesDiscover":
         $newMethods = [];
         $allMethods = sDeliveryMethod::all()->pluck('class')->toArray();
 
@@ -2362,6 +2389,12 @@ switch ($get) {
                 }
             }
         }
+
+        return header('Location: ' . sCommerce::moduleUrl() . '&get=deliveries');
+    case "deliveries":
+        $perpage = Cookie::get('scom_deliveries_page_items', 50);
+        $order = request()->input('order', 'position');
+        $direc = request()->input('direc', 'asc');
 
         $query = sDeliveryMethod::query()->orderBy($order, $direc);
         $items = $query->paginate($perpage);
@@ -2449,11 +2482,7 @@ switch ($get) {
     | Payments
     |--------------------------------------------------------------------------
     */
-    case "payments":
-        $perpage = Cookie::get('scom_payments_page_items', 50);
-        $order = request()->input('order', 'position');
-        $direc = request()->input('direc', 'asc');
-
+    case "paymentsDiscover":
         $newMethods = [];
         $allMethods = sPaymentMethod::all()->pluck('class')->toArray();
 
@@ -2505,6 +2534,12 @@ switch ($get) {
                 }
             }
         }
+
+        return header('Location: ' . sCommerce::moduleUrl() . '&get=payments');
+    case "payments":
+        $perpage = Cookie::get('scom_payments_page_items', 50);
+        $order = request()->input('order', 'position');
+        $direc = request()->input('direc', 'asc');
 
         $query = sPaymentMethod::query()->orderBy($order, $direc);
         $items = $query->paginate($perpage);

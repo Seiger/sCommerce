@@ -196,7 +196,7 @@ $check($newOrder([$lineOf(12, 1000), $lineOf(11, 1)])->authorizationCeiling() ==
 
 // 8. Manager endpoint: POST only, CSRF, nonce, permissions and validation.
 $app->mgrUser = 7;
-$app->permissions = ['exec_module'];
+$app->permissions = ['exec_module', 'scommerce_orders_edit'];
 $_SESSION = ['mgrValidated' => 1, '_token' => 'csrf-token'];
 $target = $newOrder([$lineOf(10, 2530)]);
 $nonce = OrderPaymentAction::issueNonce((int)$target->id, 0, OrderActualQuantityController::NONCE_ACTION);
@@ -209,7 +209,7 @@ $check($post(['amount' => '2.553', '_token' => 'stale'])->getStatusCode() === 40
 $check($post(['amount' => '2.553', 'nonce' => 'other'])->getStatusCode() === 403, 'The nonce is checked');
 $app->permissions = [];
 $check($post(['amount' => '2.553'])->getStatusCode() === 403, 'exec_module is required');
-$app->permissions = ['exec_module'];
+$app->permissions = ['exec_module', 'scommerce_orders_edit'];
 $check($post(['amount' => '2,553'])->getStatusCode() === 422 && $post(['amount' => '2.5531'])->getStatusCode() === 422
     && $post(['amount' => '2.553', 'line_key' => '99:0'])->getStatusCode() === 422, 'Invalid input is 422');
 $check($post(['amount' => '3'])->getStatusCode() === 422, 'Above the tolerance without the flag is 422');
@@ -219,7 +219,7 @@ $check($response->getStatusCode() === 200 && $response->getData(true)['success']
     && sOrder::query()->find($target->id)->products[0]['actual_quantity'] === 2553, 'A valid amount is saved');
 $saves = count(sOrder::query()->find($target->id)->history);
 $check($post(['amount' => '2.553'])->getStatusCode() === 200 && count(sOrder::query()->find($target->id)->history) === $saves && $saves === 1, 'A resubmitted form records once');
-$app->permissions = ['exec_module', OrderActualQuantityController::PERMISSION_OVER_TOLERANCE];
+$app->permissions = ['exec_module', 'scommerce_orders_edit', OrderActualQuantityController::PERMISSION_OVER_TOLERANCE];
 $check($post(['amount' => '3', 'over_tolerance' => '1'])->getStatusCode() === 200 && sOrder::query()->find($target->id)->products[0]['actual_quantity'] === 3000, 'With the permission and the flag');
 $module = file_get_contents($package . '/module/sCommerceModule.php');
 $check(str_contains($module, 'case "orderActualQuantitySave":') && str_contains($module, 'OrderActualQuantityController::NONCE_ACTION'), 'Module routes the endpoint and issues the nonce');
