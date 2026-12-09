@@ -132,3 +132,13 @@ Die Bewertung ist eine ganze Zahl von 1 bis 5, die Sichtbarkeit 0/1. Name, Titel
 Neue Bewertungen erhalten `user=0`, Serverzeitstempel und Sprache `base`; Antworten erben die Sprache der geprüften übergeordneten Bewertung. Bestehende Autoren, Sprachen und Erstellungsdaten bleiben erhalten. Das Datum im Formular ist schreibgeschützt. Ein Foto kann beibehalten oder entfernt werden; neue Pfade/URLs sind nicht erlaubt. Das Leeren löscht nur die Referenz.
 
 Validierung erfolgt vor Schreibzugriffen. Bewertung und Stimmenänderung werden gemeinsam unter Zeilensperren gespeichert oder zurückgerollt. Textänderungen und wiederholtes Speichern erzeugen keine weiteren Stimmen. Cache-Invalidierung erfolgt nach Commit im normalen CMS-Bootstrap. Keine neue Migration oder Composer-Abhängigkeit ist erforderlich; eigene Formulare müssen denselben Feldvertrag einhalten.
+
+## Produktsuche und Relevanzbewertung
+
+`sProduct::search()` bindet Suchphrasen und Wörter sowohl in `points` als auch in WHERE. Die Suchfelder sind fest: SKU, Titel, langer Titel, Einleitung und Inhalt der ausgewählten Übersetzung. Die Query-Grammatik schützt Spaltennamen auch bei Tabellenpräfixen mit Bindestrich. Eingaben werden nicht zu SQL-Syntax.
+
+Ein Treffer der normalisierten Gesamtphrase zählt 10 Punkte pro Feld, jedes gefundene Wort zusätzlich 1 Punkt pro Feld. `focused` verlangt die Phrase in einem Feld; `all_words` alle Wörter, auch über mehrere Felder verteilt; `blurred` und unbekannte Modi mindestens ein Wort. Wiederholte Wörter behalten ihre Gewichtung. Die Paginierung folgt der Rangfolge.
+
+`%` und `_` behalten ihre bisherige LIKE-Platzhalterfunktion. Ohne `search` wird keine Bewertung ergänzt. Ein vorhandener leerer oder reiner Markup-Wert ergänzt eine Leerphrasenbewertung ohne Wortfilter. Nichtleere kurze Wörter bleiben möglich. Groß-/Kleinschreibung und Akzente hängen von der Datenbank-Kollation ab.
+
+Manager und Storefront verwenden denselben Scope mit eigenen Sichtbarkeitsregeln und zusätzlicher Sortierung. Projektcontroller können eigene Längen- und AJAX-Bedingungen anwenden. Regressionstest: `tests/standalone/scommerce-product-search.php`; Aufruf und Grenzen: `tests/standalone/README.product-search.md`.

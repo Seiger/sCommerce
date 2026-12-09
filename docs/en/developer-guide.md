@@ -36,3 +36,13 @@ Rating is an integer 1–5 and publication is 0/1. Name, title, pros and cons ar
 New reviews use `user=0`, server timestamps and locale `base`; a new reply inherits its validated parent's locale. Existing authors, locales and creation dates are retained. The form date is read-only. `image` may keep its current value or become empty; arbitrary new paths and URLs are refused. Clearing the reference does not delete the file.
 
 Validation precedes writes. Review save/delete and its vote contribution run in one transaction with product/review locks. Text edits and repeated saves do not add votes. Model, listener or aggregate failures roll back both parts. Visible cache data is invalidated after commit in the normal CMS bootstrap. No new migration or Composer dependency is required; custom manager forms must follow the same field contract.
+
+## Product search and relevance scores
+
+`sProduct::search()` binds search phrases and words in both `points` and WHERE expressions. Search fields are fixed: SKU, title, long title, intro and content of the selected translation. Query grammar quotes column identifiers, including hyphenated table prefixes. User values never become SQL syntax.
+
+A full normalized phrase match contributes 10 points per field; each matching word adds 1 point per field. `focused` requires the phrase in one field; `all_words` requires all words, potentially across fields; `blurred` and unknown mode values match any word. Repeated words retain their weights. Pagination follows ranking.
+
+`%` and `_` retain their existing LIKE wildcard meaning. An absent `search` adds no score; a present empty or markup-only value adds empty-phrase scores without word filtering. Nonempty short words remain supported by the model. Case/accent comparisons depend on database collation.
+
+Manager and storefront APIs share this scope while retaining their own publication policy and secondary sorting. A project controller can apply different length gates or AJAX conditions. Dedicated regression matrix: `tests/standalone/scommerce-product-search.php`; commands and limits are in `tests/standalone/README.product-search.md`.

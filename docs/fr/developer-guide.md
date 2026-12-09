@@ -135,3 +135,13 @@ La note est un entier de 1 à 5, la visibilité 0/1. Nom, titre, avantages et in
 Les nouveaux avis reçoivent `user=0`, les horodatages serveur et la langue `base` ; une réponse hérite de la langue du parent validé. Les auteurs, langues et dates de création existants sont conservés. La date du formulaire est en lecture seule. La photo peut être conservée ou retirée ; aucun nouveau chemin/URL arbitraire n’est accepté. Seule la référence est effacée.
 
 La validation précède les écritures. L’avis et sa contribution aux votes sont enregistrés ou annulés ensemble sous verrouillage transactionnel. Modifier le texte ou répéter l’enregistrement n’ajoute pas de vote. Le cache est invalidé après commit dans le bootstrap CMS normal. Aucune nouvelle migration ou dépendance Composer n’est requise ; les formulaires personnalisés doivent respecter les mêmes champs.
+
+## Recherche de produits et pertinence
+
+`sProduct::search()` lie les phrases et mots recherchés dans `points` et WHERE. Les champs sont fixes : SKU, titre, titre long, introduction et contenu de la traduction sélectionnée. La grammaire de requête protège les identifiants, y compris les préfixes de table avec tiret. Les valeurs saisies ne deviennent pas de la syntaxe SQL.
+
+Une phrase normalisée complète rapporte 10 points par champ ; chaque mot trouvé ajoute 1 point par champ. `focused` exige la phrase dans un champ ; `all_words` exige tous les mots, éventuellement répartis entre les champs ; `blurred` et les modes inconnus acceptent un mot quelconque. Les répétitions conservent leur poids. La pagination suit le classement.
+
+`%` et `_` conservent leur fonction de jokers LIKE. Sans `search`, aucun score n’est ajouté. Une valeur vide ou composée uniquement de balisage ajoute le score de phrase vide sans filtrage par mots. Les mots courts non vides restent pris en charge. La casse et les accents dépendent de la collation de la base.
+
+Le manager et la boutique partagent ce scope avec leurs propres règles de visibilité et de tri secondaire. Un contrôleur de projet peut appliquer des seuils de longueur et des conditions AJAX différents. Test dédié : `tests/standalone/scommerce-product-search.php` ; commandes et limites : `tests/standalone/README.product-search.md`.

@@ -1,3 +1,5 @@
 # Runtime regression checks
 
-Run each `*-test.php` with `PACKAGE_AUTOLOAD` pointing at an installed Evolution CMS 3.6.x `core/vendor/autoload.php`. The test bootstrap loads this package from the checkout ahead of any consumer classmap. Fixtures use isolated SQLite databases and temporary files; no site database is used. The CI matrix executes PHP 8.4 and 8.5.
+Run each `*-test.php` with `PACKAGE_AUTOLOAD` pointing at an installed Evolution CMS 3.6.x `core/vendor/autoload.php`. The test bootstrap loads this package from the checkout ahead of any consumer classmap. Fixtures use isolated SQLite databases and temporary files; no site database is used. The CI matrix executes PHP 8.4, 8.5 and 8.6; the 8.6 job is currently non-blocking. A dependency deprecation failure is not a clean compatibility pass.
+
+Product-only score/binding, prefix, manager-dispatch and storefront regressions: [../standalone/README.product-search.md](../standalone/README.product-search.md).

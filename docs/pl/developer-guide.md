@@ -129,3 +129,13 @@ Ocena jest liczbą całkowitą 1–5, a widoczność 0/1. Nazwa, tytuł, zalety 
 Nowe opinie otrzymują `user=0`, czas serwera i język `base`; odpowiedzi dziedziczą język zweryfikowanego rodzica. Istniejący autor, język i data utworzenia pozostają zachowane. Data w formularzu jest tylko do odczytu. Zdjęcie można zachować lub usunąć jego referencję; nowe dowolne ścieżki/URL są odrzucane. Plik nie jest usuwany.
 
 Walidacja poprzedza zapis. Opinia i jej wkład w głosy są zapisywane lub wycofywane razem w transakcji z blokadami wierszy. Edycja tekstu i ponowny zapis nie dodają głosów. Cache jest unieważniany po commit w standardowym bootstrapie CMS. Nowa migracja ani zależność Composer nie jest potrzebna; własne formularze muszą przestrzegać tego samego kontraktu pól.
+
+## Wyszukiwanie produktów i trafność
+
+`sProduct::search()` przekazuje frazy i słowa przez bindings w `points` i WHERE. Pola są stałe: SKU, tytuł, długi tytuł, wstęp i treść wybranego tłumaczenia. Gramatyka zapytań chroni identyfikatory, także dla prefiksów tabel z łącznikiem. Wprowadzone wartości nie stają się składnią SQL.
+
+Pełna znormalizowana fraza daje 10 punktów na pole, a każde dopasowane słowo dodatkowy 1 punkt na pole. `focused` wymaga frazy w jednym polu; `all_words` wszystkich słów, także w różnych polach; `blurred` i nieznane tryby dowolnego słowa. Powtórzenia zachowują swoją wagę. Paginacja następuje po ustaleniu trafności.
+
+`%` i `_` zachowują znaczenie znaków wieloznacznych LIKE. Brak `search` nie dodaje punktacji. Obecna pusta wartość lub sam markup dodaje punktację pustej frazy bez filtra słów. Niepuste krótkie słowa nadal działają. Porównywanie wielkości liter i akcentów zależy od kolacji bazy.
+
+Manager i sklep korzystają z tego samego scope z własnymi zasadami widoczności i dodatkowym sortowaniem. Kontroler projektu może mieć inne progi długości i warunki AJAX. Test: `tests/standalone/scommerce-product-search.php`; uruchamianie i ograniczenia: `tests/standalone/README.product-search.md`.

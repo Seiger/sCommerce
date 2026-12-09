@@ -362,6 +362,9 @@ class sProduct extends Model
      *
      * Keep the exact-phrase and word weights while treating punctuation in
      * user input as data in both the score expression and the WHERE clause.
+     * Phrase matches score 10 per field; each matching word adds 1 per field.
+     * Percent/underscore retain LIKE wildcard semantics. An absent search leaves
+     * the query unchanged; normalized empty input adds phrase scores without filtering.
      *
      * @since 1.0.12
      * @param \Illuminate\Database\Eloquent\Builder $builder The query builder object
