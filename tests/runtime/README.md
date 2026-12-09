@@ -7,3 +7,5 @@ Product-only score/binding, prefix, manager-dispatch and storefront regressions:
 Attribute-only score/binding, translation-prefix and manager regressions: [../standalone/README.attribute-search.md](../standalone/README.attribute-search.md).
 
 CSV language selection, header parsing and bound alias/SEO ordering: [../standalone/README.csv-languages.md](../standalone/README.csv-languages.md).
+
+Checkout replay/HTTP/race fixtures and migration/client contract: [../standalone/README.checkout-submissions.md](../standalone/README.checkout-submissions.md).

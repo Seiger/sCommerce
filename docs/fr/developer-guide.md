@@ -159,3 +159,11 @@ Le manager conserve son tri secondaire, sa pagination et les attributs non publi
 CSV lie les valeurs de langue dans WHERE et le tri CASE. Les sources d’alias existantes préfèrent `en` à la langue configurée ; les lectures SEO préfèrent `base` à la langue par défaut. Le SEO importé pour la langue par défaut est associé à base et peut réutiliser une ancienne ligne de cette langue. Les langues cibles explicites restent liées. Les filtres de ressource, type et domaine sont conservés.
 
 La normalisation de configuration et les parseurs d’en-têtes indexés gardent leur comportement ; les valeurs liées ne valident pas les codes de langue. Les réglages globaux relèvent de CMS/sLang ; l’import CSV n’écrit pas `s_lang_default`. Fixtures distinctes de configuration, en-têtes et SQL, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.csv-languages.md`.
+
+## Requêtes checkout répétées
+
+Pendant la transition, `process-order` et `quick-order` acceptent le header facultatif `Idempotency-Key` ou le champ form/JSON `idempotency_key`. Exécutez la migration checkout submissions avant activation. Une clé aléatoire désigne un achat : conservez-la pour les répétitions et utilisez une nouvelle clé pour un nouvel achat. Sans clé, le comportement historique reste sans protection durable contre les doublons. `callApi` accepte la clé en cinquième argument ; `createCheckoutKey()` génère un UUID.
+
+La requête réserve un reçu unique session/utilisateur/site en base et lie la commande dans sa transaction de sauvegarde. Les répétitions renvoient le résultat conservé et la commande actuelle destinée au client, sans nouvel appel au prestataire ni notification. Les tentatives ouvertes ou ambiguës nécessitent une vérification et ne redémarrent jamais automatiquement. Un échec du prestataire renvoie le même échec et la même commande. CSRF reste obligatoire ; messages et événements restent best effort. La clé conserve le sens de la tentative initiale même si la session change.
+
+Déploiement, cycle des clés, statuts HTTP et limites des tests PHP 8.4/8.5/8.6 et parallèles : `tests/standalone/README.checkout-submissions.md`.

@@ -153,3 +153,11 @@ Manager zachowuje dodatkowe sortowanie, paginację i widoczność nieopublikowan
 CSV przekazuje język przez bindings w WHERE i sortowaniu CASE. Istniejące źródła aliasów preferują `en` przed językiem konfiguracji; odczyt SEO preferuje `base` przed językiem domyślnym. Importowane SEO języka domyślnego jest przypisywane do base i może ponownie użyć starszego wiersza tego języka. Jawne języki docelowe pozostają wartościami bindings. Filtry zasobu, typu i domeny pozostają zachowane.
 
 Dotychczasowa normalizacja konfiguracji i parsery indeksowanych nagłówków zachowują działanie; bindings nie walidują kodu języka. Globalne ustawienia należą do CMS/sLang; import CSV nie zapisuje `s_lang_default`. Osobne fixtures konfiguracji, nagłówków i SQL, PHP 8.4/8.5/8.6 oraz ograniczenia: `tests/standalone/README.csv-languages.md`.
+
+## Powtarzane żądania checkout
+
+W okresie przejściowym `process-order` i `quick-order` przyjmują opcjonalny nagłówek `Idempotency-Key` albo pole form/JSON `idempotency_key`. Przed włączeniem kluczy uruchom migrację checkout submissions. Jeden losowy klucz oznacza jeden zakup: ponowienia używają tego samego, nowy zakup nowego klucza. Bez klucza pozostaje dotychczasowe działanie bez trwałej ochrony przed duplikatami. `callApi` przyjmuje klucz jako piąty argument; `createCheckoutKey()` generuje UUID.
+
+Żądanie rezerwuje unikalny wpis sesji/użytkownika/witryny w bazie i wiąże zamówienie w transakcji jego zapisu. Powtórzenia zwracają zachowany wynik i aktualną projekcję zamówienia dla klienta, bez kolejnego wywołania bramki i powiadomień. Próby otwarte lub niejednoznaczne wymagają uzgodnienia i nigdy nie są automatycznie wznawiane. Błąd operatora zwraca ten sam błąd i zamówienie. CSRF pozostaje wymagany; wiadomości i zdarzenia pozostają best effort. Klucz wskazuje pierwotną próbę również po zmianie danych sesji.
+
+Wdrożenie, cykl kluczy, statusy HTTP oraz ograniczenia testów PHP 8.4/8.5/8.6 i równoległych procesów: `tests/standalone/README.checkout-submissions.md`.

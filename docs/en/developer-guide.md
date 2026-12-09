@@ -60,3 +60,11 @@ The manager retains its secondary sorting, pagination and visibility of unpublis
 CSV locale selection uses bindings in WHERE and CASE ordering. Existing alias sources prefer `en` before the configured language; SEO reads prefer `base` before the default locale. Imported default-language SEO maps to base and may reuse a legacy default-locale row. Explicit SEO targets remain bound values. Resource/type/domain filters stay in place.
 
 Existing config normalization and indexed-header parsers retain their behavior; SQL bindings do not validate locale syntax. Global language settings belong to CMS/sLang; CSV imports do not write `s_lang_default`. Model/query, config and header fixtures, PHP 8.4/8.5/8.6 commands and test limits: `tests/standalone/README.csv-languages.md`.
+
+## Checkout retries
+
+During transition, `process-order` and `quick-order` accept an optional `Idempotency-Key` header or `idempotency_key` form/JSON field. Run the checkout-submissions migration before enabling keys. One random key identifies one purchase; reuse it for retries and use a new key for a new intent. Unkeyed callers retain legacy behavior without durable duplicate protection. `callApi` accepts the key as its fifth argument; `createCheckoutKey()` generates a UUID.
+
+Keyed execution reserves a unique session/actor/site receipt in the database and links the order in its save transaction. Replays return the saved result and current customer-safe order without another gateway invocation or notifications. Pending/ambiguous attempts require reconciliation; they never expire or restart automatically. A provider failure replays the same failure and saved order. CSRF still applies. Notification/event delivery remains best effort. Keys refer to the original attempt even if session data changes.
+
+Deployment, key lifecycle, HTTP status handling and PHP 8.4/8.5/8.6/concurrency test boundaries: `tests/standalone/README.checkout-submissions.md`.

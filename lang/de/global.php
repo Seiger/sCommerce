@@ -362,4 +362,9 @@ return array_replace($labels, [
     'review_save_error' => 'Die Änderungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.',
     'review_parent' => 'Übergeordnete Bewertung',
     'review_parent_help' => '0 bedeutet eine eigenständige Bewertung. Für eine Antwort geben Sie eine Bewertungs-ID desselben Produkts und derselben Sprache ein.',
+    'checkout_submission_invalid' => 'Ungültiger Checkout-Schlüssel. Verwende 16–128 Buchstaben, Ziffern, Punkte, Unterstriche, Doppelpunkte oder Bindestriche.',
+    'checkout_submission_conflict' => 'Dieser Checkout-Schlüssel gehört zu einer anderen Anfrage. Verwende für einen neuen Kauf einen neuen Schlüssel.',
+    'checkout_submission_pending' => 'Dieser Checkout wird noch verarbeitet. Wiederhole die Anfrage mit demselben Schlüssel.',
+    'checkout_submission_unavailable' => 'Der Checkout-Wiederholungsschutz ist nicht verfügbar. Versuche es später erneut.',
+    'checkout_submission_reconcile' => 'Dieser Checkout muss abgeglichen werden. Prüfe die bestehende Bestellung vor einem weiteren Zahlungsversuch.',
 ]);

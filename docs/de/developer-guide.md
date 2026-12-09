@@ -156,3 +156,11 @@ Der Manager behält zusätzliche Sortierung, Paginierung und Sichtbarkeit unver�
 CSV übergibt Sprachwerte über Bindings in WHERE und CASE-Sortierung. Bestehende Aliasquellen bevorzugen `en` vor der konfigurierten Sprache; SEO-Lesezugriffe bevorzugen `base` vor der Standardsprache. Importierte SEO-Daten der Standardsprache werden base zugeordnet und können eine ältere Standardsprachenzeile wiederverwenden. Explizite SEO-Zielsprachen bleiben gebunden. Ressourcen-, Typ- und Domainfilter bleiben erhalten.
 
 Bestehende Konfigurationsnormalisierung und Parser für sprachindizierte CSV-Köpfe behalten ihr Verhalten; Bindings validieren keine Sprachcodes. Globale Spracheinstellungen gehören zu CMS/sLang; CSV-Importe schreiben `s_lang_default` nicht. Getrennte Konfigurations-, Kopf- und SQL-Fixtures, PHP 8.4/8.5/8.6 und Testgrenzen: `tests/standalone/README.csv-languages.md`.
+
+## Wiederholte Checkout-Anfragen
+
+Im Übergang akzeptieren `process-order` und `quick-order` optional den Header `Idempotency-Key` oder das Form-/JSON-Feld `idempotency_key`. Führe vor der Aktivierung die Checkout-Submissions-Migration aus. Ein Zufallsschlüssel bezeichnet einen Kauf: Wiederholungen nutzen denselben, ein neuer Kauf einen neuen Schlüssel. Ohne Schlüssel bleibt das bisherige Verhalten ohne dauerhaften Duplikatschutz. `callApi` akzeptiert ihn als fünftes Argument; `createCheckoutKey()` erzeugt eine UUID.
+
+Eine Anfrage mit Schlüssel reserviert einen eindeutigen Sitzungs-/Benutzer-/Site-Datensatz und verknüpft die Bestellung in deren Speichertransaktion. Wiederholungen liefern das gespeicherte Ergebnis und die aktuelle kundenfähige Bestellung ohne weiteren Gateway-Aufruf oder Benachrichtigungen. Offene oder unklare Versuche müssen abgeglichen werden und starten nicht automatisch neu. Anbieterfehler liefern denselben Fehler und dieselbe Bestellung. CSRF bleibt erforderlich; Nachrichten/Ereignisse bleiben best effort. Der Schlüssel bezeichnet den ursprünglichen Versuch auch bei geänderten Sitzungsdaten.
+
+Deployment, Schlüsselverwaltung, HTTP-Status und PHP-8.4/8.5/8.6-/Paralleltests: `tests/standalone/README.checkout-submissions.md`.

@@ -6,6 +6,7 @@ use Seiger\sCommerce\Facades\sCart;
 use Seiger\sCommerce\Facades\sCheckout;
 use Seiger\sCommerce\Facades\sWishlist;
 use Seiger\sCommerce\Http\Middleware\VerifyStorefrontCsrfToken;
+use Seiger\sCommerce\Checkout\CheckoutSubmission;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\StorefrontGuard;
 use Seiger\sCommerce\sCommerce;
@@ -25,15 +26,21 @@ Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/
     );
     // Orders are limited per client, and the customer gets the order without manager notes, history or meta.
     $placeOrder = static function (callable $place) {
-        if (!StorefrontGuard::orderAllowed()) {
+        $keyed = CheckoutSubmission::hasKey();
+        if (!$keyed && !StorefrontGuard::orderAllowed()) {
             return response()->json(['success' => false, 'message' => __('sCommerce::global.order_rate_limited'), 'error_code' => 'rate_limited'], 429);
         }
         $result = $place();
         if (($result['order'] ?? null) instanceof sOrder) {
-            StorefrontGuard::orderPlaced();
+            if (!$keyed) { StorefrontGuard::orderPlaced(); }
             $result['order'] = $result['order']->toCustomerArray();
         }
 
+        if (isset($result['http_status'])) {
+            $status = $result['http_status'];
+            unset($result['http_status']);
+            return response()->json($result, $status);
+        }
         return $result;
     };
     $processOrderHandler = fn() => $placeOrder(static fn () => sCheckout::processOrder());

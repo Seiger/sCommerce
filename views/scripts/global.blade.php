@@ -1,5 +1,8 @@
 <script>
-    async function callApi(url, data, method = 'POST', type = 'json') { // text, json, blob, formData, arrayBuffer
+    // Generate once per checkout intent; retain the key through network/provider failures.
+    function createCheckoutKey() { return crypto.randomUUID(); }
+
+    async function callApi(url, data, method = 'POST', type = 'json', idempotencyKey = null) { // text, json, blob, formData, arrayBuffer
         try {
             // Prepare headers and body based on data type
             let headers = {
@@ -8,6 +11,7 @@
             };
 
             let body;
+            if (idempotencyKey !== null) headers['Idempotency-Key'] = idempotencyKey;
             if (data instanceof FormData) {
                 // FormData - no additional headers needed
                 body = data;
@@ -32,6 +36,8 @@
             });
 
             if (!response.ok) {
+                // Keyed pending/conflict/reconciliation responses carry a safe order projection.
+                if (idempotencyKey !== null && response.status === 409 && type === 'json') return await response.json();
                 if (response.status === 404) throw new Error('404, Not found');
                 if (response.status === 500) throw new Error('500, Internal server error');
                 throw new Error(`HTTP error: ${response.status}`);

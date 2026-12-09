@@ -362,4 +362,9 @@ return array_replace($labels, [
     'review_save_error' => 'Les modifications de l’avis n’ont pas pu être enregistrées. Réessayez.',
     'review_parent' => 'Avis parent',
     'review_parent_help' => '0 indique un avis indépendant. Pour répondre, indiquez un avis du même produit et de la même langue.',
+    'checkout_submission_invalid' => 'Clé de commande invalide. Utilisez 16–128 lettres, chiffres, points, tirets bas, deux-points ou tirets.',
+    'checkout_submission_conflict' => 'Cette clé correspond déjà à une autre requête. Utilisez une nouvelle clé pour un nouvel achat.',
+    'checkout_submission_pending' => 'Cette commande est en cours de traitement. Réessayez avec la même clé.',
+    'checkout_submission_unavailable' => 'La protection contre les commandes répétées est indisponible. Réessayez plus tard.',
+    'checkout_submission_reconcile' => 'Cette commande nécessite une vérification. Contrôlez la commande existante avant de retenter le paiement.',
 ]);

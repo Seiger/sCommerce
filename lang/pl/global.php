@@ -362,4 +362,9 @@ return array_replace($labels, [
     'review_save_error' => 'Nie udało się zapisać zmian opinii. Spróbuj ponownie.',
     'review_parent' => 'Opinia nadrzędna',
     'review_parent_help' => '0 oznacza samodzielną opinię. Dla odpowiedzi podaj ID opinii tego samego produktu i języka.',
+    'checkout_submission_invalid' => 'Nieprawidłowy klucz checkout. Użyj 16–128 liter, cyfr, kropek, podkreśleń, dwukropków lub łączników.',
+    'checkout_submission_conflict' => 'Ten klucz został już użyty dla innego żądania. Nowy zakup wymaga nowego klucza.',
+    'checkout_submission_pending' => 'To zamówienie jest jeszcze przetwarzane. Ponów żądanie z tym samym kluczem.',
+    'checkout_submission_unavailable' => 'Ochrona przed powtórzonym checkout jest niedostępna. Spróbuj później.',
+    'checkout_submission_reconcile' => 'Ten checkout wymaga uzgodnienia. Sprawdź istniejące zamówienie przed ponowną próbą płatności.',
 ]);

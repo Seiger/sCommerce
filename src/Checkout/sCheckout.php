@@ -488,6 +488,8 @@ class sCheckout
      *    as `payment_request`.
      * 5. Merge payment data into `payment_info` and return it inside the `payment` key.
      * 6. Send notifications (test orders: only to the context's test recipients) and clear checkout session data.
+     * Explicit Idempotency-Key/form keys use durable replay protection; legacy unkeyed
+     * calls retain this flow. Replays never rerun payment or notifications.
      *
      * @return array{
      *     success: bool,
@@ -498,6 +500,12 @@ class sCheckout
      * }
      */
     public function processOrder(): array
+    {
+        return CheckoutSubmission::run('checkout', request()->all(), fn () => $this->processOrderOnce());
+    }
+
+    /** Execute one checkout after any opt-in replay reservation has been claimed. @since 1.5.0 */
+    private function processOrderOnce(): array
     {
         // One scope: the order and its payment_info update produce a single OrderCreated.
         $scope = EventScope::begin('storefront', (int)($this->orderData['user']['id'] ?? 0));
@@ -674,6 +682,8 @@ class sCheckout
      * Measured lines retain base-unit normalization and scaled-price totals after validation.
      * The trusted checkout context is resolved before the order is built.
      * A saved guest quick order receives a bounded session receipt for its private payment view.
+     * An explicit Idempotency-Key/form key replays the saved result without creating
+     * or notifying twice; unkeyed callers retain the legacy behavior.
      *
      * @param array $data The data from the request, including productId, optionId, quantity, exchange (empty returnable
      *                    containers handed over), phone, and/or email. For products sold by measure, `quantity` is in
@@ -682,6 +692,14 @@ class sCheckout
      * @return array An array containing the result of the operation with success status and a message.
      */
     public static function quickOrder(array $data)
+    {
+        $input = $data;
+        unset($data['idempotency_key']);
+        return CheckoutSubmission::run('quick', $input, static fn () => self::quickOrderOnce($data));
+    }
+
+    /** Build and save one quick order after opt-in replay admission. @since 1.5.0 */
+    private static function quickOrderOnce(array $data): array
     {
         // Product lines are built by the server below, never accepted from the request.
         unset($data['products']);
@@ -903,6 +921,7 @@ class sCheckout
             DB::transaction(function () use ($order): void {
                 $order->save();
                 self::assignBusinessReference($order);
+                CheckoutSubmission::attach($order);
             });
         });
         PaymentView::remember($order);
@@ -1279,6 +1298,7 @@ class sCheckout
         DB::transaction(function () use ($order): void {
             $order->save();
             self::assignBusinessReference($order);
+            CheckoutSubmission::attach($order);
         });
 
         $_SESSION['orderNumber'] = $order->id;

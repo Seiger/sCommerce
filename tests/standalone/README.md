@@ -123,3 +123,5 @@ Product search relevance/bindings and actual manager dispatch: [README.product-s
 Attribute search bindings, translation prefixes and manager dispatch: [README.attribute-search.md](README.attribute-search.md).
 
 CSV locale bindings, alias/SEO priority, config and header fixtures: [README.csv-languages.md](README.csv-languages.md).
+
+Opt-in checkout replay keys, HTTP and multi-process race tests: [README.checkout-submissions.md](README.checkout-submissions.md).

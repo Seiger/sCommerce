@@ -857,4 +857,9 @@
     'review_save_error' => 'The review changes could not be saved. Please try again.',
     'review_parent' => 'Parent review',
     'review_parent_help' => '0 means a standalone review. For a reply, enter a review ID for the same product and language.',
+    'checkout_submission_invalid' => 'Invalid checkout key. Use 16–128 letters, digits, dots, underscores, colons or hyphens.',
+    'checkout_submission_conflict' => 'This checkout key was already used for another request. Start a new purchase with a new key.',
+    'checkout_submission_pending' => 'This checkout is still being processed. Retry with the same key.',
+    'checkout_submission_unavailable' => 'Checkout replay protection is unavailable. Please try again later.',
+    'checkout_submission_reconcile' => 'This checkout requires reconciliation. Check the existing order before trying payment again.',
 ];
