@@ -837,4 +837,7 @@
     "actual_quantity_unavailable" => "Actual quantities need the latest sCommerce migrations.",
     "actual_quantity_stock" => "Not enough stock for the actual quantity.",
     "permission_order_actual_over_tolerance" => "Exceed the actual-quantity tolerance",
+    "payment_view_pay" => "Pay for the order",
+    "payment_view_reconcile" => "This payment needs reconciliation. Contact the store.",
+    "payment_view_confirm_app" => "Confirm the payment in your banking app.",
 ];

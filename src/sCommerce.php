@@ -25,6 +25,7 @@ use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentSchedule;
+use Seiger\sCommerce\Payment\PaymentView;
 use Seiger\sCommerce\Services\MeasuredQuantity;
 use Seiger\sCommerce\Services\ProductListingService;
 use Seiger\sCommerce\Services\sPriceResolver;
@@ -1141,63 +1142,34 @@ class sCommerce
 
 
     /**
-     * Render the payment button for the order.
+     * Render an authorized saved order without trusting caller arrays or starting payment.
      *
-     * This method is responsible for rendering the payment button by:
-     * 1. Determining the payment system based on the provided order details.
-     * 2. Finding the corresponding payment method from the database.
-     * 3. Dynamically calling the corresponding payment system class and invoking its `payButton` method.
+     * Account orders require their web owner. Guests need the request's opaque key
+     * or this checkout session's receipt; a numeric lookup cannot confer access.
+     * The configured active method receives persisted data and a server-computed
+     * due amount. The renderer contract forbids provider calls and financial writes.
      *
-     * If the payment method is not available or if the method `payButton` does not exist for the payment system, an empty string is returned.
-     *
-     * @param int|string|array $data The order ID, order key, or an array containing order data.
-     *  - If it's an integer, the method assumes it's the order ID.
-     *  - If it's a string, the method assumes it's the order key (identifier).
-     *  - If it's an array, it assumes it's the complete order data.
-     *
-     *  For an order id or identifier with a payment schedule, or paid with a method that honours
-     *  `payment_request`, the method receives the order array with `payment_request` set to the
-     *  next due installment or the unpaid rest; no button is shown when nothing is due.
-     *
-     * @return string The HTML for the payment button or an empty string if the payment method is not found or invalid.
-     *
-     * @throws \Exception If there is an issue accessing the payment method class or other unforeseen issues.
+     * @param int|string|array<string, mixed> $data Lookup hints; never authoritative totals.
+     * @return string Authorized HTML, or empty for denied/settled/invalid orders.
      */
     public static function payButton(int|string|array $data): string
     {
-        $model = null;
-        if (is_int($data)) {
-            $model = sOrder::whereId((int)$data)->first();
-            $order = $model?->toArray();
-        } elseif (is_string($data)) {
-            $model = sOrder::whereIdentifier(trim($data))->first();
-            $order = $model?->toArray();
-        } elseif (is_array($data)) {
-            $order = $data;
-        }
-
-        if (!$order || empty($order) || !isset($order['payment_info']['method']) || empty($order['payment_info']['method'])) {
+        $order = PaymentView::order($data);
+        if (!$order || (int)self::config('basic.payments_on', 1) !== 1) { return ''; }
+        $key = $order->payment_info['method'] ?? null;
+        if (!is_string($key) || $key === '') { return ''; }
+        $methods = sPaymentMethod::active()->get()->filter(static fn ($row) => $row->name . $row->identifier === $key);
+        if ($methods->count() !== 1) { return ''; }
+        $row = $methods->first();
+        if (!is_string($row->class) || !is_a($row->class, PaymentMethodInterface::class, true)) { return ''; }
+        try {
+            $instance = new $row->class((string)$row->identifier);
+            $stored = PaymentView::data($order, $instance);
+            return $stored === null ? '' : $instance->payButton($stored);
+        } catch (\Throwable $error) {
+            Log::warning('Payment view unavailable', ['exception' => get_class($error)]);
             return '';
         }
-
-        $paymentMethod = sPaymentMethod::find((int)sCheckout::getPayment($order['payment_info']['method'])['id']);
-
-        if (!$paymentMethod || empty($paymentMethod) || !class_exists($paymentMethod->class)) {
-            return '';
-        }
-
-        $instance = new $paymentMethod->class($paymentMethod->identifier);
-
-        if ($model && (PaymentSchedule::of($model) || PaymentSchedule::supports($instance))) {
-            // The order data with the next due payment (installment or unpaid rest), or no button.
-            $installment = PaymentSchedule::nextPayment($model, (new PaymentFlow())->summary($model));
-            if (!$installment || !PaymentSchedule::isDue($installment, $model) || !PaymentSchedule::supports($instance)) {
-                return '';
-            }
-            $data = $order + ['payment_request' => PaymentSchedule::paymentRequest($model, $installment)];
-        }
-
-        return $instance->payButton($data);
     }
 
     /**

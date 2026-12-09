@@ -838,4 +838,7 @@
     "actual_quantity_unavailable" => "Для фактического количества нужны последние миграции sCommerce.",
     "actual_quantity_stock" => "Недостаточно остатка для фактического количества.",
     "permission_order_actual_over_tolerance" => "Превышение допуска фактического количества",
+    "payment_view_pay" => "Оплатити замовлення",
+    "payment_view_reconcile" => "Платіж потребує звірки. Зверніться до магазину.",
+    "payment_view_confirm_app" => "Підтвердьте оплату в застосунку банку.",
 ];

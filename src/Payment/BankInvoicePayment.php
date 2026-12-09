@@ -1,7 +1,7 @@
 <?php namespace Seiger\sCommerce\Payment;
 
+use Illuminate\Support\Facades\Log;
 use Seiger\sCommerce\Interfaces\OfflineSettlementPaymentMethodInterface;
-use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\OrderReferenceFormatter;
 
 /**
@@ -137,37 +137,16 @@ class BankInvoicePayment extends BasePaymentMethod implements OfflineSettlementP
     }
 
     /**
-     * Render the payment button for the order.
-     *
-     * Template resolution order:
-     * 1. Project override: views/payment/bank_invoice.blade.php
-     * 2. Custom package override: core/custom/packages/seiger/views/sCommercePro/Payment/bank_invoice.blade.php
-     * 3. Vendor default: core/vendor/seiger/scommerce/views/payment/bank_invoice.blade.php
-     *
-     * To customize the template, create a copy at:
-     * views/payment/bank_invoice.blade.php
-     *
-     * Available template variables (see Blade comments in template file):
-     * - $title, $account_holder, $bank_name, $account_number, $bank_code
-     * - $tax_id, $amount, $currency, $order_id, $payment_terms, $info
-     *
-     * @param int|string|array $data The order ID, order key, or an array containing order data.
-     * @return string The HTML for the payment instructions.
+     * Show instructions only for an authorized current order and its saved due amount.
+     * Lookup hints and request payment fields never supply totals, identity or method.
+     * Paid/returned/disputed/denied orders render nothing; no provider API is called.
+     * @param int|string|array<string, mixed> $data Lookup hints, with request/session authorization.
+     * @return string Read-only payment instructions or no output.
      */
     public function payButton(int|string|array $data): string
     {
-        // Load order data
-        if (is_int($data)) {
-            $order = sOrder::find($data);
-        } elseif (is_string($data)) {
-            $order = sOrder::whereKey($data)->first();
-        } else {
-            $order = (object)$data;
-        }
-
-        if (!$order) {
-            return '';
-        }
+        $order = PaymentView::order($data, $this->getIdentifier());
+        if (!$order || ($stored = PaymentView::data($order, $this)) === null) { return ''; }
 
         // Prepare template variables
         $viewData = [
@@ -178,7 +157,7 @@ class BankInvoicePayment extends BasePaymentMethod implements OfflineSettlementP
             'bank_code' => $this->getSettings()['bank_code'] ?? '',
             'tax_id' => $this->getSettings()['tax_id'] ?? '',
             // A scheduled order shows the installment requested now, not the whole cost.
-            'cost' => is_array($data) && isset($data['payment_request']['amount']) ? $data['payment_request']['amount'] : ($order->cost ?? 0),
+            'cost' => $stored['payment_request']['amount'] ?? $order->cost,
             'currency' => $order->currency ?? 'UAH',
             'order_id' => OrderReferenceFormatter::orderNumber($order->reference ?? null) ?? ($order->id ?? 0),
             'payment_terms' => $this->getSettings()['payment_terms'] ?? 7,
@@ -210,16 +189,9 @@ class BankInvoicePayment extends BasePaymentMethod implements OfflineSettlementP
      */
     private function renderBladeTemplate(string $templatePath, array $data): string
     {
-        try {
-            // Use Laravel Blade to render the template
-            return view()->file($templatePath, $data)->render();
-        } catch (\Exception $e) {
-            Log::channel('scommerce')->error('Bank Invoice Payment: Failed to render Blade template', [
-                'template' => $templatePath,
-                'error' => $e->getMessage()
-            ]);
-
-            // Return empty string if template rendering fails
+        try { return view()->file($templatePath, $data)->render(); }
+        catch (\Throwable $error) {
+            Log::warning('Payment instructions unavailable', ['provider' => $this->getName(), 'exception' => get_class($error)]);
             return '';
         }
     }

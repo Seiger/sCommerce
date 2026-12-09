@@ -82,3 +82,19 @@ kwota częściowa wymaga uzgodnienia. Kody odmowy `404`/`409`/`422` i błędy br
 `503` pozostają w statusie HTTP; odpowiedzi błędów nie ujawniają wewnętrznych linków.
 Bramka odpowiada za blokady, ponowną weryfikację i trwałą rezerwację przed
 utworzeniem płatności albo udokumentowaną idempotencję operatora.
+
+## Wyświetlanie płatności na stronie potwierdzenia
+
+`payButton()` ponownie wczytuje zapisane dane. ID, klucze i tablice są tylko
+wskazówkami wyszukiwania. Zamówienie konta wymaga właściciela web; sama sesja
+managera nie wystarcza. Gość potrzebuje rzeczywistego klucza `order` w żądaniu
+lub potwierdzenia swojej sesji checkout. Tablica wczytana przez kontroler nie
+nadaje dostępu. Checkout i szybkie zamówienie zapisują do 20 ostatnich skrótów
+kluczy; renderer tylko je odczytuje. Jawnie błędny klucz jest odrzucany także
+przy istniejącym potwierdzeniu sesji.
+
+Płatności otrzymane, zwrócone lub sporne nie pokazują akcji płatności. Kwota i waluta
+pochodzą z zamówienia lub ledger. Wyświetlanie nie wywołuje API płatności, callbacku,
+przekierowania ani zapisu finansowego. Bramki używają `PaymentView::order()`
+i `PaymentView::data()`. Kontrolery osobno autoryzują dane przed ich pokazaniem;
+linków płatności i fragmentów CSRF nie wolno współdzielić w cache między gośćmi.

@@ -87,3 +87,20 @@ Les codes de refus `404`/`409`/`422` et les erreurs `503` restent dans le statut
 HTTP ; les erreurs n’exposent aucun lien de paiement interne. La passerelle gère
 le verrouillage, la nouvelle vérification et la réservation durable avant création,
 ou utilise l’idempotence documentée du prestataire.
+
+## Affichage du paiement sur la page de confirmation
+
+`payButton()` recharge les données enregistrées. IDs, clés et tableaux sont seulement
+des indications de recherche. Une commande liée à un compte exige son propriétaire
+web ; une session manager seule ne suffit pas. Un invité doit fournir la véritable
+clé `order` dans la requête ou un reçu de sa session checkout. Un tableau chargé
+par le contrôleur ne confère aucun accès. Checkout et commande rapide conservent
+au plus 20 empreintes de clés ; l’affichage les lit sans en créer. Une clé
+explicitement incorrecte est refusée même en présence d’un reçu de session.
+
+Les paiements reçus, remboursés ou contestés n’affichent aucune action de paiement.
+Montant et devise viennent de la commande ou du ledger. L’affichage ne doit appeler
+aucune API de paiement, traiter aucun callback, rediriger ni modifier les finances.
+Les passerelles utilisent `PaymentView::order()` et `PaymentView::data()`.
+Les contrôleurs autorisent séparément les détails avant leur affichage ; liens
+de paiement et fragments CSRF ne doivent pas être mis en cache entre visiteurs.

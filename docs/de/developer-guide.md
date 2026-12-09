@@ -84,3 +84,20 @@ einen Abgleich. Ablehnungscodes `404`/`409`/`422` und Anbieterfehler `503` bleib
 im HTTP-Status erhalten; Fehlerantworten enthalten keine internen Zahlungslinks.
 Das Gateway muss seine Versuche sperren, erneut prüfen und vor der externen
 Erstellung dauerhaft reservieren oder dokumentierte Anbieter-Idempotenz nutzen.
+
+## Zahlungsanzeige auf der Bestätigungsseite
+
+`payButton()` lädt gespeicherte Daten neu. IDs, Schlüssel und Arrays sind nur
+Suchhinweise. Kontobestellungen erfordern ihren Web-Eigentümer; eine Manager-Sitzung
+allein reicht nicht. Gäste benötigen den tatsächlichen `order`-Schlüssel im Request
+oder einen Beleg ihrer Checkout-Sitzung. Ein vom Controller geladenes Array erteilt
+kein Zugriffsrecht. Checkout und Schnellbestellung speichern höchstens 20 aktuelle
+Schlüssel-Hashes; die Anzeige liest diese nur. Ein ausdrücklich falscher Schlüssel
+wird auch mit vorhandenem Sitzungsbeleg abgewiesen.
+
+Bezahlte, erstattete oder strittige Zahlungen zeigen keine Zahlungsaktion.
+Betrag und Währung stammen aus der Bestellung bzw. dem Ledger. Die Anzeige darf
+keinen Zahlungs-API-Aufruf, Callback, Redirect oder Finanzschreibzugriff auslösen.
+Eigene Gateways verwenden `PaymentView::order()` und `PaymentView::data()`.
+Controller müssen Bestelldetails zusätzlich vor deren Ausgabe autorisieren;
+Zahlungslinks und CSRF-Fragmente dürfen nicht besucherübergreifend gecacht werden.

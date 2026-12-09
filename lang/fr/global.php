@@ -342,4 +342,7 @@ return array_replace($labels, [
     "actual_quantity_stock" => "Stock insuffisant pour la quantité réelle.",
     "permission_order_actual_over_tolerance" => "Dépasser la tolérance de quantité réelle",
     "currency_already_added" => "Cette devise est déjà dans la liste.",
+    "payment_view_pay" => "Payer la commande",
+    "payment_view_reconcile" => "Ce paiement nécessite un rapprochement. Contactez la boutique.",
+    "payment_view_confirm_app" => "Confirmez le paiement dans votre application bancaire.",
 ]);

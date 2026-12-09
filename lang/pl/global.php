@@ -342,4 +342,7 @@ return array_replace($labels, [
     "actual_quantity_stock" => "Za mały stan magazynowy dla rzeczywistej ilości.",
     "permission_order_actual_over_tolerance" => "Przekraczanie tolerancji rzeczywistej ilości",
     "currency_already_added" => "Ta waluta jest już na liście.",
+    "payment_view_pay" => "Opłać zamówienie",
+    "payment_view_reconcile" => "Ta płatność wymaga uzgodnienia. Skontaktuj się ze sklepem.",
+    "payment_view_confirm_app" => "Potwierdź płatność w aplikacji bankowej.",
 ]);

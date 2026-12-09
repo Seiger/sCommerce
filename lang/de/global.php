@@ -342,4 +342,7 @@ return array_replace($labels, [
     "actual_quantity_stock" => "Nicht genügend Bestand für die Ist-Menge.",
     "permission_order_actual_over_tolerance" => "Toleranz der Ist-Menge überschreiten",
     "currency_already_added" => "Diese Währung ist bereits in der Liste.",
+    "payment_view_pay" => "Bestellung bezahlen",
+    "payment_view_reconcile" => "Diese Zahlung muss abgeglichen werden. Bitte kontaktieren Sie den Shop.",
+    "payment_view_confirm_app" => "Bestätigen Sie die Zahlung in Ihrer Banking-App.",
 ]);

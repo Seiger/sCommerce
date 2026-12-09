@@ -543,12 +543,17 @@ public function processPayment(array $data): array|bool
 
 #### `payButton(int|string|array $data): string`
 
-Renders HTML for the payment button/form.
+Render only for an authorized saved order. A lookup hint is not guest authorization; see the payment-view policy below.
 
 ```php
 public function payButton(int|string|array $data): string
 {
-    return '<button>Pay Now</button>';
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+    // This view must not call the provider or mutate the order.
+    return view('payment.instructions', ['order' => $stored])->render();
 }
 ```
 
@@ -1081,7 +1086,7 @@ The amount to charge is always computed on the server and passed to `processPaym
 
 - At checkout, only an installment due `checkout` is requested. When the first open installment is due later, `processPayment()` is not called.
 - `sCheckout::payOrder()` requires the saved `order` identifier and its authorized owner/guest capability. It builds provider data from storage; client financial fields are discarded. See [saved-order pay actions](../api.md#paying-a-saved-order-again).
-- `sCommerce::payButton()` passes the order with `payment_request` when it is called with an order id or identifier, and renders nothing when no installment is due.
+- `sCommerce::payButton()` reloads and authorizes all lookup shapes, then computes due data from the ledger. Paid/denied orders produce no action; array totals and payment requests are ignored.
 - Received, authorized and pending payments are allocated to the installments in order. A partially paid installment requests only its rest. Refunds do not reopen an installment: collecting again needs a new explicit request.
 - The last installment absorbs cost changes made after checkout: it is the current order cost minus the earlier installments. A surcharge raises it, a lower weighed cost lowers it, and earlier installments stay as agreed. The panel shows the adjusted amount.
 - For methods implementing `InstallmentPaymentMethodInterface`, `payOrder()` computes the next due installment or the exact unpaid rest from the ledger. Full-cost methods cannot collect against received/held funds; unknown legacy partial amounts require reconciliation. `payButton()` behavior is documented separately.
@@ -1296,3 +1301,33 @@ public function processPayment(array $data): array|bool
 - [Checkout API](../api.md) - Checkout and payment API documentation
 - [Order Management](../../admin/index.md) - Working with orders
 - [Testing Guide](index.md) - Payment testing best practices
+
+## Rendering payment on the thank-you page
+
+`sCommerce::payButton($lookup)` and direct method `payButton()` calls reload the
+order. Integers, strings and arrays are lookup hints only; caller amounts,
+currencies, owners, methods, URLs and payment requests are not authoritative.
+Account orders require their web owner, with no implicit manager bypass.
+Guests need the actual request's opaque `order` key or a receipt issued by this
+checkout session. Passing a model's `toArray()` from a controller is not guest
+authorization by itself.
+
+Regular and quick checkout issue a receipt after saving their own guest order.
+The session retains up to 20 recent key hashes. Rendering reads these receipts
+without granting new ones. An explicitly wrong request key cannot fall back to a
+receipt. This preserves a checkout's own numeric thank-you handoff while denying
+other orders found by numeric ID. Links opened in another session need the
+generated opaque key, not a primary ID.
+
+Paid, refunded, disputed and pending-verification states expose no payment action.
+Only compatible methods receive an exact ledger balance; unknown legacy partial
+amounts require reconciliation. Invoice templates use the saved order currency,
+independently of the visitor's display currency. Unpaid orders may show a saved
+provider URL, a local CSRF POST preparation form or instructions. Rendering must
+not create/poll payments, handle callbacks, redirect or change financial state.
+
+Custom gateways should use `PaymentView::order()` and `PaymentView::data()`.
+Controllers must separately authorize access **before** displaying order numbers,
+items, contacts or other details. A protected payment fragment cannot protect
+fields rendered elsewhere. Never share-cache fragments containing payment
+details, payment links or session CSRF tokens across visitors.

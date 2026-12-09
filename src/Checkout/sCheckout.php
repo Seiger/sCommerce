@@ -17,6 +17,7 @@ use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Models\sPaymentMethod;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentSchedule;
+use Seiger\sCommerce\Payment\PaymentView;
 use Seiger\sCommerce\Services\ContainerDeposit;
 use Seiger\sCommerce\Services\MeasuredQuantity;
 use Seiger\sCommerce\Services\MeasuredQuantityException;
@@ -481,7 +482,7 @@ class sCheckout
      * 1. Validate the order with getValidationRules(), then resolve the trusted checkout context.
      * 2. Validate delivery/payment methods if they are enabled. A cart without shipped lines
      *    needs no delivery method and stores `delivery_info = {method: '', required: false, cost: 0}`.
-     * 3. Save the order to the database.
+     * 3. Save the order and issue a bounded guest-session receipt for its private payment view.
      * 4. Call {@see PaymentMethodInterface::processPayment()} for the selected method with the context
      *    in `checkout_context`; with a payment schedule, only an installment due at checkout is passed
      *    as `payment_request`.
@@ -560,6 +561,7 @@ class sCheckout
 
             $_SESSION['sCheckout'] = $this->orderData;
             $order = $this->saveOrder();
+            PaymentView::remember($order);
 
             evo()->logEvent(0, 1, "Order #{$order->id} successfully created.", "sCommerce: Order #{$order->id} Created");
             Log::channel('scommerce')->info("Order #{$order->id} successfully created.", ['order_id' => $order->id, 'total_cost' => $order->cost, 'user_id' => $order->user_id]);
@@ -671,6 +673,7 @@ class sCheckout
      * (including container deposits) are calculated only after the validator accepts them.
      * Measured lines retain base-unit normalization and scaled-price totals after validation.
      * The trusted checkout context is resolved before the order is built.
+     * A saved guest quick order receives a bounded session receipt for its private payment view.
      *
      * @param array $data The data from the request, including productId, optionId, quantity, exchange (empty returnable
      *                    containers handed over), phone, and/or email. For products sold by measure, `quantity` is in
@@ -902,6 +905,7 @@ class sCheckout
                 self::assignBusinessReference($order);
             });
         });
+        PaymentView::remember($order);
 
         if ($productId === 0) {
             unset($_SESSION['sCheckout'], $_SESSION['sCart']);

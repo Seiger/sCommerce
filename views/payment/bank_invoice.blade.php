@@ -20,7 +20,7 @@
 <div class="bank-invoice-details">
     <h3>{{$title}}</h3>
     <div class="payment-info">
-        <p class="payment-amount"><strong>{{sCommerce::convertPrice($cost)}}</strong></p>
+        <p class="payment-amount"><strong>{{sCommerce::convertPrice($cost, $currency)}}</strong></p>
         <div class="bank-details">
             <h4>Bank Details:</h4>
             <table class="bank-details-table">
@@ -46,7 +46,7 @@
                 </tr>
                 <tr>
                     <td><strong>Amount to Pay:</strong></td>
-                    <td>{{sCommerce::convertPrice($cost)}}</td>
+                    <td>{{sCommerce::convertPrice($cost, $currency)}}</td>
                 </tr>
                 <tr>
                     <td><strong>Payment Purpose:</strong></td>

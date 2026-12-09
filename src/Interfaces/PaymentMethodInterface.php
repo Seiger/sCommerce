@@ -90,13 +90,17 @@ interface PaymentMethodInterface
      * will implement this method to generate a unique payment button for the user, based on the order details.
      * The method can be called from the main application to display the payment button to the user for completing the payment.
      *
-     * The method accepts various forms of data input (order ID, order key, or an array of order data) and
-     * dynamically handles these inputs to render the appropriate button.
+     * Reload persisted data and authorize the web owner or guest request/session
+     * capability before exposing details. PaymentView::order()/data() implement
+     * this policy. All input shapes are lookup hints, including arrays and keys.
+     * Rendering must not create/query provider payments, handle callbacks, redirect,
+     * write financial state or mint access grants. Use a local CSRF-protected pay
+     * action when preparation is required; paid/denied orders produce no action.
      *
      * @param int|string|array $data The order ID, order key, or an array containing order data.
      *  - If it's an integer, the method assumes it's the order ID.
      *  - If it's a string, the method assumes it's the order key (identifier).
-     *  - If it's an array, it assumes it's the complete order data.
+     *  - If it's an array, only its lookup key is used; totals and payment_request are untrusted.
      *
      * @return string The HTML for the payment button, or an empty string if the payment method is not found or invalid.
      *
