@@ -1,15 +1,58 @@
 ---
 id: api
-title: API интеграция
+title: API інтеграція
 sidebar_position: 7
 ---
 
 ## Пакет sCommerce API
 
-sCommerce больше не регистрирует `sApi` route providers самостоятельно. Endpoints для обмена категориями, товарами, заказами, оплатами, статусами и курсами валют предоставляет отдельный пакет `seiger/scommerce-api`.
+sCommerce більше не реєструє `sApi` route providers самостійно. Endpoints для обміну категоріями, товарами, замовленнями, оплатами, статусами та курсами валют надає окремий пакет `seiger/scommerce-api`.
 
-Если проекту нужна API-интеграция, установите `seiger/sapi` и `seiger/scommerce-api`. Пакет `scommerce-api` владеет metadata `extra.sapi.route_providers`, поэтому может предоставлять `/api/v1/*` endpoints без конфликта с пакетом витрины.
+Якщо проєкту потрібна API-інтеграція, встановіть `seiger/sapi` та `seiger/scommerce-api`. Пакет `scommerce-api` володіє metadata `extra.sapi.route_providers`, тому може надавати `/api/v1/*` endpoints без конфлікту з пакетом вітрини.
 
-## Проектные overrides
+## Запити сесії вітрини
 
-Проектные endpoints по-прежнему можно регистрировать через `core/custom/composer.json` в секции `extra.sapi.route_providers`. sApi discovery отдаёт custom descriptors приоритет над vendor descriptors для того же ключа `{version}/{endpoint}`.
+POST-запити до `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
+`process-order`, `pay-order/{method?}`, `quick-order`, `wishlist`, `vat-display`
+і `container-exchange` потребують поточного CSRF-токена сесії Evo. Вимога діє для
+гостей і авторизованих покупців, із суфіксами дружніх URL та без них. Це маршрути
+вітрини, прив’язані до сесії; окремі інтеграційні `/api/v1/*` мають власну авторизацію.
+
+Передавайте `csrf_token()` у тілі форми/JSON як `_token` або в заголовку
+`X-CSRF-TOKEN` разом із cookie сесії. Явно переданий токен у тілі має пріоритет
+над заголовком. Токен у query string, cookie лише з токеном і `X-Requested-With`
+не дозволяють виконати операцію. Неправильний або відсутній токен повертає JSON
+з HTTP `403`, `success: false` та `error_code: csrf_token_mismatch` до запуску
+обробника. Після зміни токена перезавантажте сторінку; не повторюйте відхилену
+операцію автоматично.
+
+```blade
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<form method="post" action="{{ route('sCommerce.processOrder') }}">
+    @csrf
+    <button type="submit">Оформити замовлення</button>
+</form>
+```
+
+```javascript
+fetch('/scommerce/set-order-data', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({email: 'customer@example.com'})
+});
+```
+
+Скрипти кошика пакета й `callApi()` надсилають токен із meta або використовують
+токен, згенерований під час рендерингу їхнього Blade-шаблону. HTML і скрипти з
+токеном мають формуватися для поточної сесії; виключіть ці фрагменти зі спільного
+кешу сторінок/CDN. Власні форми й скрипти оформлення також мають передавати токен.
+Маршрути провайдерів `payment-callback/*` не використовують це браузерне middleware;
+автентичність callback перевіряє платіжний метод.
+
+## Проєктні overrides
+
+Проєктні endpoints і надалі можна реєструвати через `core/custom/composer.json` у секції `extra.sapi.route_providers`. sApi discovery надає custom descriptors пріоритет над vendor descriptors для того самого ключа `{version}/{endpoint}`.

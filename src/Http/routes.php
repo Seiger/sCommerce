@@ -5,11 +5,12 @@ use Illuminate\Support\Facades\Route;
 use Seiger\sCommerce\Facades\sCart;
 use Seiger\sCommerce\Facades\sCheckout;
 use Seiger\sCommerce\Facades\sWishlist;
+use Seiger\sCommerce\Http\Middleware\VerifyStorefrontCsrfToken;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\StorefrontGuard;
 use Seiger\sCommerce\sCommerce;
 
-Route::middleware('web')->prefix('scommerce/')->name('sCommerce.')->group(function () {
+Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/')->name('sCommerce.')->group(function () {
     $addToCartHandler = fn() => tap(
         sCart::addProduct(),
         fn($result) => response()->json($result, $result['success'] === true ? 200 : 400)
@@ -68,7 +69,7 @@ Route::middleware('web')->prefix('scommerce/')->name('sCommerce.')->group(functi
         fn($result) => response()->json($result, $result['success'] === true ? 200 : 422)
     );
 
-    // Routes without suffix (for API calls)
+    // Session-backed storefront routes without suffix (also used by AJAX).
     Route::post('add-to-cart', $addToCartHandler)->name('addToCart');
     Route::post('remove-from-cart', $removeFromCartHandler)->name('removeFromCart');
     Route::post('set-order-data', $setOrderDataHandler)->name('setOrderData');

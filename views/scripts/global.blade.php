@@ -4,7 +4,7 @@
             // Prepare headers and body based on data type
             let headers = {
                 "X-Requested-With": "XMLHttpRequest",
-                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token())
             };
 
             let body;
@@ -26,6 +26,7 @@
             const response = await fetch(url, {
                 method: method,
                 cache: "no-store",
+                credentials: "same-origin",
                 headers: headers,
                 body: body
             });

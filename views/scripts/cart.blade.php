@@ -155,9 +155,15 @@
         fetch('{{route('sCommerce.addToCart')}}', {
             method: "post",
             cache: "no-store",
-            headers: {"X-Requested-With": "XMLHttpRequest"},
+            credentials: "same-origin",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token())
+            },
             body: form
         }).then((response) => {
+            if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
             return response.json();
         }).then((data) => {
             sCommerce.trigger(trigger === 'quantity' ? 'UpdatedCart' : 'AddedToCart', data);
@@ -184,9 +190,15 @@
         fetch('{{route('sCommerce.quickOrder')}}', {
             method: "post",
             cache: "no-store",
-            headers: {"X-Requested-With": "XMLHttpRequest"},
+            credentials: "same-origin",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token())
+            },
             body: form
         }).then((response) => {
+            if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
             return response.json();
         }).then((data) => {
             sCommerce.trigger('FastOrder', data);
@@ -210,9 +222,15 @@
         fetch('{{route('sCommerce.removeFromCart')}}', {
             method: "post",
             cache: "no-store",
-            headers: {"X-Requested-With": "XMLHttpRequest"},
+            credentials: "same-origin",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token())
+            },
             body: form
         }).then((response) => {
+            if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
             return response.json();
         }).then((data) => {
             sCommerce.trigger('RemovedFromCart', data);

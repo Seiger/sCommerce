@@ -38,6 +38,11 @@
             form.append('product', parseInt(pId));
             let result = await callApi('{{route('sCommerce.wishlist')}}', form);
 
+            if (!result) {
+                if ('disabled' in e.target) e.target.disabled = false;
+                return;
+            }
+
             if (result.success == 1) {
                 // TODO: REMOVE IN v1.5 - Deprecated: Check for old camelCase attributes and warn
                 target?.classList?.remove('sWishlist');

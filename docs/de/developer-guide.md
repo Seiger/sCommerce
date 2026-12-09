@@ -5,3 +5,44 @@
 Wenn sPricing verfügbar ist, erhält es den Kontext des aktuellen Benutzers. Andernfalls bleibt die historische Regel `price_special` / `price_regular` erhalten.
 
 Gecachte Produkt- und Seitendaten bleiben benutzerneutral. Der Resolver wendet den Preis des aktuellen Benutzers erst in der Anfrage an, damit der gemeinsame Cache keinen Kundenpreis weitergibt.
+
+## CSRF bei Storefront-Anfragen
+
+POST-Anfragen an `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
+`process-order`, `pay-order/{method?}`, `quick-order`, `wishlist`, `vat-display`
+und `container-exchange` benötigen das aktuelle CSRF-Token der Evo-Sitzung.
+Das gilt für Gäste und angemeldete Kunden, mit und ohne URL-Suffix.
+Die getrennten Integrationsrouten `/api/v1/*` behalten ihre eigene Authentifizierung.
+
+Senden Sie `csrf_token()` als `_token` im Formular-/JSON-Body oder im Header
+`X-CSRF-TOKEN`, zusammen mit dem Sitzungscookie. Ein Token im Body hat Vorrang.
+Query-Parameter, ein Cookie nur mit einem Token und `X-Requested-With` genügen nicht.
+Fehlende oder ungültige Token führen vor dem Handler zu JSON mit HTTP `403`,
+`success: false` und `error_code: csrf_token_mismatch`. Nach einem Tokenwechsel
+die Seite neu laden; abgelehnte Vorgänge nicht automatisch wiederholen.
+
+```blade
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<form method="post" action="{{ route('sCommerce.processOrder') }}">
+    @csrf
+    <button type="submit">Bestellung abschicken</button>
+</form>
+```
+
+```javascript
+fetch('/scommerce/set-order-data', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({email: 'customer@example.com'})
+});
+```
+
+Die Warenkorbskripte und `callApi()` verwenden das Meta-Token oder das im
+Blade-Template gerenderte Token. HTML und Skripte mit Token pro Sitzung rendern
+und vom gemeinsamen Seiten-/CDN-Cache ausschließen. Eigene Checkout-Formulare
+und Skripte müssen das Token ebenfalls senden. `payment-callback/*` verwendet
+diese Browser-Middleware nicht; die Zahlungsmethode authentifiziert den Callback.

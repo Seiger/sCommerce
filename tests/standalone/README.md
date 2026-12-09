@@ -43,6 +43,7 @@ php tests/standalone/scommerce-actual-quantities.php
 php tests/standalone/scommerce-line-parts.php
 php tests/standalone/scommerce-currency-settings.php
 php tests/standalone/scommerce-config-files.php
+php tests/standalone/scommerce-storefront-csrf.php
 node tests/standalone/scommerce-bulk-status.mjs
 node tests/standalone/scommerce-bulk-export.mjs
 node tests/standalone/scommerce-review.mjs
@@ -50,6 +51,7 @@ node tests/standalone/scommerce-repeat.mjs
 node tests/standalone/scommerce-payment-actions.mjs
 node tests/standalone/scommerce-measured-quantities.mjs
 node tests/standalone/scommerce-currency-settings.mjs
+node tests/standalone/scommerce-storefront-csrf.mjs
 ```
 
 `scommerce-payment-ledger.php` also runs against a disposable MySQL/MariaDB or PostgreSQL database when
@@ -59,6 +61,26 @@ node tests/standalone/scommerce-currency-settings.mjs
 Package classes, Blade templates and translations are loaded from this checkout,
 not the installed consumer copy. These checks do not replace browser QA.
 The new-order checks cover draft initialization and rendering, not order creation.
+
+`scommerce-storefront-csrf.php` registers the actual routes on an isolated Illuminate
+router with synthetic Evo sessions and replaces only domain handlers with side-effect
+spies. It checks all browser actions and friendly URL variants, valid body/header
+tokens, malformed/missing/rotated tokens, unchanged session state on refusal, and
+the separate callback route boundary. No real session store or database is opened.
+The `.mjs` companion executes the shipped cart, wishlist and shared request scripts
+with fake browser/fetch objects to check token transport and HTTP refusal handling.
+For the actual core `StartSession` + `SessionProxy` integration, run each scenario
+in a separate process (the proxy initializes once per HTTP request). This loads
+only core helper files, using an array session store and a fresh native temp folder:
+
+```sh
+for scenario in valid missing rotated; do
+    php tests/standalone/scommerce-storefront-csrf.php --session "$scenario" || exit 1
+done
+```
+
+The session scenarios require the core's `mbstring` extension. The valid scenario
+also compiles/renders the three shipped Blade views with the real core token helper.
 
 `scommerce-config-files.php` writes only to a fresh native temporary directory.
 It checks both manager settings writers, PHP-literal round trips, rejected values,
