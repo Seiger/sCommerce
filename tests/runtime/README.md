@@ -9,3 +9,5 @@ Attribute-only score/binding, translation-prefix and manager regressions: [../st
 CSV language selection, header parsing and bound alias/SEO ordering: [../standalone/README.csv-languages.md](../standalone/README.csv-languages.md).
 
 Checkout replay/HTTP/race fixtures and migration/client contract: [../standalone/README.checkout-submissions.md](../standalone/README.checkout-submissions.md).
+
+Delivery trust boundary/setter/final-submit/Blade checks: [../standalone/README.delivery-input.md](../standalone/README.delivery-input.md).

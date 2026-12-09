@@ -167,3 +167,11 @@ Pendant la transition, `process-order` et `quick-order` acceptent le header facu
 La requête réserve un reçu unique session/utilisateur/site en base et lie la commande dans sa transaction de sauvegarde. Les répétitions renvoient le résultat conservé et la commande actuelle destinée au client, sans nouvel appel au prestataire ni notification. Les tentatives ouvertes ou ambiguës nécessitent une vérification et ne redémarrent jamais automatiquement. Un échec du prestataire renvoie le même échec et la même commande. CSRF reste obligatoire ; messages et événements restent best effort. La clé conserve le sens de la tentative initiale même si la session change.
 
 Déploiement, cycle des clés, statuts HTTP et limites des tests PHP 8.4/8.5/8.6 et parallèles : `tests/standalone/README.checkout-submissions.md`.
+
+## Données de livraison
+
+Les mises à jour partielles utilisent les règles du mode sélectionné même sans renvoyer son nom. Changer de mode supprime l’ancienne adresse et le prix. Seuls les champs scalaires/null explicitement validés sont conservés ; un conteneur array n’autorise pas les enfants inconnus. Les jokers limités et les anciens champs racine explicites restent possibles, contrairement aux modes inactifs et aux jokers delivery globaux. Prix, suivi, identifiants d’expédition, statut et état du prestataire restent côté serveur.
+
+Avant sauvegarde, checkout valide la livraison après le rafraîchissement autoritatif du panier et recalcule son coût. Pickup accepte l’ancienne chaîne d’adresse ou l’indice d’un lieu configuré du widget. Le manager échappe libellés et valeurs et affiche les anciennes données imbriquées comme texte. Aucune migration nécessaire. Les formats d’adresse et la logique du prix restent sous la responsabilité du prestataire.
+
+Fixtures, PHP 8.4/8.5/8.6, compatibilité et limites : `tests/standalone/README.delivery-input.md`.

@@ -367,4 +367,5 @@ return array_replace($labels, [
     'checkout_submission_pending' => 'To zamówienie jest jeszcze przetwarzane. Ponów żądanie z tym samym kluczem.',
     'checkout_submission_unavailable' => 'Ochrona przed powtórzonym checkout jest niedostępna. Spróbuj później.',
     'checkout_submission_reconcile' => 'Ten checkout wymaga uzgodnienia. Sprawdź istniejące zamówienie przed ponowną próbą płatności.',
+    'delivery_input_invalid' => 'Wybierz skonfigurowany punkt odbioru lub podaj poprawny adres.',
 ]);

@@ -344,7 +344,7 @@
                         $client = preg_replace('/\s+/u', ' ', trim(html_entity_decode(implode(' ', [$item->user_info['first_name'] ?? '', $item->user_info['middle_name'] ?? '', $item->user_info['last_name'] ?? '']), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         $createdDate = $item->created_at?->format('d.m.Y') ?? '';
                         $createdTime = $item->created_at?->format('H:i') ?? '';
-                        $formattedCost = sCommerce::convertPrice($item->cost, $item->currency) . (($currencies[$item->currency]['show'] ?? 0) == 0 ? ' ' . $item->currency : '');
+                        $formattedCost = sCommerce::convertPrice($item->cost, $item->currency) . (($currencies[(string)$item->currency]['show'] ?? 0) == 0 ? ' ' . $item->currency : '');
                         $delivery = $deliveryDisplay($item);
                     @endphp
                     <tr id="order-{{$item->id}}">

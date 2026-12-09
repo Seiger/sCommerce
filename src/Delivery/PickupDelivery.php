@@ -2,6 +2,7 @@
 
 use Seiger\sCommerce\Delivery\BaseDeliveryMethod;
 use Seiger\sCommerce\Models\sDeliveryMethod;
+use Illuminate\Validation\Rule;
 
 /**
  * Class PickupDelivery
@@ -45,19 +46,26 @@ class PickupDelivery extends BaseDeliveryMethod
      *
      * This method defines specific validation rules for fields related to the current delivery method.
      * The rules ensure that all required fields are filled and properly formatted.
+     * Accept the existing legacy address string or the shipped widget's location
+     * index. A submitted index must identify a currently configured location.
      *
      * @return array An associative array of validation rules, where the key is the field name,
      *               and the value is the validation rule.
      *
-     * Example Output:
+     * Example widget payload:
      * [
-     *     'delivery.address' => 'string|max:255',
+     *     'delivery' => ['method' => 'pickup', 'pickup' => ['location' => 0]],
      * ]
      */
     public function getValidationRules(): array
     {
         return [
-            'delivery.pickup' => 'string|max:255',
+            'delivery.pickup' => ['nullable', static function ($attribute, $value, $fail): void {
+                if ((!is_string($value) && !is_array($value)) || (is_string($value) && mb_strlen($value) > 255)) {
+                    $fail(__('sCommerce::global.delivery_input_invalid'));
+                }
+            }],
+            'delivery.pickup.location' => ['sometimes', 'integer', Rule::in(array_keys(is_array($this->getSettings()['locations'] ?? null) ? $this->getSettings()['locations'] : []))],
         ];
     }
 

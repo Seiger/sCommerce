@@ -68,3 +68,11 @@ During transition, `process-order` and `quick-order` accept an optional `Idempot
 Keyed execution reserves a unique session/actor/site receipt in the database and links the order in its save transaction. Replays return the saved result and current customer-safe order without another gateway invocation or notifications. Pending/ambiguous attempts require reconciliation; they never expire or restart automatically. A provider failure replays the same failure and saved order. CSRF still applies. Notification/event delivery remains best effort. Keys refer to the original attempt even if session data changes.
 
 Deployment, key lifecycle, HTTP status handling and PHP 8.4/8.5/8.6/concurrency test boundaries: `tests/standalone/README.checkout-submissions.md`.
+
+## Delivery input
+
+Partial delivery updates use the currently selected method's rules even when a later request omits the method. A method switch clears its previous address and quote. Only explicitly validated scalar/null address leaves persist; array containers do not whitelist unknown children. Scoped wildcards and explicit legacy root address fields are supported, while inactive method branches and root-wide delivery wildcards are excluded. Quotes, tracking, shipment IDs, status and provider state remain server-owned independently of extension rules.
+
+Final checkout validates delivery after authoritative cart refresh and recalculates its cost before saving. Pickup accepts a legacy address string or the shipped widget's configured location index. The manager escapes labels/values and displays nested legacy values as escaped text. No migration is required. Method-specific address formats and custom quote logic remain the provider's responsibility.
+
+Fixtures, PHP 8.4/8.5/8.6 commands, compatibility rules and verification limits: `tests/standalone/README.delivery-input.md`.

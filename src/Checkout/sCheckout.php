@@ -135,7 +135,7 @@ class sCheckout
 
                 if (!$this->requiresDelivery()) {
                     unset($rules['delivery.method']);
-                } elseif (!empty($data['delivery']['method']) && isset($this->deliveryMethods[$data['delivery']['method']])) {
+                } elseif (is_string($data['delivery']['method'] ?? null) && isset($this->deliveryMethods[$data['delivery']['method']])) {
                     $deliveryMethod = $this->deliveryMethods[$data['delivery']['method']];
                     $rules = array_merge($rules, $deliveryMethod->getValidationRules());
                 }
@@ -423,25 +423,33 @@ class sCheckout
     /**
      * Validate and set order data.
      *
-     * Merges validated user input into existing order data.
+     * Merge partial input using the effective method's rules. A method switch drops
+     * its previous address; explicit address leaves form the delivery DTO. Cart
+     * lines and quote/shipment state never come from this setter's payload.
      *
      * @param array $data User input data to validate and merge.
      * @return array The updated order data.
-     * @throws \Illuminate\Validation\ValidationException If validation fails.
+     * @throws \Throwable When the selected provider cannot quote; local/session state is retained.
      */
     public function setOrderData(array $data): array
     {
+        unset($data['products'], $data['cost'], $data['currency']);
         if (isset($data['user']['phone'])) {
             $phone = preg_replace('/[^\d+]/', '', $data['user']['phone']);
             $data['user']['phone'] = $phone;
         }
 
-        $flattenedData = \Illuminate\Support\Arr::dot($data);
-
-        $rules = $this->getValidationRules($data);
-        $filteredRules = array_intersect_key($rules, $flattenedData);
-
-        $validator = Validator::make($data, $filteredRules);
+        $base = $this->orderData;
+        $incomingMethod = is_array($data['delivery'] ?? null) ? ($data['delivery']['method'] ?? null) : null;
+        if (is_string($incomingMethod) && $incomingMethod !== ($base['delivery']['method'] ?? null)) { $base['delivery'] = []; }
+        $candidate = array_replace_recursive($base, $data);
+        $method = is_array($candidate['delivery'] ?? null) && is_string($candidate['delivery']['method'] ?? null) ? $candidate['delivery']['method'] : null;
+        $rules = DeliveryInput::rules($this->getValidationRules($candidate), $method, array_keys($this->deliveryMethods), $this->requiresDelivery());
+        $filteredRules = array_filter(array_intersect_key($rules, \Illuminate\Support\Arr::dot($data)), static fn ($path) => $path !== 'delivery' && !str_starts_with($path, 'delivery.'), ARRAY_FILTER_USE_KEY);
+        $filteredRules = array_merge($filteredRules, DeliveryInput::partialRules($rules));
+        $input = $data;
+        if (array_key_exists('delivery', $candidate)) { $input['delivery'] = $candidate['delivery']; }
+        $validator = Validator::make($input, $filteredRules);
 
         if ($validator->fails()) {
             $errors = $validator->errors();
@@ -457,18 +465,17 @@ class sCheckout
         }
 
         $validatedData = $validator->validated();
-        $resultData = [];
-
-        foreach ($validatedData as $key => $value) {
-            \Illuminate\Support\Arr::set($resultData, $key, $value);
-        }
-
-        $this->orderData = array_replace_recursive($this->orderData, $resultData);
+        $delivery = DeliveryInput::project(is_array($validatedData['delivery'] ?? null) ? $validatedData['delivery'] : [], $rules, $this->requiresDelivery() ? $method : null);
+        unset($validatedData['delivery']);
+        $next = array_replace_recursive($base, $validatedData);
+        $next['delivery'] = $delivery;
+        $previous = $this->orderData;
+        $this->orderData = $next;
 
         // Recalculated on every change, so an address changed after the method keeps no stale cost.
-        if (($deliveryMethod = $this->selectedDeliveryMethod()) !== null) {
-            $this->orderData['delivery']['cost'] = $this->deliveryCost($deliveryMethod);
-        }
+        try {
+            if (($deliveryMethod = $this->selectedDeliveryMethod()) !== null) { $this->orderData['delivery']['cost'] = $this->deliveryCost($deliveryMethod); }
+        } catch (\Throwable $exception) { $this->orderData = $previous; throw $exception; }
 
         $_SESSION['sCheckout'] = $this->orderData;
 
@@ -525,11 +532,20 @@ class sCheckout
             if (empty($this->orderData['products']) || !is_array($this->orderData['products'])) {
                 throw new \Exception("Invalid products in Order.");
             }
-            Validator::make($this->orderData, $this->getValidationRules($this->orderData))->validate();
+            $method = is_string($this->orderData['delivery']['method'] ?? null) ? $this->orderData['delivery']['method'] : null;
+            $initialRules = DeliveryInput::rules($this->getValidationRules($this->orderData), $method, array_keys($this->deliveryMethods), $this->requiresDelivery());
+            Validator::make($this->orderData, $initialRules)->validate();
 
             if (($changed = $this->refreshProducts()) !== null) {
                 return $changed;
             }
+
+            // Validate delivery again against authoritative fulfilment flags, then drop
+            // opaque/legacy session fields before any provider quote or order write.
+            $method = is_string($this->orderData['delivery']['method'] ?? null) ? $this->orderData['delivery']['method'] : null;
+            $deliveryRules = DeliveryInput::rules($this->getValidationRules($this->orderData), $method, array_keys($this->deliveryMethods), $this->requiresDelivery());
+            $validated = Validator::make($this->orderData, $deliveryRules)->validate();
+            $this->orderData['delivery'] = DeliveryInput::project(is_array($validated['delivery'] ?? null) ? $validated['delivery'] : [], $deliveryRules, $this->requiresDelivery() ? $method : null);
 
             $this->checkoutContext = CheckoutContext::resolve($this->orderData, 'storefront', self::trustedActorId());
 

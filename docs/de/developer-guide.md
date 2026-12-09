@@ -164,3 +164,11 @@ Im Übergang akzeptieren `process-order` und `quick-order` optional den Header `
 Eine Anfrage mit Schlüssel reserviert einen eindeutigen Sitzungs-/Benutzer-/Site-Datensatz und verknüpft die Bestellung in deren Speichertransaktion. Wiederholungen liefern das gespeicherte Ergebnis und die aktuelle kundenfähige Bestellung ohne weiteren Gateway-Aufruf oder Benachrichtigungen. Offene oder unklare Versuche müssen abgeglichen werden und starten nicht automatisch neu. Anbieterfehler liefern denselben Fehler und dieselbe Bestellung. CSRF bleibt erforderlich; Nachrichten/Ereignisse bleiben best effort. Der Schlüssel bezeichnet den ursprünglichen Versuch auch bei geänderten Sitzungsdaten.
 
 Deployment, Schlüsselverwaltung, HTTP-Status und PHP-8.4/8.5/8.6-/Paralleltests: `tests/standalone/README.checkout-submissions.md`.
+
+## Lieferdaten
+
+Teilaktualisierungen einer Adresse verwenden die Regeln der gewählten Methode auch ohne erneut gesendeten Methodennamen. Ein Methodenwechsel entfernt alte Adresse und Preis. Nur explizit validierte skalare/null-Adressfelder werden gespeichert; array-Container erlauben keine unbekannten Kinder. Begrenzte Wildcards und explizite ältere Adressfelder auf Wurzelebene bleiben möglich, inaktive Methodenzweige und globale delivery-Wildcards nicht. Preis, Tracking, Sendungs-IDs, Status und Anbieterzustand bleiben serverseitig.
+
+Vor dem Speichern validiert Checkout die Lieferung nach der autoritativen Warenkorbaktualisierung und berechnet ihren Preis neu. Pickup akzeptiert die ältere Adresszeichenfolge oder den konfigurierten Standortindex des Widgets. Der Manager maskiert Feldnamen und Werte und zeigt verschachtelte Altdaten als Text. Keine Migration erforderlich. Methodenspezifische Adressformate und Preislogik bleiben Aufgabe des Anbieters.
+
+Fixtures, PHP 8.4/8.5/8.6, Kompatibilität und Testgrenzen: `tests/standalone/README.delivery-input.md`.

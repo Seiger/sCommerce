@@ -367,4 +367,5 @@ return array_replace($labels, [
     'checkout_submission_pending' => 'Dieser Checkout wird noch verarbeitet. Wiederhole die Anfrage mit demselben Schlüssel.',
     'checkout_submission_unavailable' => 'Der Checkout-Wiederholungsschutz ist nicht verfügbar. Versuche es später erneut.',
     'checkout_submission_reconcile' => 'Dieser Checkout muss abgeglichen werden. Prüfe die bestehende Bestellung vor einem weiteren Zahlungsversuch.',
+    'delivery_input_invalid' => 'Wähle einen konfigurierten Abholort oder gib eine gültige Abholadresse ein.',
 ]);

@@ -862,4 +862,5 @@
     'checkout_submission_pending' => 'This checkout is still being processed. Retry with the same key.',
     'checkout_submission_unavailable' => 'Checkout replay protection is unavailable. Please try again later.',
     'checkout_submission_reconcile' => 'This checkout requires reconciliation. Check the existing order before trying payment again.',
+    'delivery_input_invalid' => 'Choose a configured pickup location or enter a valid pickup address.',
 ];

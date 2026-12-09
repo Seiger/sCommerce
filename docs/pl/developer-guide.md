@@ -161,3 +161,11 @@ W okresie przejściowym `process-order` i `quick-order` przyjmują opcjonalny na
 Żądanie rezerwuje unikalny wpis sesji/użytkownika/witryny w bazie i wiąże zamówienie w transakcji jego zapisu. Powtórzenia zwracają zachowany wynik i aktualną projekcję zamówienia dla klienta, bez kolejnego wywołania bramki i powiadomień. Próby otwarte lub niejednoznaczne wymagają uzgodnienia i nigdy nie są automatycznie wznawiane. Błąd operatora zwraca ten sam błąd i zamówienie. CSRF pozostaje wymagany; wiadomości i zdarzenia pozostają best effort. Klucz wskazuje pierwotną próbę również po zmianie danych sesji.
 
 Wdrożenie, cykl kluczy, statusy HTTP oraz ograniczenia testów PHP 8.4/8.5/8.6 i równoległych procesów: `tests/standalone/README.checkout-submissions.md`.
+
+## Dane dostawy
+
+Częściowe zmiany adresu korzystają z reguł bieżącej metody także bez ponownego podania jej nazwy. Zmiana metody usuwa poprzedni adres i cenę. Zapisywane są tylko jawnie walidowane pola skalarne/null; kontener array nie dopuszcza nieznanych pól podrzędnych. Obsługiwane są ograniczone wildcardy i jawne starsze pola adresu u korzenia, ale nie nieaktywne metody ani globalne wildcardy delivery. Cena, tracking, identyfikatory przesyłek, status i stan operatora pozostają serwerowe.
+
+Przed zapisem checkout waliduje dostawę po odświeżeniu koszyka z danych serwera i ponownie oblicza koszt. Pickup przyjmuje starszy tekst adresu lub indeks skonfigurowanego punktu z widżetu. Manager escapuje etykiety i wartości oraz wyświetla starsze zagnieżdżone dane jako tekst. Migracja nie jest potrzebna. Format adresu i logika ceny danej metody pozostają odpowiedzialnością operatora.
+
+Fixtures, PHP 8.4/8.5/8.6, zgodność i ograniczenia: `tests/standalone/README.delivery-input.md`.

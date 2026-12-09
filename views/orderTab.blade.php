@@ -113,12 +113,14 @@
                 <p><strong>@lang('sCommerce::global.delivery_name'):</strong>@if(!$delivery) @if(($item->delivery_info['required'] ?? true) === false) @lang('sCommerce::global.delivery_not_required') @else @lang('sCommerce::global.not_selected_or_unknown') @endif @else {{$delivery['title']}}@endif</p>
                 @if($delivery)
                     <p><strong>@lang('sCommerce::global.shipping_cost'):</strong> {{sCommerce::convertPrice(floatval($item->delivery_info['cost'] ?? 0), $item->currency)}}</p>
-                    @if(isset($item->delivery_info[$item->delivery_info['method']]) && is_array($item->delivery_info[$item->delivery_info['method']]))
+                    @if(is_string($item->delivery_info['method'] ?? null) && isset($item->delivery_info[$item->delivery_info['method']]) && is_array($item->delivery_info[$item->delivery_info['method']]))
                         @foreach($item->delivery_info[$item->delivery_info['method']] as $key => $value)
                             @php
                                 $translatedKey = __('sCommerce::global.' . $key);
+                                $displayValue = is_array($value) ? (json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '')
+                                    : (is_bool($value) ? ($value ? 'true' : 'false') : (is_scalar($value) ? (string)$value : ''));
                             @endphp
-                            <p><strong>{{$translatedKey !== 'sCommerce::global.' . $key ? $translatedKey : $key}}:</strong> {{$value}}</p>
+                            <p><strong>{{$translatedKey !== 'sCommerce::global.' . $key ? $translatedKey : $key}}:</strong> {{$displayValue}}</p>
                         @endforeach
                     @endif
                 @endif

@@ -628,8 +628,8 @@ switch ($get) {
 
         $deliveryMethod = false;
         $deliveryMethodName = '';
-        if ($item && isset($item->delivery_info['method'])) {
-            $deliveryMethodName = trim((string)$item->delivery_info['method']);
+        if ($item && is_string($item->delivery_info['method'] ?? null)) {
+            $deliveryMethodName = trim($item->delivery_info['method']);
         }
         if ($deliveryMethodName !== '') {
             try {

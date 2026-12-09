@@ -125,3 +125,5 @@ Attribute search bindings, translation prefixes and manager dispatch: [README.at
 CSV locale bindings, alias/SEO priority, config and header fixtures: [README.csv-languages.md](README.csv-languages.md).
 
 Opt-in checkout replay keys, HTTP and multi-process race tests: [README.checkout-submissions.md](README.checkout-submissions.md).
+
+Delivery input projection, method changes, pickup compatibility and escaped manager rendering: [README.delivery-input.md](README.delivery-input.md).
