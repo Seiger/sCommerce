@@ -9,6 +9,10 @@ permalink: /settings/
 
 `sCommerce::config('basic.catalog_root')`
 
+The catalogue root is read from `basic.catalog_root` in
+`core/custom/config/seiger/settings/sCommerce.php`. Saving manager settings does
+not write the legacy `scom_catalog_root` key to `system_settings`.
+
 ## Saving manager settings
 
 `sCommerceController::updateFileConfigs()` and `updateCurrenciesConfigs()` retain

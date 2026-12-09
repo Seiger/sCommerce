@@ -10,6 +10,10 @@ sidebar_position: 7
 
 Цей параметр визначає ID сторінки, яка служить кореневою категорією для каталогу товарів sCommerce.
 
+Значення читається з `basic.catalog_root` у файлі
+`core/custom/config/seiger/settings/sCommerce.php`. Збереження налаштувань через
+manager більше не записує застарілий ключ `scom_catalog_root` у `system_settings`.
+
 ### Приклад використання:
 
 ```php

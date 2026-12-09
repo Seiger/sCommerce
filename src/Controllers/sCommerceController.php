@@ -56,26 +56,6 @@ class sCommerceController
     protected ?string $categoryLangCacheLocale = null;
 
     /**
-     * Update database configurations
-     *
-     * This method updates various database configurations based on the values provided in the request data.
-     *
-     * @return bool Returns true
-     */
-    public function updateDBConfigs(): bool
-    {
-        $prf = 'scom_';
-        $tbl = evo()->getDatabase()->getFullTableName('system_settings');
-
-        if (request()->has('basic__catalog_root') && request()->input('basic__catalog_root') != evo()->getConfig($prf . 'catalog_root')) {
-            $catalog_root = request()->input('basic__catalog_root');
-            evo()->getDatabase()->query("REPLACE INTO {$tbl} (`setting_name`, `setting_value`) VALUES ('{$prf}catalog_root', '{$catalog_root}')");
-            evo()->setConfig($prf . 'catalog_root', $catalog_root);
-        }
-        return true;
-    }
-
-    /**
      * Save submitted currency rates as PHP literals in the core custom config.
      *
      * Keeps the existing numeric conversions and fixed file name. Invalid data or

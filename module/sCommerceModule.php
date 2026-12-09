@@ -2643,7 +2643,6 @@ switch ($get) {
             throw new HttpResponseException(response('', 403));
         }
 
-        $sCommerceController->updateDBConfigs();
         $sCommerceController->updateFileConfigs();
         evo()->invokeEvent('sCommerceManagerSettingsSaveEvent', [
             'request' => request()->all(),
