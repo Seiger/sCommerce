@@ -865,4 +865,7 @@
     'checkout_submission_unavailable' => 'Захист від повторного checkout зараз недоступний. Спробуй пізніше.',
     'checkout_submission_reconcile' => 'Цей checkout потребує звірки. Перевір наявне замовлення перед повторною оплатою.',
     'delivery_input_invalid' => 'Вибери налаштоване місце самовивозу або введи коректну адресу.',
+    'delivery_country' => 'Країна',
+    'delivery_state' => 'Область / регіон',
+    'delivery_postal_code' => 'Поштовий індекс',
 ];

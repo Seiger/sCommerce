@@ -2,12 +2,15 @@
 
 use Seiger\sCommerce\Delivery\BaseDeliveryMethod;
 use Seiger\sCommerce\Models\sDeliveryMethod;
+use Seiger\sCommerce\Rules\AddressText;
 
 /**
  * Class CourierDelivery
  *
  * This class implements the "Courier" delivery method. It extends the `BaseDeliveryMethod` and provides
  * specific configurations and behavior for courier-based delivery, such as cost calculation based on city settings.
+ * Address fields are optional for legacy checkouts; explicit alternate recipients require
+ * their own contact data. Scheduling uses documented local ISO formats and legacy timestamps.
  *
  * @package Seiger\sCommerce\Delivery
  */
@@ -43,39 +46,33 @@ class CourierDelivery extends BaseDeliveryMethod
     /**
      * Get validation rules for the delivery method.
      *
-     * This method defines specific validation rules for fields related to the current delivery method.
-     * The rules ensure that all required fields are filled and properly formatted.
+     * Address components stay nullable and textual. House/apartment identifiers also
+     * accept old JSON integers, with a character limit rather than a numeric maximum.
+     * Explicit receiver=other requires first/last name and phone at final submission;
+     * missing receiver remains compatible with old forms. Dates/times are local wall
+     * values, validated strictly without timezone conversion or storage normalization.
      *
      * @return array An associative array of validation rules, where the key is the field name,
      *               and the value is the validation rule.
-     *
-     * Example Output:
-     * [
-     *     'delivery.courier.city' => 'string|max:255',
-     *     'delivery.courier.street' => 'string|max:255',
-     *     'delivery.courier.build' => 'string|max:10',
-     *     'delivery.courier.room' => 'integer|max:10',
-     *     'delivery.courier.datetime' => 'string|max:255',
-     *     'delivery.courier.date' => 'date_format:Y-m-d H:i',
-     *     'delivery.courier.time' => 'date_format:Y-m-d H:i',
-     *     'delivery.courier.first_name' => 'string|max:255',
-     *     'delivery.courier.middle_name' => 'string|max:255',
-     *     'delivery.courier.last_name' => 'string|max:255',
-     * ]
      */
     public function getValidationRules(): array
     {
         return [
-            'delivery.courier.city' => 'string|max:255',
-            'delivery.courier.street' => 'string|max:255',
-            'delivery.courier.build' => 'string|max:10',
-            'delivery.courier.room' => 'integer|max:100',
-            'delivery.courier.datetime' => 'string|max:255',
-            'delivery.courier.date' => 'string|max:255',
-            'delivery.courier.time' => 'date_format:Y-m-d H:i',
-            'delivery.courier.first_name' => 'string|max:255',
-            'delivery.courier.middle_name' => 'string|max:255',
-            'delivery.courier.last_name' => 'string|max:255',
+            'delivery.courier.country' => 'nullable|string|max:255',
+            'delivery.courier.state' => 'nullable|string|max:255',
+            'delivery.courier.city' => 'nullable|string|max:255',
+            'delivery.courier.street' => 'nullable|string|max:255',
+            'delivery.courier.zip' => 'nullable|string|max:10',
+            'delivery.courier.build' => ['nullable', new AddressText()],
+            'delivery.courier.room' => ['nullable', new AddressText()],
+            'delivery.courier.datetime' => 'nullable|date_format:Y-m-d\TH:i,Y-m-d H:i',
+            'delivery.courier.date' => 'nullable|date_format:Y-m-d,Y-m-d H:i',
+            'delivery.courier.time' => 'nullable|date_format:H:i,Y-m-d H:i',
+            'delivery.courier.receiver' => 'nullable|string|in:self,other',
+            'delivery.courier.first_name' => 'nullable|required_if:delivery.courier.receiver,other|string|max:255',
+            'delivery.courier.middle_name' => 'nullable|string|max:255',
+            'delivery.courier.last_name' => 'nullable|required_if:delivery.courier.receiver,other|string|max:255',
+            'delivery.courier.phone' => 'nullable|required_if:delivery.courier.receiver,other|string|max:32',
         ];
     }
 
@@ -83,7 +80,9 @@ class CourierDelivery extends BaseDeliveryMethod
      * Calculate the cost of delivery based on the order data.
      *
      * Calculates the total cost by adding a base cost and an extra cost depending on the city.
-     * Cities match case-insensitively in any script; the cost is in {@see getCostCurrency()}.
+     * Cities match case-insensitively in any script; canonical city precedes the
+     * legacy recipient_city and profile address. An explicit empty/null city clears
+     * that fallback, matching the widget. Cost is in {@see getCostCurrency()}.
      *
      * @param array $orderData The order data, including user and address information.
      * @return float The calculated delivery cost.
@@ -92,7 +91,10 @@ class CourierDelivery extends BaseDeliveryMethod
     {
         $baseCost = max(0.0, floatval($this->method->cost ?? 0));
         $distanceCost = 0.0;
-        $city = $order['delivery']['courier']['city'] ?? $order['user']['address']['city'] ?? '';
+        $address = $order['delivery']['courier'] ?? [];
+        $address = is_array($address) ? $address : [];
+        $city = array_key_exists('city', $address) ? $address['city']
+            : (array_key_exists('recipient_city', $address) ? $address['recipient_city'] : ($order['user']['address']['city'] ?? ''));
         $key = static fn ($value): string => is_scalar($value) ? mb_strtolower(trim((string)$value)) : '';
 
         if ($key($city) !== '') {

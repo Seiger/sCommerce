@@ -408,6 +408,35 @@ After an address change, call `setOrderData()` and fetch the list or single quot
 
 For metadata-only lookups, use `sCheckout::getDeliveries(false)`: it omits `cost`/`currency` and makes no carrier pricing call. The manager order list, printing and CSV export use this mode. Shipment creation, courier field formats and tracking APIs are unchanged.
 
+## Courier address contract
+
+Since 1.5.0, the shipped Courier widget and validator use the same address names under `delivery.courier`:
+
+| Fields | Accepted values |
+| --- | --- |
+| `country`, `state`, `city`, `street` | Optional Unicode text, up to 255 characters; empty string and null are accepted. |
+| `build`, `room` | Optional text up to 32 characters, e.g. `101`, `12B`, `10/2`. Old JSON integers remain accepted and retain their type. |
+| `zip` | Optional string up to 10 characters. Send postal codes such as `01001` as strings, including in JSON. |
+| `receiver` | Optional `self` or `other`. Omitted values remain compatible with older forms. |
+| `first_name`, `last_name`, `phone` | Required at final submit when `receiver=other`; otherwise optional. Names allow 255 characters, phone 32, including common display separators. |
+| `middle_name` | Optional Unicode text up to 255 characters. |
+
+The standard widget still asks for city/street with HTML `required`; the backend retains optional address fields for legacy integrations. Integrations may add stricter destination requirements through the checkout validation event. Multi-step updates allow selecting another receiver before filling missing contacts, but final checkout rejects incomplete explicit alternate-recipient data. The widget restores the selected receiver and submitted contacts; `self` does not show or require alternate contacts merely because it is a nonempty radio value.
+
+Scheduling values have these exact formats:
+
+| Field | New format | Accepted legacy format |
+| --- | --- | --- |
+| `date` | `YYYY-MM-DD` | `YYYY-MM-DD HH:mm` |
+| `time` | `HH:mm` | `YYYY-MM-DD HH:mm` |
+| `datetime` | `YYYY-MM-DDTHH:mm` | `YYYY-MM-DD HH:mm` |
+
+These are local wall-clock values: no timezone conversion, offset inference, automatic merging or storage reformatting is performed. Empty/null values are optional; invalid calendar dates, invalid times, free-form phrases and timezone offsets are rejected.
+
+The widget prefers explicit Courier fields, including empty/null values, then legacy `recipient_region`, `recipient_city`, `recipient_street`, `recipient_build`, `recipient_room`, `recipient_zip`, then `user.address`. Legacy keys retain their names in stored orders. Profile `country/state/city/street/build/room/zip` fields remain supported. Courier city pricing follows the same canonical/legacy/profile precedence; explicitly clearing the delivery city suppresses the profile fallback.
+
+All actual widget input names have validation rules, including country/state/postal code, receiver and phone. Setter validation messages use matching bracketed input names such as `delivery[courier][time]` and `user[address][zip]`. Accepted address values pass through the existing protected delivery projection, session and final order write. Rejected input leaves the checkout unchanged. Existing orders are not rewritten, and project widget overrides need their own update to restore the new fields and receiver state.
+
 ## See Also
 
 - [Payment Methods](payments/methods.md)

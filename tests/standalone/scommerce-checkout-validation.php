@@ -14,7 +14,8 @@ $shop->config['basic.payments_on'] = 0;
 $instance = $checkout([['id' => 1, 'quantity' => 1, 'priceAsFloat' => 10]]);
 $baseRules = $instance->getValidationRules([]);
 $check(isset($baseRules['user.first_name']), 'Default checkout rules are preserved');
-$check($baseRules === $instance->getValidationRules([], 'default'), 'Explicit default context matches the omitted argument');
+// Rule objects may be newly allocated; compare their constraints rather than object identity.
+$check($baseRules == $instance->getValidationRules([], 'default'), 'Explicit default context matches the omitted argument');
 $quickRules = $instance->getValidationRules([], 'quick');
 $check(isset($quickRules['quantity'], $quickRules['phone'], $quickRules['email']) && !isset($quickRules['user.first_name']), 'Quick context selects quick input rules');
 $before = sOrder::count();

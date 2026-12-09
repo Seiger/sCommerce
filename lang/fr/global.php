@@ -368,4 +368,7 @@ return array_replace($labels, [
     'checkout_submission_unavailable' => 'La protection contre les commandes répétées est indisponible. Réessayez plus tard.',
     'checkout_submission_reconcile' => 'Cette commande nécessite une vérification. Contrôlez la commande existante avant de retenter le paiement.',
     'delivery_input_invalid' => 'Choisissez un lieu de retrait configuré ou saisissez une adresse valide.',
+    'delivery_country' => 'Pays',
+    'delivery_state' => 'État / région',
+    'delivery_postal_code' => 'Code postal',
 ]);

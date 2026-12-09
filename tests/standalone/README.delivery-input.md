@@ -34,8 +34,8 @@ data; this projection cannot certify arbitrary custom pricing/provider logic.
 
 Pickup accepts both its legacy address string (up to 255 characters) and the shipped
 widget's `delivery.pickup.location` index. Submitted indices must identify a current
-configured location. Courier field formats and requirements remain those of its
-existing rules; broader courier address/date changes are separate work.
+configured location. Courier formats and compatibility checks are documented in
+[README.courier-address.md](README.courier-address.md).
 
 The actual manager order Blade template escapes address labels/values and renders
 nested legacy values as escaped JSON text. Malformed legacy method shapes are

@@ -18,6 +18,7 @@ use Seiger\sCommerce\Models\sPaymentMethod;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentSchedule;
 use Seiger\sCommerce\Payment\PaymentView;
+use Seiger\sCommerce\Rules\AddressText;
 use Seiger\sCommerce\Services\ContainerDeposit;
 use Seiger\sCommerce\Services\MeasuredQuantity;
 use Seiger\sCommerce\Services\MeasuredQuantityException;
@@ -72,6 +73,8 @@ class sCheckout
      * Plugins can then add, replace, or remove rules through
      * the sCommerce.CheckoutValidationRules event. Its payload contains
      * the input data, rules array passed by reference and the checkout context.
+     * Profile/legacy address fields are nullable; house/apartment values use textual
+     * length limits with old integer compatibility, and postal codes remain strings.
      *
      * @param array $data The input data for the checkout process.
      *                    Example: ['delivery' => ['method' => 'courier', ...], ...].
@@ -116,21 +119,23 @@ class sCheckout
                     'user.email' => 'required|email|max:255',
                     'user.phone' => 'nullable|string|max:20|regex:/^\+?[1-9]\d{7,14}$/',
                     'user.vat' => 'sometimes|string|max:32',
-                    'user.address.country' => 'sometimes|string|max:255',
-                    'user.address.state' => 'sometimes|string|max:255',
-                    'user.address.city' => 'sometimes|string|max:255',
-                    'user.address.street' => 'sometimes|string|max:255',
-                    'user.address.zip' => 'sometimes|string|max:10',
+                    'user.address.country' => 'sometimes|nullable|string|max:255',
+                    'user.address.state' => 'sometimes|nullable|string|max:255',
+                    'user.address.city' => 'sometimes|nullable|string|max:255',
+                    'user.address.street' => 'sometimes|nullable|string|max:255',
+                    'user.address.build' => ['sometimes', 'nullable', new AddressText()],
+                    'user.address.room' => ['sometimes', 'nullable', new AddressText()],
+                    'user.address.zip' => 'sometimes|nullable|string|max:10',
                     'delivery.method' => 'required|string|in:' . implode(',', $deliveryMethods),
                     'payment.method' => 'required|string|in:' . implode(',', $paymentMethods),
                     'comment' => 'nullable|string|max:1000',
                     'do_not_call' => 'nullable|boolean',
-                    'delivery.courier.recipient_region' => 'sometimes|string|max:255',
-                    'delivery.courier.recipient_city' => 'sometimes|string|max:255',
-                    'delivery.courier.recipient_street' => 'sometimes|string|max:255',
-                    'delivery.courier.recipient_build' => 'sometimes|string|max:10',
-                    'delivery.courier.recipient_room' => 'sometimes|string|max:10',
-                    'delivery.courier.recipient_zip' => 'sometimes|string|max:10',
+                    'delivery.courier.recipient_region' => 'sometimes|nullable|string|max:255',
+                    'delivery.courier.recipient_city' => 'sometimes|nullable|string|max:255',
+                    'delivery.courier.recipient_street' => 'sometimes|nullable|string|max:255',
+                    'delivery.courier.recipient_build' => ['sometimes', 'nullable', new AddressText()],
+                    'delivery.courier.recipient_room' => ['sometimes', 'nullable', new AddressText()],
+                    'delivery.courier.recipient_zip' => 'sometimes|nullable|string|max:10',
                     'user.recipient_person' => 'nullable|string|max:255',
                     'user.recipient_phone' => 'nullable|string|max:20|regex:/^\+?[1-9]\d{7,14}$/',
                 ];
@@ -445,6 +450,7 @@ class sCheckout
      * Merge partial input using the effective method's rules. A method switch drops
      * its previous address; explicit address leaves form the delivery DTO. Cart
      * lines and quote/shipment state never come from this setter's payload.
+     * Validation errors use the actual bracketed HTML input names for nested fields.
      *
      * @param array $data User input data to validate and merge.
      * @return array The updated order data.
@@ -472,9 +478,9 @@ class sCheckout
 
         if ($validator->fails()) {
             $errors = $validator->errors();
+            $formattedErrors = [];
             foreach ($errors->messages() as $key => $messages) {
-                $formattedKey = preg_replace('/\./', '[', $key);
-                $formattedKey = preg_replace('/(\w+)$/', '$1]', $formattedKey);
+                $formattedKey = preg_replace('/\.([^.]+)/', '[$1]', $key);
                 $formattedErrors[$formattedKey] = $messages;
             }
             return [
