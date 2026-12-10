@@ -7,7 +7,7 @@ use Seiger\sCommerce\Models\sOrderPayment;
  *
  * Never merged away by coalescing.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class PaymentStatusChanged extends PaymentEvent
 {
@@ -35,7 +35,7 @@ final readonly class PaymentStatusChanged extends PaymentEvent
     /**
      * Capture a ledger status transition.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrderPayment $payment, string $oldStatus, string $newStatus): self
     {

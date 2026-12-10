@@ -7,7 +7,7 @@
  * and order stock commitment are all covered. Changes of one product inside one event scope are
  * merged from the first old to the last new values; a merge that changes nothing is dropped.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class ProductStockChanged extends DomainEvent
 {
@@ -47,7 +47,7 @@ final readonly class ProductStockChanged extends DomainEvent
     /**
      * Capture a stock change of a product row.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function from(int $productId, string $sku, int $oldQuantity, int $newQuantity, int $oldAvailability, int $newAvailability, string $stockSource): self
     {
@@ -81,7 +81,7 @@ final readonly class ProductStockChanged extends DomainEvent
      * Listener payload. `source` is the event scope context; the writer is `stockSource`.
      *
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function toArray(): array
     {

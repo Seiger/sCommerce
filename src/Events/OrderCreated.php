@@ -8,7 +8,7 @@ use Seiger\sCommerce\Models\sOrder;
  * Inside an {@see EventScope}, later updates of the same order are merged into this
  * event, so it carries the final snapshot of the operation.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderCreated extends OrderEvent
 {
@@ -20,7 +20,7 @@ final readonly class OrderCreated extends OrderEvent
     /**
      * Capture a newly created order.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order): self
     {

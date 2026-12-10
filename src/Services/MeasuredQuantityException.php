@@ -3,7 +3,7 @@
 /**
  * A measured quantity or a quantity setting was refused.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class MeasuredQuantityException extends \InvalidArgumentException
 {
@@ -20,7 +20,7 @@ final class MeasuredQuantityException extends \InvalidArgumentException
     /**
      * Translated message in the current or the given language.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function translated(?string $locale = null): string
     {

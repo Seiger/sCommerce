@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Products sold by weight, length, volume or count. Quantities stay integers in base units
  * (grams, millimetres, millilitres or items); NULL settings fall back to the site defaults.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     /** @return array<string, callable(Blueprint): mixed> */

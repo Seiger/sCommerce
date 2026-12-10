@@ -1,5 +1,7 @@
 # Delivery Methods
 
+> Version 1.5.0 is planned and unreleased. See the [API release policy](../developer-guide.md).
+
 Delivery widgets provide a flexible way to customize the checkout form fields for different delivery methods in sCommerce. Each delivery method can have its own Blade template that renders the necessary form fields.
 
 ## Overview
@@ -299,7 +301,7 @@ If you have existing hardcoded delivery forms in `checkout.blade.php`:
 
 ## Shipments and tracking (API + events)
 
-Since 1.5.0, an order can have shipments: parcels or deliveries with a carrier, a tracking number and the shipped quantities. Managers add them on the order screen (**Shipments** block, **Add tracking**). ERPs and carrier integrations write them through `Seiger\sCommerce\Services\OrderShipments` and never write `s_orders` directly. Run the sCommerce migrations to create the `s_order_shipments` table.
+Since 1.4.0, an order can have shipments: parcels or deliveries with a carrier, a tracking number and the shipped quantities. Managers add them on the order screen (**Shipments** block, **Add tracking**). ERPs and carrier integrations write them through `Seiger\sCommerce\Services\OrderShipments` and never write `s_orders` directly. Run the sCommerce migrations to create the `s_order_shipments` table.
 
 ### Writing shipments
 

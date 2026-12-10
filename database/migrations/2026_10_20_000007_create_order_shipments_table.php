@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Shipments and tracking of orders, written by managers, ERPs and carrier integrations
  * through {@see \Seiger\sCommerce\Services\OrderShipments}.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     public function up(): void

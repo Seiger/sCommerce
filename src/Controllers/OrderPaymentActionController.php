@@ -16,7 +16,7 @@ use Seiger\sCommerce\Services\ManagerAccess;
  * Manager endpoint for capture, refund and cancel of one ledger row, and for recording money
  * an offline payment method received or returned (`payment` = 0).
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderPaymentActionController
 {
@@ -29,7 +29,7 @@ final class OrderPaymentActionController
      * The common policy requires physical POST, its role permission and body/header
      * CSRF; the endpoint retains its business validation, nonce and response contract.
      * @param Request $request Current manager request.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function handle(Request $request): JsonResponse
     {

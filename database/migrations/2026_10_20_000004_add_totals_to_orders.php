@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Order tax totals written by `sCommerce.ResolveOrderTaxes` listeners. sCommerce never computes taxes.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     public function up(): void

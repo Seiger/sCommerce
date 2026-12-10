@@ -12,7 +12,7 @@ use Seiger\sCommerce\Models\sOrder;
  * `line_key` keep their stored keys, other lines get them from the current product. Measured quantities are validated strictly; nothing is rounded.
  * Delivery cost and other non-product amounts of the order cost are kept.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderLineEditor
 {
@@ -23,7 +23,7 @@ final class OrderLineEditor
      * @param array<int, mixed> $edited Lines posted by the manager form.
      * @return bool Whether the products changed.
      * @throws MeasuredQuantityException When a measured quantity breaks its rules; the order is unchanged.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function apply(sOrder $order, array $edited): bool
     {
@@ -58,7 +58,7 @@ final class OrderLineEditor
      *
      * @param array<string, mixed> $line
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function refreshSum(array $line, string $currency): array
     {

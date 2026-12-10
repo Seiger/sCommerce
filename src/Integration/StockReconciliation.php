@@ -10,7 +10,7 @@ use Seiger\sTask\Workers\BaseWorker;
  * The migration registers this class as a hidden sTask worker that runs every 15 minutes.
  * {@see StockCommitter} is idempotent, so overlapping or repeated runs change nothing twice.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 class StockReconciliation extends BaseWorker
 {

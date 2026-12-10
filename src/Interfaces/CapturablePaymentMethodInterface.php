@@ -7,7 +7,7 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
 /**
  * Payment method that can capture an authorized payment from the manager order screen.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface CapturablePaymentMethodInterface extends PaymentMethodInterface
 {
@@ -16,7 +16,7 @@ interface CapturablePaymentMethodInterface extends PaymentMethodInterface
      *
      * The manager screen currently requests full captures only.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function supportsPartialCapture(): bool;
 
@@ -28,7 +28,7 @@ interface CapturablePaymentMethodInterface extends PaymentMethodInterface
      * @param float|null $amount Amount to capture; null captures the full authorized amount.
      * @param string $idempotencyKey Stable key of this operation; forward it to the provider.
      * @return PaymentOperationResult
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function capture(sOrder $order, sOrderPayment $payment, ?float $amount, string $idempotencyKey): PaymentOperationResult;
 }

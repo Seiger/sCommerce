@@ -13,7 +13,7 @@ use Seiger\sCommerce\Models\sPaymentMethod;
  * Ledger-row operations use immutable method key/id bindings, never the current
  * order selector. An unbound legacy provider must identify exactly one row.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class PaymentMethodResolver
 {
@@ -23,7 +23,7 @@ final class PaymentMethodResolver
     /**
      * Payment method of an order, from `payment_info.method`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function forOrder(sOrder $order): ?PaymentMethodInterface
     {
@@ -110,7 +110,7 @@ final class PaymentMethodResolver
      * Payment method by checkout key: method name followed by the row identifier.
      * Concatenated-key collisions and duplicate rows are ambiguous and return null.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function forKey(string $key): ?PaymentMethodInterface
     {
@@ -142,7 +142,7 @@ final class PaymentMethodResolver
     /**
      * Forget instances, e.g. after settings change in a long-running worker.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function flush(): void
     {

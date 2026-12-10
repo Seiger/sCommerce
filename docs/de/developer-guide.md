@@ -8,7 +8,7 @@ Gecachte Produkt- und Seitendaten bleiben benutzerneutral. Der Resolver wendet d
 
 ## CSV-Uploads
 
-CSV-Import benötigt sTask 2.4 oder neuer. Neue CSV-Dateien liegen in `storage/uploads`.
+CSV-Import benötigt sTask 2.3.3 oder neuer. Neue CSV-Dateien liegen in `storage/uploads`.
 `storage/stask/uploads` ist für Uploads deprecated, bleibt aber für ausdrücklich
 registrierte Altdateien erlaubt. Andere Worker wechseln unabhängig davon.
 Übergeben Sie die `upload_id` der Upload-Antwort an die Aktion `import`.
@@ -197,3 +197,14 @@ Filteroptionen, Auswahl und SQL verwenden den vollständigen Zahlungswert `key` 
 ## Produktvorschaubilder im Manager
 
 Beide Top-products-Ansichten im Dashboard und die Produktliste verwenden `ManagerProductImage::url()`. Lokale Titelbilder und externe Rasterbilder behalten die Skalierung und Platzhalter von sGallery. HTTP(S)-SVG-URLs bleiben externe img-Quellen einschließlich ihrer Abfrageparameter. Damit entfällt das mit sGallery 1.5.2 reproduzierte fehlerhafte Voranstellen der Website-URL. Blade maskiert das URL-Attribut. Eine Migration ist nicht erforderlich. Prüfungen für Stammverzeichnis und Unterverzeichnis, die echte sGallery/GD-Verarbeitung und PHP 8.4/8.5/8.6 sowie deren Grenzen: `tests/standalone/README.manager-product-images.md`.
+
+
+## Versionsangaben für APIs
+
+Der letzte am 10. Dezember 2026 geprüfte Release-Tag ist **1.4.2** (`242cf995`). **1.5.0 ist geplant und noch nicht veröffentlicht**. Verbleibende Angaben `@since 1.5.0` kennzeichnen API-Deklarationen, die in keinem der 38 geprüften Release-Tags enthalten sind. Beschreibungen des Verhaltens von 1.5.0 beziehen sich auf die Entwicklungsversion.
+
+`@since` nennt die erste Version mit der API-Deklaration, nicht die letzte Änderung ihrer Implementierung. Typisierte Bestell- und Zahlungsereignisse sowie Webhook-Schnittstellen erschienen in **1.3.15**; Lagerbestand, Sendungen, gemessene Mengen, Checkout-Kontext und aufgeteilte Warenkorbpositionen in **1.4.0**; der optionale Galerie-Richtlinienadapter in **1.4.2**. Spätere Korrekturen ändern diese Einführungsdaten nicht.
+
+Das Team plant die Entfernung drei Minor-Versionen nach der Ankündigung der Veraltung. `@todo [remove@1.5] Remove in sCommerce v1.5` ist ein vereinbarter Entfernungstermin. Explizite `@deprecated`-Versionen und Entfernungstermine bleiben erhalten. Das erste Auftreten eines Kommentars in Git bestimmt nicht das vereinbarte Ankündigungsdatum.
+
+CSV-Uploads benötigen **sTask ab 2.3.3** mit `TaskUploadStorage` und serverseitigen Upload-Nachweisen; 2.3.2 enthält diesen Dienst nicht. Composer verlangt `^2.3.3`. Die verwendeten Datei- und Builder-APIs sind in **sGallery 1.5.0** enthalten; die optionale Zugriffsrichtlinie wird nur bei vorhandenem Zugriffsdienst registriert. Belege je Deklaration mit Tags und Commits, korrigierte Versionen und geplante Angaben stehen in [version-history.json](../version-history.json).

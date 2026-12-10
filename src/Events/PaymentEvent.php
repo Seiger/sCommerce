@@ -10,7 +10,7 @@ use Seiger\sCommerce\Payment\PaymentFlow;
  * `attributes` is the raw committed `s_order_payments` row captured at record time. The
  * `payment` listener key is a detached copy built from it: use it for reading only.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 abstract readonly class PaymentEvent extends DomainEvent
 {
@@ -35,7 +35,7 @@ abstract readonly class PaymentEvent extends DomainEvent
     /**
      * Ledger row id.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function paymentId(): int
     {
@@ -45,7 +45,7 @@ abstract readonly class PaymentEvent extends DomainEvent
     /**
      * Detached ledger row built from the snapshot.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function payment(): sOrderPayment
     {
@@ -61,7 +61,7 @@ abstract readonly class PaymentEvent extends DomainEvent
      * Listener payload: the ledger row summary plus event context.
      *
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function toArray(): array
     {

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Manager permissions for payment capture, refund, cancel and offline payment records,
  * assigned to the administrator role.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     /**

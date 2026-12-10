@@ -12,7 +12,7 @@ use Traversable;
  * legacy sCommerce contract intact while allowing sPricing to own its price
  * strategy and cache.
  *
- * @since 1.0.0
+ * @since 1.2.3
  */
 final class sPriceResolver
 {

@@ -101,3 +101,14 @@ Orders options, selection and SQL use the complete payment `key` from `getIdenti
 ## Manager product thumbnails
 
 Both Top products dashboard branches and the products list use `ManagerProductImage::url()`. Local covers and remote raster images retain sGallery resizing and placeholders. HTTP(S) SVG URLs remain external img sources, including their query parameters, to avoid the malformed site-prefixed URL reproduced with sGallery 1.5.2. Blade escapes the URL attribute. No migration is required. Root/subdirectory, real gallery/GD and PHP 8.4/8.5/8.6 checks and limits: `tests/standalone/README.manager-product-images.md`.
+
+
+## API release markers
+
+The last tagged release checked on 10 December 2026 is **1.4.2** (`242cf995`). Version **1.5.0 is planned and unreleased**. A remaining `@since 1.5.0` identifies an API declaration absent from all 38 checked release tags. References to 1.5.0 behavior in this documentation describe the development version.
+
+`@since` records the first release containing the API declaration, rather than its latest implementation change. For example, typed order/payment events and webhook interfaces first shipped in **1.3.15**; stock, shipments, measured quantities, checkout context and cart-line splitting shipped in **1.4.0**; the optional gallery policy adapter shipped in **1.4.2**. Later fixes do not change those introduction versions.
+
+The team schedules removal three minor releases after deprecation is announced. `@todo [remove@1.5] Remove in sCommerce v1.5` is an agreed removal target. Explicit `@deprecated` versions and removal targets are preserved. The first appearance of an annotation in Git does not establish the agreed deprecation announcement date.
+
+CSV uploads require **sTask 2.3.3 or newer**, which contains `TaskUploadStorage` and the upload receipt integration; 2.3.2 does not contain this service. Composer enforces `^2.3.3`. The gallery file/builder APIs exist in **sGallery 1.5.0**; gallery policy registration is guarded when its optional access service is unavailable. Declaration-level tag/commit evidence, corrected versions and the remaining planned markers are recorded in [version-history.json](../version-history.json).

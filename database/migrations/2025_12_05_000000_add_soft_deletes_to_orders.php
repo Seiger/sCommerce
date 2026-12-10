@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * @deprecated
- * @since 1.0.6
+ * @since 1.0.7
  * @todo [remove@1.5] Remove in sCommerce v1.5
  */
 return new class extends Migration

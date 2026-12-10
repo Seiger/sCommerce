@@ -8,7 +8,7 @@ Les données produit et page mises en cache restent neutres. Le resolver appliqu
 
 ## Téléversements CSV
 
-L'import CSV exige sTask 2.4 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.
+L'import CSV exige sTask 2.3.3 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.
 `storage/stask/uploads` est deprecated pour les téléversements, mais reste autorisé
 pour les anciens fichiers explicitement enregistrés. Les autres workers migrent séparément.
 Transmettez l'`upload_id` de la réponse de téléversement à l'action `import`.
@@ -200,3 +200,14 @@ Les options, la sélection et SQL utilisent la valeur complète `key` de `getIde
 ## Miniatures des produits dans le gestionnaire
 
 Les deux variantes Top products du tableau de bord et la liste des produits utilisent `ManagerProductImage::url()`. Les couvertures locales et les images matricielles distantes conservent le redimensionnement et les images de remplacement de sGallery. Les URL SVG HTTP(S) restent des sources img externes avec leurs paramètres de requête. Cela corrige le préfixe incorrect de l’URL du site reproduit avec sGallery 1.5.2. Blade échappe l’attribut URL. Aucune migration n’est nécessaire. Vérifications à la racine et dans un sous-répertoire, traitement réel par sGallery/GD, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.manager-product-images.md`.
+
+
+## Versions des API
+
+Le dernier tag de version vérifié le 10 décembre 2026 est **1.4.2** (`242cf995`). **1.5.0 est prévue et non publiée**. Les mentions `@since 1.5.0` conservées désignent des déclarations API absentes des 38 tags vérifiés. Les comportements attribués à 1.5.0 décrivent la version en développement.
+
+`@since` indique la première version contenant la déclaration API, et non la dernière modification de son implémentation. Les événements typés de commande et de paiement ainsi que les interfaces webhook sont apparus en **1.3.15** ; les stocks, expéditions, quantités mesurées, contexte checkout et divisions de lignes du panier en **1.4.0** ; l’adaptateur facultatif de politique de galerie en **1.4.2**. Les correctifs ultérieurs ne changent pas ces versions d’introduction.
+
+L’équipe prévoit la suppression trois versions mineures après l’annonce de la dépréciation. `@todo [remove@1.5] Remove in sCommerce v1.5` est une échéance convenue. Les versions explicites `@deprecated` et les échéances de suppression sont conservées. La première apparition d’un commentaire dans Git ne détermine pas la date d’annonce convenue.
+
+Les téléversements CSV nécessitent **sTask 2.3.3 ou ultérieur**, avec `TaskUploadStorage` et les preuves de téléversement côté serveur ; 2.3.2 ne contient pas ce service. Composer impose `^2.3.3`. Les API de fichiers et du builder utilisées existent dans **sGallery 1.5.0** ; la politique facultative est enregistrée uniquement si son service d’accès existe. Les preuves par déclaration, tags et commits, les versions corrigées et les mentions prévues figurent dans [version-history.json](../version-history.json).

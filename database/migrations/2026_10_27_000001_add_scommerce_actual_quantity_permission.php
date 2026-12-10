@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Manager permission to set an actual quantity above the tolerance of a measured order line,
  * assigned to the administrator role.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     /**

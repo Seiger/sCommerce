@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property string $settlement cash|credit
  * @property int|null $credit_order_id
- * @since 1.5.0
+ * @since 1.4.0
  */
 class sContainerReturn extends Model
 {

@@ -4,7 +4,7 @@ sCommerce needs no configuration for legacy prices. Install sPricing and configu
 
 ## Stock
 
-Since 1.5.0, orders can reduce product stock. The settings are on the product settings tab, next to **Quantity**:
+Since 1.4.0, orders can reduce product stock. The settings are on the product settings tab, next to **Quantity**:
 
 | Setting | Values | Default |
 |---|---|---|

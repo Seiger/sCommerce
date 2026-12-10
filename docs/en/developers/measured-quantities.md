@@ -1,6 +1,6 @@
 # Measured quantities
 
-Since 1.5.0, a product can be sold by weight, length, volume or count instead of by the piece: cable by the metre, paint by the litre, sand by the kilogram, ad impressions per thousand. Quantities stay integers. A measured quantity is a whole number of **base units**:
+Since 1.4.0, a product can be sold by weight, length, volume or count instead of by the piece: cable by the metre, paint by the litre, sand by the kilogram, ad impressions per thousand. Quantities stay integers. A measured quantity is a whole number of **base units**:
 
 | Measure | Base unit | Price units | Price basis |
 |---|---|---|---|

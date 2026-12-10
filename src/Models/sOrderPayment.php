@@ -43,7 +43,7 @@ class sOrderPayment extends Model
     /**
      * Record ledger events after commit for every writer.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     protected static function booted(): void
     {

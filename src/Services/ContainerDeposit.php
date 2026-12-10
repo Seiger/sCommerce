@@ -24,7 +24,7 @@ use Seiger\sCommerce\Payment\PaymentFlow;
  * A container return is recorded in `s_container_returns` and settled in cash or as a credit
  * toward an order. A return from its source order lowers that order's deposit and cost.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class ContainerDeposit
 {
@@ -41,7 +41,7 @@ final class ContainerDeposit
     /**
      * Whether returnable container deposits are used (`product.container_deposit_on`).
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function enabled(): bool
     {
@@ -52,7 +52,7 @@ final class ContainerDeposit
      * Whether customers may declare empty containers they exchange (`product.container_exchange_on`).
      * The declaration waives the deposit before anyone has seen the containers, so it is off by default.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function exchangeEnabled(): bool
     {
@@ -65,7 +65,7 @@ final class ContainerDeposit
      *
      * @param object $product Product model or object; `deposit` is in the product currency.
      * @param int $optionId Cart option id; 0 = none.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function unit(object $product, int $optionId = 0, ?string $currency = null): float
     {
@@ -93,7 +93,7 @@ final class ContainerDeposit
      * @param int $quantity Ordered quantity.
      * @param int $exchange Empty containers the customer exchanges (capped at the quantity).
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function lineFields(float $unit, int $quantity, int $exchange = 0): array
     {
@@ -124,7 +124,7 @@ final class ContainerDeposit
      *
      * @param array<int, mixed> $lines Order `products` snapshot.
      * @return array<int, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function applyToLines(array $lines): array
     {
@@ -148,7 +148,7 @@ final class ContainerDeposit
      * Sum of `deposit_amount` minus the deposits already returned from the lines.
      *
      * @param array<int, mixed> $lines
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function total(array $lines): float
     {
@@ -166,7 +166,7 @@ final class ContainerDeposit
      * Containers of a line whose deposit can still be returned.
      *
      * @param array<string, mixed> $line
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function returnable(array $line): int
     {
@@ -193,7 +193,7 @@ final class ContainerDeposit
      *              product?: ?object, unit?: ?float, currency?: ?string, title?: string, creditOrder?: ?sOrder,
      *              userId?: int, customer?: array<string, string>, note?: string} $input
      * @throws PaymentActionException When the return is not allowed; the message key explains why.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function returnContainers(array $input, int $actorId): sContainerReturn
     {

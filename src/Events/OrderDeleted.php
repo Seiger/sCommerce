@@ -8,7 +8,7 @@ use Seiger\sCommerce\Models\sOrder;
  * Deletion is neither a refund nor a cancellation; consumers apply their own policy.
  * Never merged away by coalescing.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderDeleted extends OrderEvent
 {
@@ -34,7 +34,7 @@ final readonly class OrderDeleted extends OrderEvent
     /**
      * Capture a deletion.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order, bool $forced): self
     {

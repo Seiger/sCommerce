@@ -15,7 +15,7 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
  * and reason from the request in refund metadata so a completed retry can be proved
  * from the ledger. Use this provider object's instance, never order.payment_info.method.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface DelegatedPaymentOperationsInterface extends PaymentMethodInterface
 {
@@ -23,14 +23,14 @@ interface DelegatedPaymentOperationsInterface extends PaymentMethodInterface
      * Whether this method can run the action.
      *
      * @param string $action `capture`, `refund` or `cancel`.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function supportsPaymentOperation(string $action): bool;
 
     /**
      * Run or resume the operation identified by `$request->idempotencyKey`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function runPaymentOperation(PaymentOperationRequest $request): PaymentOperationResult;
 }

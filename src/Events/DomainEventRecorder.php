@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * are buffered and coalesced per aggregate until the outermost scope ends. Dispatch is
  * best effort: it is not a transactional outbox and makes no zero-loss guarantee.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final class DomainEventRecorder
 {
@@ -27,7 +27,7 @@ final class DomainEventRecorder
     /**
      * Shared recorder from the container; registers the singleton on first use.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function instance(): self
     {
@@ -46,7 +46,7 @@ final class DomainEventRecorder
      *
      * @param DomainEvent $event Event with a snapshot captured now.
      * @param ConnectionInterface|null $connection Connection that wrote the change; the default one when null.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function record(DomainEvent $event, ?ConnectionInterface $connection = null): void
     {
@@ -72,7 +72,7 @@ final class DomainEventRecorder
      * Per aggregate, events are dispatched by {@see DomainEvent::dispatchRank()}; aggregates
      * keep the order in which they were first recorded.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function flush(): void
     {

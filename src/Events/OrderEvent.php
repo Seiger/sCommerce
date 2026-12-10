@@ -11,7 +11,7 @@ use Seiger\sCommerce\Models\sOrder;
  * live order or as a substitute for re-reading current state. `environment` is the order's
  * immutable checkout environment (`live` or `test`).
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 abstract readonly class OrderEvent extends DomainEvent
 {
@@ -34,7 +34,7 @@ abstract readonly class OrderEvent extends DomainEvent
     /**
      * Local order id.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function orderId(): int
     {
@@ -44,7 +44,7 @@ abstract readonly class OrderEvent extends DomainEvent
     /**
      * Detached order model built from the snapshot.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function order(): sOrder
     {
@@ -60,7 +60,7 @@ abstract readonly class OrderEvent extends DomainEvent
      * Listener payload: the snapshot summary plus event context.
      *
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function toArray(): array
     {

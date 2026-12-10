@@ -9,7 +9,7 @@ use Seiger\sCommerce\Models\sProduct;
  * Writes go through the `sProduct` model, so they record `sCommerce.ProductStockChanged`
  * after commit. Nothing in core caches stock values; the product listing cache holds URLs only.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class StockWriter
 {
@@ -28,7 +28,7 @@ final class StockWriter
      * @param int|null $availability `0` not available, `1` in stock, `2` on order; null keeps the current value.
      * @return bool Whether anything changed.
      * @throws \InvalidArgumentException When the product is unknown or an argument is invalid.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function set(sProduct|int $product, int $quantity, int $modificationId = 0, string $source = 'api', ?int $availability = null): bool
     {

@@ -9,7 +9,7 @@ use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\OrderCsvExporter;
 use Seiger\sCommerce\Services\ManagerAccess;
 
-/** Manager-only POST endpoint with action permissions and CSRF before business effects. @since 1.5.0 */
+/** Manager-only POST endpoint with action permissions and CSRF before business effects. @since 1.3.8 */
 final class OrderBulkExportController
 {
     public const MAX_ORDERS = 500;
@@ -20,7 +20,7 @@ final class OrderBulkExportController
      * CSRF; the endpoint retains its business validation, nonce and response contract.
      * Delivery labels are loaded without recalculating carrier quotes for a storefront cart.
      * @param Request $request Current manager request.
-     * @since 1.5.0
+     * @since 1.3.8
      */
     public function handle(Request $request): Response|JsonResponse
     {

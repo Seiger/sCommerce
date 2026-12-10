@@ -23,7 +23,7 @@ use Throwable;
  * Test orders never touch stock. An ERP that imports stock already net of open orders must keep
  * `product.inventory_commit = none`, or open orders are subtracted twice.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class StockCommitter
 {
@@ -52,7 +52,7 @@ final class StockCommitter
     /**
      * Configured trigger; unknown values disable commitment.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function mode(): string
     {
@@ -64,7 +64,7 @@ final class StockCommitter
     /**
      * Whether cancelled or deleted orders restore their committed stock.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function releaseOnCancel(): bool
     {
@@ -75,7 +75,7 @@ final class StockCommitter
      * Settings that conflict with each other or with the installation, as translated messages.
      *
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function configurationWarnings(): array
     {
@@ -106,7 +106,7 @@ final class StockCommitter
      * @param sOrder|int $order Order or its id.
      * @return bool Whether this call committed the order.
      * @throws StockShortageException When a product has less inventory than the order needs.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function commit(sOrder|int $order): bool
     {
@@ -161,7 +161,7 @@ final class StockCommitter
      *
      * @param sOrder|int $order Order or its id; a force-deleted order is restored from the given model.
      * @return bool Whether this call released the order.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function release(sOrder|int $order): bool
     {
@@ -221,7 +221,7 @@ final class StockCommitter
      * @param sOrder|int $order Order or its id.
      * @return bool Whether stock changed.
      * @throws StockShortageException When a product has less inventory than an increase needs; nothing changes.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function adjust(sOrder|int $order): bool
     {
@@ -280,7 +280,7 @@ final class StockCommitter
      * Retry missed or failed commits and releases.
      *
      * @return int Number of committed or released orders.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function reconcile(): int
     {

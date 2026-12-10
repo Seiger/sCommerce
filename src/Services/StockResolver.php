@@ -11,7 +11,7 @@ use Seiger\sCommerce\Models\sProduct;
  * Resolution order: the bound {@see StockProviderInterface}, then the first integer returned by a
  * `sCommerce.ResolveProductStock` listener, then the local `s_products.inventory`.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class StockResolver
 {
@@ -20,7 +20,7 @@ final class StockResolver
      *                        The provider is asked only for {@see sProduct} instances.
      * @param int $modificationId Reserved; 0 in core, a cart option id is not a modification.
      * @param array<string, mixed> $context E.g. `optionId` and the requested `quantity`.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function available(object $product, int $modificationId = 0, array $context = []): int
     {
@@ -47,7 +47,7 @@ final class StockResolver
     /**
      * The bound stock provider, if any.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function provider(): ?StockProviderInterface
     {

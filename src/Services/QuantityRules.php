@@ -7,7 +7,7 @@
  * The price refers to `factor` base units: `unitFactor` base units per price unit times the
  * price basis `pricePer` (`€2.49 / 100 g`: unitFactor 1, pricePer 100, factor 100).
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class QuantityRules
 {
@@ -37,7 +37,7 @@ final readonly class QuantityRules
     /**
      * Whether the quantity is a measurement rather than a piece count.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function isMeasured(): bool
     {
@@ -48,7 +48,7 @@ final readonly class QuantityRules
      * Rule keys of an order-line snapshot; empty for pieces.
      *
      * @return array<string, int|string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function lineKeys(): array
     {

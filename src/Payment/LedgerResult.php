@@ -5,7 +5,7 @@ use Seiger\sCommerce\Models\sOrderPayment;
 /**
  * Outcome of a ledger write.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class LedgerResult
 {

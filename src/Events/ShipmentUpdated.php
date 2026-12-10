@@ -13,7 +13,7 @@ use Seiger\sCommerce\Services\OrderShipments;
  * `shipment` listener key is a detached copy built from it. `fullyShipped` and
  * `fullyDelivered` describe the whole order at that time. Never merged away by coalescing.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class ShipmentUpdated extends DomainEvent
 {
@@ -56,7 +56,7 @@ final readonly class ShipmentUpdated extends DomainEvent
      * @param sOrderShipment $shipment Saved shipment.
      * @param bool $created Whether the shipment was just created.
      * @param string|null $oldStatus Previous status; null when created.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function from(sOrderShipment $shipment, bool $created, ?string $oldStatus): self
     {
@@ -78,7 +78,7 @@ final readonly class ShipmentUpdated extends DomainEvent
     /**
      * Shipment row id.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function shipmentId(): int
     {
@@ -88,7 +88,7 @@ final readonly class ShipmentUpdated extends DomainEvent
     /**
      * Detached shipment built from the snapshot.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function shipment(): sOrderShipment
     {
@@ -105,7 +105,7 @@ final readonly class ShipmentUpdated extends DomainEvent
      * shipment is `shipmentSource`.
      *
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function toArray(): array
     {

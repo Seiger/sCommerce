@@ -11,7 +11,7 @@ use Seiger\sCommerce\Models\sProduct;
  * Existing sProduct APIs remain unchanged; list consumers opt into this batched
  * read path when they need predictable query cost.
  *
- * @since 1.4.0
+ * @since 1.3.7
  */
 final class ProductListingService
 {
@@ -20,7 +20,7 @@ final class ProductListingService
     /**
      * Create the listing service with the shared storefront price resolver.
      *
-     * @since 1.4.0
+     * @since 1.3.7
      */
     public function __construct(private readonly sPriceResolver $priceResolver)
     {
@@ -31,7 +31,7 @@ final class ProductListingService
      *
      * @param array<int, int|string> $productIds Ordered product identifiers
      * @return array<int, array<string, mixed>> Blade-compatible product cards
-     * @since 1.4.0
+     * @since 1.3.7
      */
     public function cards(array $productIds, ?string $locale = null, ?string $siteKey = null): array
     {
@@ -103,7 +103,7 @@ final class ProductListingService
     /**
      * Build a product URL from the request-scoped document index.
      *
-     * @since 1.4.0
+     * @since 1.3.7
      */
     private function productLink(
         sProduct $product,
@@ -147,7 +147,7 @@ final class ProductListingService
     /**
      * Resolve the nearest category visible in generated URLs.
      *
-     * @since 1.4.0
+     * @since 1.3.7
      */
     private function visibleCategoryId(int $categoryId): int
     {
@@ -167,7 +167,7 @@ final class ProductListingService
      * Resolve the preferred category for every product in one query.
      *
      * @return array<int, int>
-     * @since 1.4.0
+     * @since 1.3.7
      */
     private function primaryCategories(array $productIds, string $siteKey, int $fallback): array
     {

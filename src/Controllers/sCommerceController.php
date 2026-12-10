@@ -213,7 +213,7 @@ class sCommerceController
      *
      * @param mixed $codes
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function uniqueCurrencyCodes(mixed $codes): array
     {
@@ -231,7 +231,7 @@ class sCommerceController
      * Translation keys of settings refused by the last {@see self::updateFileConfigs()}.
      *
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function settingsErrors(): array
     {
@@ -651,6 +651,8 @@ class sCommerceController
      * up to the specified depth level. If the category is not provided,
      * the current document identifier is used as the default category.
      *
+     * Supports unchecked checkbox filters through the shared sFilter query logic.
+     *
      * @param int|null $category The ID of the category to fetch products for.
      *                            Defaults to the current document identifier if not specified.
      * @param int $dept           The depth level for traversing subcategories.
@@ -659,7 +661,7 @@ class sCommerceController
      *
      * @return array An array of product IDs related to the specified category and its subcategories.
      *
-     * @since 1.2.0 Supports unchecked checkbox filters through the shared sFilter query logic.
+     * @since 1.0.0
      */
     public function productIds(?int $category = null, int $dept = 10): array
     {
@@ -687,7 +689,7 @@ class sCommerceController
      * Keeping the IDs in SQL prevents large categories from exceeding the
      * prepared statement placeholder limit when products are paginated.
      *
-     * @since 1.4.0
+     * @since 1.3.6
      */
     public function productIdsQuery(?int $category = null, int $dept = 10): Builder
     {
@@ -700,7 +702,7 @@ class sCommerceController
     /**
      * Build the shared product-category query used by array and subquery APIs.
      *
-     * @since 1.4.0
+     * @since 1.3.6
      */
     protected function buildProductIdsQuery(int $category, int $dept, array $filters): Builder
     {

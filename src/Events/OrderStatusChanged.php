@@ -5,7 +5,7 @@ use Seiger\sCommerce\Models\sOrder;
 /**
  * `sCommerce.OrderStatusChanged`: the order status changed.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderStatusChanged extends OrderEvent
 {
@@ -32,7 +32,7 @@ final readonly class OrderStatusChanged extends OrderEvent
     /**
      * Capture a status transition.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order, int $oldStatus, int $newStatus): self
     {

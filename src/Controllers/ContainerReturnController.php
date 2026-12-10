@@ -13,7 +13,7 @@ use Seiger\sCommerce\Services\OrderPaymentAction;
  * Manager POST endpoint for a container return without an order: the customer brings back
  * containers and gets the deposit in cash or as a credit toward an order.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class ContainerReturnController
 {
@@ -24,7 +24,7 @@ final class ContainerReturnController
      * Validate and record a standalone container return.
      *
      * @return array{success: bool, message: string} `message` is a package translation key.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function save(Request $request): array
     {

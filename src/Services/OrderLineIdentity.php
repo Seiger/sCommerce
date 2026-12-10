@@ -10,7 +10,7 @@ use Seiger\sCommerce\Facades\sCommerce;
  * `line_key`, `product_id`, `option_id`, `sku` (effective, possibly a variant SKU),
  * `product_sku`, `gtin`, plus the tax placeholders `unit_price_net` and `tax_rate`.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderLineIdentity
 {
@@ -23,7 +23,7 @@ final class OrderLineIdentity
      * @param object $product Product model or object with `id`, `sku` and `gtin`.
      * @param int $optionId Cart option id; 0 = none.
      * @return array{line_key: string, product_id: int, option_id: int, sku: string, product_sku: string, gtin: ?string, unit_price_net: ?float, tax_rate: ?float}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function resolve(object $product, int $optionId = 0): array
     {
@@ -68,7 +68,7 @@ final class OrderLineIdentity
      * @param object $product Product model; objects without `fulfilment()` are shipped and tracked.
      * @param int $optionId Cart option id; 0 = none.
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function snapshot(object $product, int $optionId = 0): array
     {
@@ -97,7 +97,7 @@ final class OrderLineIdentity
      * @param array<int, mixed> $lines Order `products` snapshot.
      * @param string|null $currency Order currency; the current currency by default.
      * @return array<int, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function fillMissing(array $lines, ?string $currency = null): array
     {
@@ -129,7 +129,7 @@ final class OrderLineIdentity
      * Whether a stored line is shipped; lines of orders before 1.5.0 are.
      *
      * @param array<string, mixed> $line
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function requiresShipping(array $line): bool
     {
@@ -140,7 +140,7 @@ final class OrderLineIdentity
      * Whether a stored line counts against inventory; lines of orders before 1.5.0 do.
      *
      * @param array<string, mixed> $line
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function tracksInventory(array $line): bool
     {

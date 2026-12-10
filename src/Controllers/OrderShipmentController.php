@@ -16,7 +16,7 @@ use Seiger\sCommerce\Services\ManagerAccess;
  * Manager endpoint of the "Add tracking" form: creates a whole-order shipment, or updates the
  * selected shipment or the active shipment of the order with the same tracking number.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderShipmentController
 {
@@ -32,7 +32,7 @@ final class OrderShipmentController
      * The common policy requires physical POST, its role permission and body/header
      * CSRF; the endpoint retains its business validation, nonce and response contract.
      * @param Request $request Current manager request.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function handle(Request $request): JsonResponse
     {

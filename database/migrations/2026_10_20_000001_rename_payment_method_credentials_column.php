@@ -15,7 +15,7 @@ use Seiger\sCommerce\Models\sPaymentMethod;
  * Deploy the compatible sPaymentMethod model before running it: the model reads and writes
  * both spellings, while older code and direct SQL that use the legacy name do not.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 return new class extends Migration {
     private const TABLE = 's_payment_methods';

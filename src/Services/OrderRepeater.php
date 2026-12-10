@@ -9,7 +9,7 @@ use Seiger\sCommerce\Models\sOrder;
  *
  * Callers must authorize the manager and validate the submitted draft first.
  *
- * @since 1.4.0
+ * @since 1.3.8
  */
 final class OrderRepeater
 {
@@ -20,7 +20,7 @@ final class OrderRepeater
      *
      * @param sOrder $source Existing, non-deleted source order.
      * @return sOrder Draft without identifiers, timestamps or previous audit entries.
-     * @since 1.4.0
+     * @since 1.3.8
      */
     public function draft(sOrder $source): sOrder
     {
@@ -74,7 +74,7 @@ final class OrderRepeater
      * @param array{products: array, user_info: array, cost: float, note: string} $data Validated edits.
      * @param int $managerId Authorized manager identifier.
      * @return array{item: sOrder, created: bool}
-     * @since 1.4.0
+     * @since 1.3.8
      */
     public function save(int $sourceId, string $identifier, array $data, int $managerId): array
     {

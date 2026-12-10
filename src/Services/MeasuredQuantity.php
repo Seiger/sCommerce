@@ -12,7 +12,7 @@ use Seiger\sCommerce\Models\sProduct;
  * `round_half_up(price × quantity ÷ factor)` in minor units, computed in integers only.
  * Piece products have `factor = 1` and keep their existing arithmetic.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class MeasuredQuantity
 {
@@ -85,7 +85,7 @@ final class MeasuredQuantity
      * Effective rules of a product: its own columns, then the site defaults.
      *
      * @param object $product Product model or object with the quantity columns; missing columns mean a piece product.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function rules(object $product): QuantityRules
     {
@@ -133,7 +133,7 @@ final class MeasuredQuantity
      * Lines without measured keys are piece lines.
      *
      * @param array<string, mixed> $line Order-line snapshot.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function fromLine(array $line): QuantityRules
     {
@@ -163,7 +163,7 @@ final class MeasuredQuantity
     /**
      * Rules of piece products, matching the limits that applied before measured quantities.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function piece(): QuantityRules
     {
@@ -180,7 +180,7 @@ final class MeasuredQuantity
      *
      * @param int|null $available Available stock in base units; null = not capped.
      * @throws MeasuredQuantityException In strict mode, when the quantity breaks a rule.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function normalize(int $quantity, QuantityRules $rules, string $mode = self::MODE_CLAMP, ?int $available = null): int
     {
@@ -227,7 +227,7 @@ final class MeasuredQuantity
      * the price unit has base units (3 for kg, m and l). No exponent, sign or locale separators.
      *
      * @throws MeasuredQuantityException When the input is not such an amount.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function parseAmount(string $input, QuantityRules $rules): int
     {
@@ -250,7 +250,7 @@ final class MeasuredQuantity
      * @param int $quantity Base units.
      * @param int $factor Base units the price refers to.
      * @throws \InvalidArgumentException On negative input, or when the result does not fit an integer.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function lineTotalMinor(int $unitPriceScaled, int $quantity, int $factor): int
     {
@@ -280,7 +280,7 @@ final class MeasuredQuantity
      * Price as an integer of 1e-5 units, the scale of the `s_products` price columns. Never rounded to cents.
      *
      * @throws \InvalidArgumentException On a negative or non-numeric price.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function scalePrice(float|int|string $price): int
     {
@@ -299,7 +299,7 @@ final class MeasuredQuantity
      * Exact decimal string of a quantity in units of `$factor` base units: (2530, 1000) → `2.530`.
      *
      * @param int $factor Power of ten.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function toPriceUnits(int $quantity, int $factor): string
     {
@@ -320,7 +320,7 @@ final class MeasuredQuantity
      * @param int $quantity Base units, normally {@see self::effective()}.
      * @param float|int|string $price Price per price basis.
      * @return array{quantity: string, unit: string, basis: int, unit_price: string}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function forAccounting(int $quantity, float|int|string $price, QuantityRules $rules): array
     {
@@ -342,7 +342,7 @@ final class MeasuredQuantity
      * pieces. The decimals are exact; trailing zeros are dropped.
      *
      * @param string|null $locale Language; the current one when null.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function label(int $quantity, QuantityRules $rules, ?string $locale = null): string
     {
@@ -361,7 +361,7 @@ final class MeasuredQuantity
      *
      * @param string $price Formatted price, e.g. from `sCommerce::convertPrice()`.
      * @param string|null $locale Language; the current one when null.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function unitPriceLabel(string $price, QuantityRules $rules, ?string $locale = null): string
     {
@@ -387,7 +387,7 @@ final class MeasuredQuantity
      * Billable quantity of a stored line: the actual quantity when set, else the ordered one.
      *
      * @param array<string, mixed> $line
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function effective(array $line): int
     {
@@ -407,7 +407,7 @@ final class MeasuredQuantity
      * as do lines without a product weight.
      *
      * @param array<string, mixed> $line Line with rule keys and the per-unit `weight`.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function lineWeight(array $line): ?int
     {
@@ -432,7 +432,7 @@ final class MeasuredQuantity
      *
      * @param array<string, mixed> $line Order-line snapshot.
      * @param float $price Numeric price the caller resolved for the line.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function lineSum(array $line, float $price): float
     {
@@ -456,7 +456,7 @@ final class MeasuredQuantity
      * @param int $weight Product weight per price unit in grams; 0 = none.
      * @param string|null $locale Order language.
      * @return array<string, int|string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function lineFields(QuantityRules $rules, int $quantity, string $price, int $weight = 0, ?string $locale = null): array
     {
@@ -478,7 +478,7 @@ final class MeasuredQuantity
      * @param array<string, mixed> $line
      * @param string|null $locale Order language.
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function refreshLine(array $line, ?string $locale = null): array
     {
@@ -513,7 +513,7 @@ final class MeasuredQuantity
      * @param array<int, mixed> $stored Stored order lines.
      * @param array<int, mixed> $edited Lines posted by the manager form.
      * @return array<int, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function restoreStoredRules(array $stored, array $edited): array
     {
@@ -549,7 +549,7 @@ final class MeasuredQuantity
      * Site defaults of a measure: `product.measures` when valid, else the built-in values.
      *
      * @return array{price_unit: string, price_per: int, step: int, min: int, max: int, tolerance: int, input_decimals: int}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function defaults(string $measure): array
     {
@@ -569,7 +569,7 @@ final class MeasuredQuantity
     /**
      * Rounding of a price unit: `product.quantity_rounding`, then the built-in map, then `up`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function rounding(string $priceUnit): string
     {
@@ -586,7 +586,7 @@ final class MeasuredQuantity
      * Units of a measure, largest first: `[code, base units per unit]`.
      *
      * @return list<array{0: string, 1: int}>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function units(string $measure): array
     {
@@ -596,7 +596,7 @@ final class MeasuredQuantity
     /**
      * Base units per price unit, or null when the unit does not belong to the measure.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function unitFactor(string $measure, string $unit): ?int
     {
@@ -613,7 +613,7 @@ final class MeasuredQuantity
      * Whether a price basis is allowed: weight, length and volume up to one largest unit
      * (per 100 g, per 10 cm, per 1 kg; not per 10 kg); count per 1, 1,000 or 1,000,000.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function validBasis(string $measure, ?int $unitFactor, int $pricePer): bool
     {
@@ -633,7 +633,7 @@ final class MeasuredQuantity
      * @param array<string, mixed> $values Keys of {@see self::DEFAULTS}.
      * @param bool $tracksStock Whether products of the measure track stock (signed INT limit).
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function validateDefaults(string $measure, array $values, bool $tracksStock = true): array
     {
@@ -674,7 +674,7 @@ final class MeasuredQuantity
      * @param array<string, mixed> $previous Stored `product` settings.
      * @param list<string> $errors Receives translation keys of refused values.
      * @return array<string, mixed> Settings to store.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function sanitizeSettings(array $product, array $previous, array &$errors = []): array
     {
@@ -728,7 +728,7 @@ final class MeasuredQuantity
      * @param object $product Stored product; `deposit` should already hold the submitted deposit.
      * @return array<string, int|string|null> Column values; piece products get NULL settings.
      * @throws MeasuredQuantityException When a value is refused.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function productSettings(array $input, object $product): array
     {
@@ -796,7 +796,7 @@ final class MeasuredQuantity
     /**
      * Whether a product appears in a non-deleted order.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function productInOrders(int $productId): bool
     {
@@ -820,7 +820,7 @@ final class MeasuredQuantity
      * A quantity in a unit for people, e.g. `2.53 m`; trailing zeros are trimmed down to `$minDecimals`.
      *
      * @param int $factor Base units per unit, a power of ten.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function formatAmount(int $quantity, int $factor, string $unit, int $minDecimals = 0, ?string $locale = null): string
     {
@@ -834,7 +834,7 @@ final class MeasuredQuantity
      * Translated package string with an English fallback.
      *
      * @param array<string, string|int> $replace
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function translate(string $key, array $replace = [], ?string $locale = null): string
     {

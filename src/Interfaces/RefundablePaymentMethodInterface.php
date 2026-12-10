@@ -7,14 +7,14 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
 /**
  * Payment method that can refund a captured payment from the manager order screen.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface RefundablePaymentMethodInterface extends PaymentMethodInterface
 {
     /**
      * Whether the provider can refund less than the captured amount.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function supportsPartialRefund(): bool;
 
@@ -29,7 +29,7 @@ interface RefundablePaymentMethodInterface extends PaymentMethodInterface
      * @param string $reason Manager-entered reason; may be empty.
      * @param string $idempotencyKey Stable key of this operation; forward it to the provider.
      * @return PaymentOperationResult
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function refund(sOrder $order, sOrderPayment $payment, float $amount, string $reason, string $idempotencyKey): PaymentOperationResult;
 }

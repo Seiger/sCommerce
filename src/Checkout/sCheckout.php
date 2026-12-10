@@ -164,7 +164,7 @@ class sCheckout
      * Whether the checkout needs a delivery method: deliveries are enabled and at least one
      * cart line is shipped. Lines without the `requires_shipping` key are shipped.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function requiresDelivery(): bool
     {

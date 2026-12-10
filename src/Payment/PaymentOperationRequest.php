@@ -6,7 +6,7 @@ use Seiger\sCommerce\Models\sOrderPayment;
 /**
  * Manager payment operation handed to a delegated operation store or a provider lookup.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class PaymentOperationRequest
 {

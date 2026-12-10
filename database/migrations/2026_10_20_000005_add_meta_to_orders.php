@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Project and integration data of an order, e.g. booking fields and the trusted checkout
  * context in `meta.integration`.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     public function up(): void

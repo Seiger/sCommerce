@@ -8,7 +8,7 @@ use Seiger\sCommerce\Models\sOrder;
  * `changes` maps each changed column to `['old' => ..., 'new' => ...]` with model casts
  * applied (JSON columns as arrays). `updated_at` is excluded.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderUpdated extends OrderEvent
 {
@@ -38,7 +38,7 @@ final readonly class OrderUpdated extends OrderEvent
      * Capture an updated order with its changes.
      *
      * @param array<string, array{old: mixed, new: mixed}> $changes Result of {@see self::diff()}.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order, array $changes): self
     {
@@ -51,7 +51,7 @@ final readonly class OrderUpdated extends OrderEvent
      * Eloquent fires `updated` before syncing the original, so old values are still available.
      *
      * @return array<string, array{old: mixed, new: mixed}>
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function diff(sOrder $order): array
     {

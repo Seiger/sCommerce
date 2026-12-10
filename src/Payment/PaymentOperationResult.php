@@ -6,7 +6,7 @@
  * Only `succeeded` applies the completed transition to the ledger; `pending` waits for a
  * webhook with the same `providerRef`; `failed` changes no money fact.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class PaymentOperationResult
 {

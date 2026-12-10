@@ -18,7 +18,7 @@ use Throwable;
  * projection `delivery_info.tracking`. With `shipping.sync_order_status` on, fully shipped or
  * delivered orders also move to SHIPPED or DELIVERED (never backwards, never from COMPLETED or later).
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderShipments
 {
@@ -43,7 +43,7 @@ final class OrderShipments
      * @return sOrderShipment The stored shipment; `wasRecentlyCreated` tells whether it is new.
      * @throws \InvalidArgumentException When the data or its order lines are invalid.
      * @throws ShipmentConflictException When the reference belongs to another order or quantities exceed the order.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function upsert(sOrder $order, ShipmentData $data): sOrderShipment
     {
@@ -74,7 +74,7 @@ final class OrderShipments
      * Apply data to a known shipment with the rules of {@see self::upsert()}. The `source`
      * and `externalRef` of the data are ignored.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function update(sOrderShipment $shipment, ShipmentData $data): sOrderShipment
     {
@@ -95,7 +95,7 @@ final class OrderShipments
      * @param string $status Target status.
      * @param \DateTimeImmutable|null $at When it happened; used for `shipped_at`/`delivered_at`, now by default.
      * @param array<string, mixed> $metadata Merged into the stored metadata.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function setStatus(sOrderShipment $shipment, string $status, ?\DateTimeImmutable $at = null, array $metadata = []): sOrderShipment
     {
@@ -109,7 +109,7 @@ final class OrderShipments
     /**
      * Shipment written by a source system under its own reference.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function findByExternalRef(string $source, string $externalRef): ?sOrderShipment
     {
@@ -119,7 +119,7 @@ final class OrderShipments
     /**
      * Whether the shipments table exists; a positive answer is kept for the process.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function available(): bool
     {
@@ -139,7 +139,7 @@ final class OrderShipments
     /**
      * Whether shipments move the order status (`shipping.sync_order_status`).
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function syncesOrderStatus(): bool
     {
@@ -157,7 +157,7 @@ final class OrderShipments
      * @param sOrder $order Order with its `products` snapshot.
      * @param iterable<sOrderShipment>|null $shipments Shipments of the order; loaded when null.
      * @return array{fullyShipped: bool, fullyDelivered: bool, anySent: bool}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function coverage(sOrder $order, ?iterable $shipments = null): array
     {
@@ -209,7 +209,7 @@ final class OrderShipments
      *
      * Called after every shipment change; safe to call again, e.g. from a reconciliation job.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function project(int $orderId): void
     {
@@ -250,7 +250,7 @@ final class OrderShipments
      *
      * @param iterable<sOrderShipment> $shipments
      * @return list<array{carrier: ?string, number: ?string, url: ?string, status: string, updated_at: ?string}>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function tracking(iterable $shipments): array
     {

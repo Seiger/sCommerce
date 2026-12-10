@@ -95,7 +95,7 @@ class sOrder extends Model
      * Fill the public UUID, keep the checkout context immutable, record domain events after commit,
      * schedule offline settlement on status changes and stock commitment or release.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     protected static function booted(): void
     {
@@ -181,7 +181,7 @@ class sOrder extends Model
     /**
      * Shipments of the order, in creation order.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function shipments(): HasMany
     {
@@ -239,7 +239,7 @@ class sOrder extends Model
      *
      * @param int $status Order status constant value.
      * @return string Lowercase constant name without the `ORDER_STATUS_` prefix, or `unknown`.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function orderStatusKey(int $status): string
     {
@@ -251,7 +251,7 @@ class sOrder extends Model
      *
      * @param int $status Payment status constant value.
      * @return string Lowercase constant name without the `PAYMENT_STATUS_` prefix, or `unknown`.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function paymentStatusKey(int $status): string
     {
@@ -285,7 +285,7 @@ class sOrder extends Model
      * The order as the storefront returns it to the customer who placed it.
      *
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function toCustomerArray(): array
     {
@@ -295,7 +295,7 @@ class sOrder extends Model
     /**
      * Orders of the live environment: everything except trusted test checkouts.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function scopeLive(Builder $query): Builder
     {
@@ -310,7 +310,7 @@ class sOrder extends Model
     /**
      * Orders created by trusted test checkouts.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function scopeTest(Builder $query): Builder
     {
@@ -325,7 +325,7 @@ class sOrder extends Model
     /**
      * Whether the order was created by a trusted test checkout.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function isTest(): bool
     {
@@ -439,7 +439,7 @@ class sOrder extends Model
      * ({@see \Seiger\sCommerce\Services\OrderActualQuantity}). Opt-in for payment methods; sCommerce
      * does not change how existing methods compute their amount.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function authorizationCeiling(): float
     {
@@ -461,7 +461,7 @@ class sOrder extends Model
     /**
      * Whether a column added by a later migration exists; only positive results are cached.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function hasOptionalColumn(string $column): bool
     {

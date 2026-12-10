@@ -12,7 +12,7 @@ use Seiger\sCommerce\Models\sOrder;
  * The context is resolved before the first side effect, stored once in `s_orders.meta.integration`
  * and read back by pay links, payment methods, callbacks and jobs; it cannot change afterwards.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class CheckoutContext
 {
@@ -37,7 +37,7 @@ final class CheckoutContext
      * @param int $actorId Authenticated web or manager user id; 0 for guests.
      * @return array{environment: string, actorId: int, source: string, reference?: string|array, testRecipients?: list<string>}
      * @throws CheckoutContextException When a listener refuses the checkout or returns an invalid context.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function resolve(array $data, string $source, int $actorId): array
     {
@@ -52,7 +52,7 @@ final class CheckoutContext
      *
      * @param array<string, mixed> $data
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function withoutClientFlags(array $data): array
     {
@@ -63,7 +63,7 @@ final class CheckoutContext
      * Persisted context of an order. Orders created before 1.5.0 are live.
      *
      * @return array{environment: string, actorId?: int, source?: string, reference?: string|array, testRecipients?: list<string>}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function of(sOrder $order): array
     {
@@ -81,7 +81,7 @@ final class CheckoutContext
      * so a damaged context never causes live effects.
      *
      * @param sOrder|array<string, mixed>|string|null $order Order, or its raw `meta` value.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function environmentOf(sOrder|array|string|null $order): string
     {
@@ -93,7 +93,7 @@ final class CheckoutContext
     /**
      * Whether live business effects (stock, fulfilment, offline settlement, normal notifications) may run.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function isLive(sOrder $order): bool
     {
@@ -103,7 +103,7 @@ final class CheckoutContext
     /**
      * Store the context in `meta.integration` of an unsaved order, keeping other `meta` keys.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function apply(sOrder $order, array $context): void
     {
@@ -119,7 +119,7 @@ final class CheckoutContext
      * @param array<string, mixed> $context Resolved or persisted context.
      * @param string|array<int, string> $liveRecipients Normal recipients.
      * @return string|array<int, string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function recipients(array $context, string|array $liveRecipients): string|array
     {

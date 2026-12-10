@@ -120,7 +120,7 @@ class sProduct extends Model
      * Writer reported by the next `sCommerce.ProductStockChanged` of this instance, e.g. `manager`
      * or `import`; the event scope source when null. Not persisted.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public ?string $stockSource = null;
 
@@ -166,7 +166,7 @@ class sProduct extends Model
      * How a product is sold: in pieces, or by weight (grams), length (millimetres), volume
      * (millilitres) or count (items, e.g. impressions). See {@see MeasuredQuantity}.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     const MEASURE_PIECE = 0;
     const MEASURE_WEIGHT = 1;
@@ -227,7 +227,7 @@ class sProduct extends Model
      *
      * @param int $optionId Cart option id; 0 = none.
      * @return array{shipping: bool, inventory: bool}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function fulfilment(int $optionId = 0): array
     {
@@ -253,7 +253,7 @@ class sProduct extends Model
     /**
      * Whether the product is sold by weight, length, volume or count.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function isMeasured(): bool
     {
@@ -263,7 +263,7 @@ class sProduct extends Model
     /**
      * Effective quantity rules: product columns, then the site defaults. Memoized per instance.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function quantityRules(): QuantityRules
     {
@@ -366,7 +366,7 @@ class sProduct extends Model
      * Percent/underscore retain LIKE wildcard semantics. An absent search leaves
      * the query unchanged; normalized empty input adds phrase scores without filtering.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @param \Illuminate\Database\Eloquent\Builder $builder The query builder object
      * @return \Illuminate\Database\Eloquent\Builder The modified query builder object
      */
@@ -807,7 +807,7 @@ class sProduct extends Model
      * Gets the price attribute of the sProduct.
      * Formats the price based on configuration values.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @return string The formatted price of the product.
      * @throws ErrorException if configuration values are not set.
      */
@@ -836,7 +836,7 @@ class sProduct extends Model
     /**
      * Convert the price to the specified currency and format it as a string.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @param string $currency The target currency.
      * @return string The formatted price.
      */
@@ -849,7 +849,7 @@ class sProduct extends Model
      * The price of the manager product list ({@see activePricingPriceToNumber()} or {@see priceToNumber()})
      * without VAT and the included retail excise, formatted in `$currency`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function priceNetTo(string $currency): string
     {
@@ -904,7 +904,7 @@ class sProduct extends Model
      * Gets the price special attribute of the sProduct.
      * Formats the price based on configuration values.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @return string The formatted price of the product.
      * @throws ErrorException if configuration values are not set.
      */
@@ -916,7 +916,7 @@ class sProduct extends Model
     /**
      * Convert the price special to the specified currency and format it as a string.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @param string $currency The target currency.
      * @return string The formatted price.
      */
@@ -1016,7 +1016,7 @@ class sProduct extends Model
      * Gets the old price attribute of the sProduct.
      * Formats the price based on configuration values.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @return string The formatted price of the product.
      * @throws ErrorException if configuration values are not set.
      */
@@ -1049,7 +1049,7 @@ class sProduct extends Model
      * @param string|null $currency Display currency; the current currency by default.
      * @param int $optionId Cart option id; 0 = none.
      * @return array<string, float|string> Keys such as `priceNet`, `priceGross`, `displayPrice` and `vatRate`.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function vatPricing(?string $currency = null, int $optionId = 0): array
     {
@@ -1058,55 +1058,55 @@ class sProduct extends Model
         return VatDisplay::pricing($this, $this->priceToNumber($currency), $this->oldPriceToNumber($currency), $currency, $optionId);
     }
 
-    /** VAT rate in percent. @since 1.5.0 */
+    /** VAT rate in percent. @since 1.4.0 */
     public function getVatRateAttribute(): float
     {
         return VatDisplay::rate($this);
     }
 
-    /** Formatted price without VAT. @since 1.5.0 */
+    /** Formatted price without VAT. @since 1.4.0 */
     public function getPriceNetAttribute(): string
     {
         return $this->vatPricing()['priceNet'];
     }
 
-    /** Price without VAT in the current currency. @since 1.5.0 */
+    /** Price without VAT in the current currency. @since 1.4.0 */
     public function getPriceNetAsFloatAttribute(): float
     {
         return $this->vatPricing()['priceNetAsFloat'];
     }
 
-    /** Formatted price with VAT (the stored price). @since 1.5.0 */
+    /** Formatted price with VAT (the stored price). @since 1.4.0 */
     public function getPriceGrossAttribute(): string
     {
         return $this->vatPricing()['priceGross'];
     }
 
-    /** Price with VAT in the current currency. @since 1.5.0 */
+    /** Price with VAT in the current currency. @since 1.4.0 */
     public function getPriceGrossAsFloatAttribute(): float
     {
         return $this->vatPricing()['priceGrossAsFloat'];
     }
 
-    /** Formatted price in the visitor's VAT display mode. @since 1.5.0 */
+    /** Formatted price in the visitor's VAT display mode. @since 1.4.0 */
     public function getDisplayPriceAttribute(): string
     {
         return $this->vatPricing()['displayPrice'];
     }
 
-    /** Price in the visitor's VAT display mode. @since 1.5.0 */
+    /** Price in the visitor's VAT display mode. @since 1.4.0 */
     public function getDisplayPriceAsFloatAttribute(): float
     {
         return $this->vatPricing()['displayPriceAsFloat'];
     }
 
-    /** Formatted old price without VAT; empty without an old price. @since 1.5.0 */
+    /** Formatted old price without VAT; empty without an old price. @since 1.4.0 */
     public function getOldPriceNetAttribute(): string
     {
         return $this->vatPricing()['oldPriceNet'];
     }
 
-    /** Formatted old price in the visitor's VAT display mode; empty without an old price. @since 1.5.0 */
+    /** Formatted old price in the visitor's VAT display mode; empty without an old price. @since 1.4.0 */
     public function getDisplayOldPriceAttribute(): string
     {
         return $this->vatPricing()['displayOldPrice'];
@@ -1115,7 +1115,7 @@ class sProduct extends Model
     /**
      * Convert the old price to the specified currency and format it as a string.
      *
-     * @since 1.0.12
+     * @since 1.0.0
      * @param string $currency The target currency.
      * @return string The formatted price.
      */
@@ -1211,7 +1211,7 @@ class sProduct extends Model
      * The default mode keeps the historical retail behavior. Wholesale pricing
      * uses the same special-over-regular rule, but with the opt price fields.
      *
-     * @since 1.0.12
+     * @since 1.1.1
      */
     protected function getPricePair(string $priceMode = 'auto'): array
     {
@@ -1230,7 +1230,7 @@ class sProduct extends Model
     /**
      * Normalize external pricing mode aliases to internal values.
      *
-     * @since 1.0.12
+     * @since 1.1.1
      */
     protected function normalizePriceMode(string $priceMode = 'auto'): string
     {

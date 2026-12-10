@@ -6,7 +6,7 @@
  * Pass it to {@see PaymentFlow::record()}. Entries are deduplicated by
  * `(provider, providerRef)`: repeat the same pair for every status update of one payment.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class LedgerEntry
 {

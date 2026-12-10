@@ -7,7 +7,7 @@ use Seiger\sCommerce\Models\sOrder;
  *
  * This is a projection on the order, not a payment fact: it never means that money was captured.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderPaymentStatusChanged extends OrderEvent
 {
@@ -34,7 +34,7 @@ final readonly class OrderPaymentStatusChanged extends OrderEvent
     /**
      * Capture a payment status transition.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order, int $oldPaymentStatus, int $newPaymentStatus): self
     {

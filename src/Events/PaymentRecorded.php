@@ -7,7 +7,7 @@ use Seiger\sCommerce\Models\sOrderPayment;
  *
  * Never merged away by coalescing.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class PaymentRecorded extends PaymentEvent
 {
@@ -19,7 +19,7 @@ final readonly class PaymentRecorded extends PaymentEvent
     /**
      * Capture a newly created ledger row.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrderPayment $payment): self
     {

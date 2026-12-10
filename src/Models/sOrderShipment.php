@@ -13,7 +13,7 @@ use Seiger\sCommerce\Services\OrderShipments;
  * One parcel or delivery of an order with its carrier tracking. Write rows through
  * {@see OrderShipments}, which validates quantities and status transitions.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 class sOrderShipment extends Model
 {
@@ -75,7 +75,7 @@ class sOrderShipment extends Model
     /**
      * Fill the UUID, record `sCommerce.ShipmentUpdated` after commit and project the order.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     protected static function booted(): void
     {
@@ -115,7 +115,7 @@ class sOrderShipment extends Model
      * List of shipment statuses with labels.
      *
      * @return array<string, string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function listStatuses(): array
     {

@@ -3,7 +3,7 @@
 /**
  * A manager payment action was refused before any provider call.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class PaymentActionException extends \RuntimeException
 {

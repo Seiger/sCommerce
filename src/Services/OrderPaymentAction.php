@@ -35,7 +35,7 @@ use Throwable;
  * Results are recorded only through {@see PaymentFlow}. An uncertain provider result stays
  * `unknown` until the method can look it up ({@see PaymentOperationLookupInterface}).
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderPaymentAction
 {
@@ -75,7 +75,7 @@ final class OrderPaymentAction
     /**
      * Whether a payment method can run an action.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function supports(PaymentMethodInterface $method, string $action): bool
     {
@@ -97,7 +97,7 @@ final class OrderPaymentAction
     /**
      * Whether a capture may take an amount below the authorized one.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function partialCapture(PaymentMethodInterface $method): bool
     {
@@ -118,7 +118,7 @@ final class OrderPaymentAction
      * @return array{rows: list<array{payment: sOrderPayment, partialCapture: bool, parentProviderRef: ?string, refundable: ?string, capturable: ?string, actions: array<string, string>}>,
      *               operations: list<sPaymentOperation>, orderActions: array<string, string>, partialCapture: bool,
      *               totals: ?array{total: string, paid: string, refunded: string, due: string, receivable: string, overpaid: string, returnable: string, currency: string}}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function panel(sOrder $order): array
     {
@@ -192,7 +192,7 @@ final class OrderPaymentAction
     /**
      * Whether the current manager holds the permissions of an action.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function permitted(string $action): bool
     {
@@ -202,7 +202,7 @@ final class OrderPaymentAction
     /**
      * Issue a form nonce bound to one order, payment and action.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function issueNonce(int $orderId, int $paymentId, string $action): string
     {
@@ -219,7 +219,7 @@ final class OrderPaymentAction
      *
      * Nonces stay valid after use, so a resubmitted form returns the original operation.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function nonceMatches(string $nonce, int $orderId, int $paymentId, string $action): bool
     {
@@ -241,7 +241,7 @@ final class OrderPaymentAction
      * @return array{state: string, message: string, operation: ?sPaymentOperation, payment: ?sOrderPayment}
      *               `state` is the operation state; `message` a safe provider message or empty.
      * @throws PaymentActionException When the action is refused before the provider call.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function run(string $action, sOrder $order, sOrderPayment $payment, string $nonce, ?float $amount, string $reason, int $actorId): array
     {
@@ -316,7 +316,7 @@ final class OrderPaymentAction
      * @param string $note Manager note, e.g. a receipt number.
      * @return array{state: string, message: string, operation: null, payment: sOrderPayment}
      * @throws PaymentActionException When the amount or action is not allowed.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function recordOffline(string $action, sOrder $order, string $nonce, float $amount, string $note, int $actorId): array
     {
@@ -436,7 +436,7 @@ final class OrderPaymentAction
      * at the provider. Called by the payment reconciliation worker; never resends a request.
      *
      * @return int Number of operations that reached a final state.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function recover(int $limit = 100): int
     {
@@ -948,7 +948,7 @@ final class OrderPaymentAction
      * Replaces a caller's stale status, cost and deletion state so a previously issued
      * form cannot charge an order that was closed before this transaction acquired the lock.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     private function lockOrder(sOrder $order): void
     {

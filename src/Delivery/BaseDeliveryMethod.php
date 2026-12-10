@@ -37,7 +37,7 @@ abstract class BaseDeliveryMethod implements DeliveryMethodInterface
      * Currency of {@see calculateCost()}: the currency of the method's settings row, else the main shop currency.
      * Checkout converts the cost into the order currency.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function getCostCurrency(): string
     {

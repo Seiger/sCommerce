@@ -6,7 +6,7 @@ use Seiger\sCommerce\Models\sOrder;
  * `settle_on_statuses` setting of offline payment methods.
  *
  * @see \Seiger\sCommerce\Interfaces\OfflineSettlementPaymentMethodInterface
- * @since 1.5.0
+ * @since 1.4.0
  */
 trait OfflineSettlementSettings
 {
@@ -14,7 +14,7 @@ trait OfflineSettlementSettings
      * Settings group with the order statuses that settle the unpaid balance.
      *
      * @return array<string, array<string, mixed>>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     protected function offlineSettlementSettings(): array
     {

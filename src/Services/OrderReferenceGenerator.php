@@ -15,7 +15,7 @@ class OrderReferenceGenerator
     /**
      * Generate the next order reference string.
      *
-     * @since 1.0.11
+     * @since 1.0.9
      * @return string
      */
     public function generate(?int $orderId = null): string

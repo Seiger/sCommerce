@@ -27,14 +27,14 @@ class PaymentFlow
      * Reserved metadata key for ledger context (parent payment, event scope, transitions).
      * Callers cannot write it.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public const CONTEXT_KEY = '_ledger';
 
     /**
      * Maximum size of caller metadata, in bytes of JSON.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public const MAX_METADATA_BYTES = 65536;
 
@@ -114,7 +114,7 @@ class PaymentFlow
      * @return LedgerResult
      * @throws \InvalidArgumentException When the entry is invalid or its currency differs from the order currency.
      * @throws LedgerConflictException When the reference belongs to a different payment.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function record(sOrder $order, LedgerEntry $entry): LedgerResult
     {
@@ -151,7 +151,7 @@ class PaymentFlow
      * Record an authorization that is not captured yet; methodKey binds its configured instance.
      * Supply methodKey and methodId together from the provider object for a new binding.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function recordAuthorized(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
@@ -162,7 +162,7 @@ class PaymentFlow
      * Record a failed payment attempt, optionally bound to its configured methodKey.
      * Supply methodKey and methodId together from the provider object for a new binding.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function recordFailed(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
@@ -173,7 +173,7 @@ class PaymentFlow
      * Cancel a recorded payment, for example a voided authorization.
      *
      * @throws \OutOfBoundsException When no entry with this reference exists yet.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function recordCanceled(sOrder $o, string $provider, string $providerRef, array $metadata = []): LedgerResult
     {
@@ -187,7 +187,7 @@ class PaymentFlow
      * @param string|null $parentProviderRef `providerRef` of the original payment on the same order.
      * @param string|null $methodKey Trusted instance key; omitted refunds inherit the parent binding.
      * @param int|null $methodId Matching configured row id; required with a new methodKey binding.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function recordRefunded(sOrder $o, float $amount, string $currency, string $provider, string $refundRef, ?string $parentProviderRef = null, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
@@ -198,7 +198,7 @@ class PaymentFlow
      * Mark a recorded payment as disputed.
      *
      * @throws \OutOfBoundsException When no entry with this reference exists yet.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function recordDisputed(sOrder $o, string $provider, string $providerRef, array $metadata = []): LedgerResult
     {
@@ -208,7 +208,7 @@ class PaymentFlow
     /**
      * Find a ledger entry by provider namespace and reference.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function findByProviderRef(string $provider, string $providerRef): ?sOrderPayment
     {
@@ -222,7 +222,7 @@ class PaymentFlow
     /**
      * Ledger totals of an order in the order currency, with the next installment of its payment schedule.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function summary(sOrder $order): PaymentSummary
     {
@@ -330,7 +330,7 @@ class PaymentFlow
      * @param int $managerId Manager user id.
      * @return array<string, mixed> Order history entry describing the change.
      * @throws \InvalidArgumentException For "partially paid", with a translated message.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function applyManagerOverride(sOrder $order, int $orderPaymentStatus, int $managerId): array
     {
@@ -444,7 +444,7 @@ class PaymentFlow
      * Re-project the payment status of an order with ledger rows after its cost changed, once
      * the change commits. Orders without rows keep their status.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function resyncAfterCostChange(sOrder $order): void
     {
@@ -473,7 +473,7 @@ class PaymentFlow
      *
      * @param mixed $value Raw or cast `metadata` value.
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function normalizeMetadata(mixed $value): array
     {
@@ -495,7 +495,7 @@ class PaymentFlow
     /**
      * Convert a decimal amount to integer minor units (cents).
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function toMinor(mixed $amount): int
     {

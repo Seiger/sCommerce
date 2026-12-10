@@ -129,7 +129,7 @@ class sCommerceServiceProvider extends ServiceProvider
      * Supply the product policy to sGallery when the installed version supports it.
      * Site policies take precedence, including an explicit opt-out.
      *
-     * @since 1.5.0
+     * @since 1.4.2
      */
     protected function registerProductGalleryPolicy(): void
     {

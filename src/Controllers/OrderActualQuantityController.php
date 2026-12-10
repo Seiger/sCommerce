@@ -14,7 +14,7 @@ use Seiger\sCommerce\Services\ManagerAccess;
 /**
  * Manager endpoint of the "Actual" input of a measured order line.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderActualQuantityController
 {
@@ -32,7 +32,7 @@ final class OrderActualQuantityController
      * Set the actual quantity of one line from `order`, `line_key`, `amount` (price unit) and
      * `over_tolerance`, with the CSRF token and the form nonce.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      * Requires action permission, physical POST and body/header CSRF before effects.
      */
     public function handle(Request $request): JsonResponse

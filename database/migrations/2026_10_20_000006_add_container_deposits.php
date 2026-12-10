@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Returnable container deposits: the deposit per product unit and the journal of container
  * returns (refunded in cash or credited to an order), with or without a source order.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration {
     public function up(): void

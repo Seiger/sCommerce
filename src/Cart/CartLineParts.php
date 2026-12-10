@@ -13,7 +13,7 @@ use Seiger\sCommerce\Facades\sCommerce;
  * `{productId}:{optionId}:{part key}`, its price, an optional label and an opaque `allocation`
  * that stock providers read when they commit the order. sCommerce does not interpret allocations.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class CartLineParts
 {
@@ -38,7 +38,7 @@ final class CartLineParts
      * @param string $currency Display currency of the prices.
      * @return list<array{key: string, quantity: int, priceAsFloat: float|null, oldPriceAsFloat: float|null, label: string|null, allocation: array|null}>|null
      * @throws \UnexpectedValueException When the listener response is not a valid split of `$quantity`.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function resolve(object $product, int $optionId, int $quantity, array $pricing, string $currency): ?array
     {
@@ -66,7 +66,7 @@ final class CartLineParts
      * @param array<string, mixed> $pricing Entry pricing.
      * @param array{priceAsFloat: float|null, oldPriceAsFloat: float|null} $part
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function pricing(array $pricing, array $part, string $currency): array
     {
@@ -90,7 +90,7 @@ final class CartLineParts
      * @param array{key: string, label: string|null, allocation: array|null} $part
      * @param int $cartQuantity Quantity of the whole cart entry, the value a quantity control changes.
      * @return array<string, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function apply(array $line, array $part, int $cartQuantity): array
     {
@@ -114,7 +114,7 @@ final class CartLineParts
      * @param array<int, mixed> $stored Stored order lines.
      * @param array<int, mixed> $edited Lines posted by the manager form.
      * @return array<int, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function restoreStored(array $stored, array $edited): array
     {

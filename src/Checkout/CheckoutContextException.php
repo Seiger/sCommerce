@@ -6,7 +6,7 @@
  *
  * The message is safe to show to the customer.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class CheckoutContextException extends \RuntimeException
 {

@@ -26,7 +26,7 @@ use Throwable;
  * Enable it only when no other owner (an ERP receipt import or a financial package) settles
  * the same method. Test orders are never settled.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OfflineSettlement
 {
@@ -46,7 +46,7 @@ final class OfflineSettlement
     /**
      * Schedule settlement after the status change of `$order` commits and its operation ends.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function schedule(sOrder $order): void
     {
@@ -64,7 +64,7 @@ final class OfflineSettlement
      * Order statuses that settle a payment method; empty when disabled.
      *
      * @return list<int>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function statusesOf(PaymentMethodInterface $method): array
     {
@@ -83,7 +83,7 @@ final class OfflineSettlement
      * reserved across methods before calculating the automatic receipt.
      *
      * @return LedgerResult|null The recorded capture, or null when nothing was settled.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function settle(int $orderId): ?LedgerResult
     {
@@ -123,7 +123,7 @@ final class OfflineSettlement
      * Settle orders whose settlement was missed, e.g. after a failure or a direct status write.
      *
      * @return int Number of settled orders.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function reconcile(): int
     {

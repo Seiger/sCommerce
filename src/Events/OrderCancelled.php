@@ -7,7 +7,7 @@ use Seiger\sCommerce\Models\sOrder;
  *
  * Never merged away by coalescing.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class OrderCancelled extends OrderEvent
 {
@@ -33,7 +33,7 @@ final readonly class OrderCancelled extends OrderEvent
     /**
      * Capture a cancellation.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function from(sOrder $order, int $previousStatus): self
     {

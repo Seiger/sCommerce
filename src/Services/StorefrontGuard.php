@@ -9,7 +9,7 @@ use Seiger\sCommerce\Facades\sCommerce;
  * Checks of anonymous storefront requests: which products may be bought and how many orders
  * one client may place.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class StorefrontGuard
 {
@@ -20,7 +20,7 @@ final class StorefrontGuard
      * Whether a product can be put in the cart or ordered: it exists and is published.
      * Objects without a `published` attribute count as published.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function purchasable(?object $product): bool
     {
@@ -36,7 +36,7 @@ final class StorefrontGuard
      * from its IP address in {@see ORDER_WINDOW}. 0 disables the limit. Without a cache store
      * orders are allowed, so a cache fault never stops sales.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function orderAllowed(): bool
     {
@@ -48,7 +48,7 @@ final class StorefrontGuard
     /**
      * Count a placed order against the client's limit.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function orderPlaced(): void
     {

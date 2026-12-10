@@ -54,7 +54,7 @@ this browser middleware; callback authentication remains the payment method's jo
 
 ## CSV uploads
 
-CSV import uses sTask 2.4 or newer. New CSV uploads go to `storage/uploads`.
+CSV import uses sTask 2.3.3 or newer. New CSV uploads go to `storage/uploads`.
 `storage/stask/uploads` is deprecated for uploads but remains an approved source
 for explicitly registered legacy files. Other workers migrate independently.
 

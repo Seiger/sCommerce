@@ -19,7 +19,7 @@ use Seiger\sCommerce\Models\sOrder;
  * - `manual`: not requested at checkout; payable by pay link at any time;
  * - `on_status:<int>`: payable once the order has reached that order status.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class PaymentSchedule
 {
@@ -37,7 +37,7 @@ final class PaymentSchedule
      *
      * @return list<array{id: string, kind: string, amount: float, due: string, label?: string}> Validated schedule; empty for full payment.
      * @throws \InvalidArgumentException When a listener returns an invalid schedule.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function resolve(sOrder $order): array
     {
@@ -68,7 +68,7 @@ final class PaymentSchedule
      * @param mixed $cost Order cost.
      * @return list<array{id: string, kind: string, amount: float, due: string, label?: string}>
      * @throws \InvalidArgumentException
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function normalize(array $schedule, mixed $cost): array
     {
@@ -106,7 +106,7 @@ final class PaymentSchedule
      *
      * @param sOrder|array<string, mixed> $order Order model or its array form.
      * @return list<array{id: string, kind: string, amount: float, due: string, label?: string}>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function of(sOrder|array $order): array
     {
@@ -131,7 +131,7 @@ final class PaymentSchedule
      * @param int $balanceDueMinor Order cost minus net received money in minor units.
      * @param int|null $totalMinor Current order cost in minor units.
      * @return array{id: string, kind: string, amount: float, amountMinor: int, due: string, label?: string}|null
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function next(array $schedule, int $allocatedMinor, int $balanceDueMinor, ?int $totalMinor = null): ?array
     {
@@ -173,7 +173,7 @@ final class PaymentSchedule
      * Closed orders cannot request an installment even with a previously computed summary.
      *
      * @return array{id: string, kind: string, amount: float, amountMinor: int, due: string, label?: string}|null
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function nextPayment(sOrder $order, PaymentSummary $summary): ?array
     {
@@ -192,7 +192,7 @@ final class PaymentSchedule
      * Whether an installment may be requested now.
      *
      * @param array<string, mixed> $installment Item from {@see self::next()}.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function isDue(array $installment, sOrder $order): bool
     {
@@ -220,7 +220,7 @@ final class PaymentSchedule
      * @param array<string, mixed> $installment Item from {@see self::next()}.
      * @return array{kind: string, amount: float, currency: string, orderIdentifier: string, scheduleItem: string, key: string}
      *         `key` is stable per order, installment and amount; providers may use it to deduplicate payment sessions.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function paymentRequest(sOrder $order, array $installment): array
     {
@@ -239,7 +239,7 @@ final class PaymentSchedule
     /**
      * Whether a payment method honours `payment_request`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function supports(?PaymentMethodInterface $method): bool
     {

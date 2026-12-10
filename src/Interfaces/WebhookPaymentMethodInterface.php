@@ -6,7 +6,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Payment method that receives provider webhooks at `payment-callback/{method}[/{identifier}]`.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 interface WebhookPaymentMethodInterface extends PaymentMethodInterface
 {
@@ -16,7 +16,7 @@ interface WebhookPaymentMethodInterface extends PaymentMethodInterface
      *
      * @param Request $request Incoming callback.
      * @return bool Whether this method should handle the request.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function matchesWebhook(Request $request): bool;
 
@@ -26,7 +26,7 @@ interface WebhookPaymentMethodInterface extends PaymentMethodInterface
      *
      * @param Request $request Incoming callback.
      * @return Response Returned to the provider unchanged.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function handleWebhook(Request $request): Response;
 }

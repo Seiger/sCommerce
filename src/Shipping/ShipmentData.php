@@ -6,7 +6,7 @@
  * When the shipment already exists, `null` values keep the stored carrier, service, tracking,
  * items and dates; `metadata` is merged into the stored metadata.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final readonly class ShipmentData
 {

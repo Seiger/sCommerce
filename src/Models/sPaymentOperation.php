@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * called. `in_flight`, `pending` and `unknown` operations reserve their amount.
  * External audit rows never enter provider recovery; their ledger write is atomic.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 class sPaymentOperation extends Model
 {

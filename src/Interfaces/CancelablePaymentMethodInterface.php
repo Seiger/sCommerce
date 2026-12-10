@@ -7,7 +7,7 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
 /**
  * Payment method that can void an authorization or cancel a pending payment.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface CancelablePaymentMethodInterface extends PaymentMethodInterface
 {
@@ -19,7 +19,7 @@ interface CancelablePaymentMethodInterface extends PaymentMethodInterface
      * @param string $reason Manager-entered reason; may be empty.
      * @param string $idempotencyKey Stable key of this operation; forward it to the provider.
      * @return PaymentOperationResult
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function cancel(sOrder $order, sOrderPayment $payment, string $reason, string $idempotencyKey): PaymentOperationResult;
 }

@@ -8,7 +8,7 @@ use Seiger\sCommerce\Facades\sCommerce;
  * Only the products part of the cost changes; what checkout added on top of the products
  * (delivery cost, surcharges, discounts) is kept.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderCostRecalculator
 {
@@ -17,7 +17,7 @@ final class OrderCostRecalculator
      * @param array<int, array<string, mixed>> $oldProducts Stored order products.
      * @param array<int, array<string, mixed>> $newProducts Edited order products.
      * @param string $currency Order currency.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function recalculate(float|int|string $oldCost, array $oldProducts, array $newProducts, string $currency): float
     {
@@ -32,7 +32,7 @@ final class OrderCostRecalculator
      * quantity and the exact rounding of {@see MeasuredQuantity::lineSum()}.
      *
      * @param array<int, mixed> $products
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function productsCost(array $products, string $currency): float
     {

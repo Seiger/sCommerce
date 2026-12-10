@@ -7,7 +7,7 @@
  * method does not implement this interface, so a method that always charges the order
  * cost cannot overcollect.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface InstallmentPaymentMethodInterface extends PaymentMethodInterface
 {

@@ -9,7 +9,7 @@ use Seiger\sTask\Models\sWorker;
  * Marks orders whose stock was committed (`product.inventory_commit`) and registers the hidden
  * sTask worker that retries missed stock commits and releases.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration
 {

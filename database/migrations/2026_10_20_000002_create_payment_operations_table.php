@@ -12,7 +12,7 @@ use Seiger\sTask\Models\sWorker;
  * An operation row is persisted before the provider call, so a retry or a crash never
  * repeats a money movement. The ledger (`s_order_payments`) records only money facts.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 return new class extends Migration
 {

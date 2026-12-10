@@ -530,7 +530,7 @@ public function validatePayment(array $data): bool
 
 Processes the payment. Return `true`/`false` or an array with details.
 
-Since 1.5.0, `$data['checkout_context']` carries the order's trusted checkout context, from checkout and from pay links that send `order`. Use sandbox credentials when its `environment` is `test` and live credentials otherwise; never decide from the current user or from request data. See [Trusted checkout context](../events.md#trusted-checkout-context).
+Since 1.4.0, `$data['checkout_context']` carries the order's trusted checkout context, from checkout and from pay links that send `order`. Use sandbox credentials when its `environment` is `test` and live credentials otherwise; never decide from the current user or from request data. See [Trusted checkout context](../events.md#trusted-checkout-context).
 
 ```php
 public function processPayment(array $data): array|bool
@@ -584,7 +584,7 @@ public function defineCredentials(): array
 
 When the manager saves the method, sCommerce calls `prepareCredentials(array $data): string` and stores the returned JSON. `BasePaymentMethod` already implements it and keeps only the fields declared in `defineCredentials()`. A class that does not extend `BasePaymentMethod` must provide this method too, although `PaymentMethodInterface` does not declare it in 1.x.
 
-Credentials are stored in `s_payment_methods.credentials`. Since 1.5.0 the migration `2026_10_20_000001_rename_payment_method_credentials_column` renames the legacy column whose first letter was Cyrillic U+0441. Read and write credentials through the model with `sPaymentMethod::CREDENTIALS`; the model maps both spellings to the existing column before and after the migration. Deploy the updated code before running the migration. Direct SQL and old code that bypass the model must use the new column name after migration. If both columns already exist, the migration copies values only into empty `credentials` fields. When the two columns hold different values, it keeps the legacy column and logs the affected payment method ids so that you can resolve them manually.
+Credentials are stored in `s_payment_methods.credentials`. Since 1.3.15 the migration `2026_10_20_000001_rename_payment_method_credentials_column` renames the legacy column whose first letter was Cyrillic U+0441. Read and write credentials through the model with `sPaymentMethod::CREDENTIALS`; the model maps both spellings to the existing column before and after the migration. Deploy the updated code before running the migration. Direct SQL and old code that bypass the model must use the new column name after migration. If both columns already exist, the migration copies values only into empty `credentials` fields. When the two columns hold different values, it keeps the legacy column and logs the affected payment method ids so that you can resolve them manually.
 
 #### `defineSettings(): array`
 
@@ -952,7 +952,7 @@ Use `sCommerce.PaymentRecorded`, `sCommerce.PaymentStatusChanged` and `sCommerce
 
 ## Manager payment operations
 
-Since 1.5.0, the manager order screen shows a **Payments** panel with the ledger rows of the order. A payment method can add **Capture**, **Refund** and **Cancel** buttons by implementing optional interfaces. Implement only what the provider supports:
+Since 1.4.0, the manager order screen shows a **Payments** panel with the ledger rows of the order. A payment method can add **Capture**, **Refund** and **Cancel** buttons by implementing optional interfaces. Implement only what the provider supports:
 
 | Interface | Method | Button shown for |
 |---|---|---|
@@ -1115,7 +1115,7 @@ Third-party offline methods opt in by implementing the marker `OfflineSettlement
 
 ## Returnable container deposits
 
-Since 1.5.0, a product can carry a returnable container deposit, for example a water bottle. The deposit is not a discount and not part of the goods price: it is charged on top of the price and is outside VAT. When the customer hands over empty containers in exchange, the exchanged units carry no new deposit; the price of the goods does not change.
+Since 1.4.0, a product can carry a returnable container deposit, for example a water bottle. The deposit is not a discount and not part of the goods price: it is charged on top of the price and is outside VAT. When the customer hands over empty containers in exchange, the exchanged units carry no new deposit; the price of the goods does not change.
 
 | Operation | Amount |
 |---|---|

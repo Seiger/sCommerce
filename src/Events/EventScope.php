@@ -7,7 +7,7 @@
  * scope is open, committed events are buffered; only the outermost scope flushes
  * them, so one business operation produces one coalesced set of events.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final class EventScope
 {
@@ -38,7 +38,7 @@ final class EventScope
      * @param string|null $causationId Id of the event/command/operation that caused the write (max 64 chars); inherited when null.
      * @param string|null $integrationActor Opaque package name that performs the write; inherited when null.
      * @return self
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function begin(string $source, int $actorId = 0, ?string $correlationId = null, ?string $causationId = null, ?string $integrationActor = null): self
     {
@@ -70,7 +70,7 @@ final class EventScope
      *
      * Ending a scope also closes scopes that were left open inside it.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function end(): void
     {
@@ -115,7 +115,7 @@ final class EventScope
      *
      * @param callable $task Work to run.
      * @param string|null $key Deduplication key; a later task with the same key replaces the earlier one.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function defer(callable $task, ?string $key = null): void
     {
@@ -144,7 +144,7 @@ final class EventScope
      * @param string|null $causationId Id of the causing event/command/operation.
      * @param string|null $integrationActor Opaque package name that performs the write.
      * @return mixed The callback result.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function run(string $source, int $actorId, callable $callback, ?string $correlationId = null, ?string $causationId = null, ?string $integrationActor = null): mixed
     {
@@ -160,7 +160,7 @@ final class EventScope
      * Context of the innermost open scope, or the `system` defaults.
      *
      * @return array{source: string, actorId: int, correlationId: ?string, causationId: ?string, integrationActor: ?string}
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function current(): array
     {
@@ -178,7 +178,7 @@ final class EventScope
     /**
      * Whether any scope is open.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function active(): bool
     {

@@ -1,5 +1,7 @@
 # Refunds, configured accounts and external records
 
+> Version 1.5.0 is planned and unreleased. See the [API release policy](../../developer-guide.md).
+
 Since 1.5.0, a ledger payment owns its configured payment instance independently of the order's current `payment_info.method`. Each manager row uses that instance's capture/refund/cancel capabilities and partial-capture flag.
 
 ## Bind the original payment

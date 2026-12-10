@@ -6,7 +6,7 @@ use Seiger\sCommerce\Models\sProduct;
 /**
  * Apply manager role permissions to the gallery on the sCommerce product tab.
  *
- * @since 1.5.0
+ * @since 1.4.2
  */
 final class ProductGalleryPolicy
 {
@@ -20,7 +20,7 @@ final class ProductGalleryPolicy
      * @param string $block Gallery block identifier.
      * @param Core $cms Evolution manager permission provider.
      * @return bool Whether to allow the requested operation on the product gallery.
-     * @since 1.5.0
+     * @since 1.4.2
      */
     public static function allows(string $action, int $parent, string $block, Core $cms): bool
     {

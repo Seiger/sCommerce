@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * Existing optional fields and longer message types are preserved so the migration
  * also supports stores that previously applied these changes manually.
  *
- * @since 1.4.0
+ * @since 1.3.8
  */
 return new class extends Migration
 {
@@ -21,7 +21,7 @@ return new class extends Migration
      * capacity; MySQL/MariaDB text is widened to mediumtext.
      *
      * @return void
-     * @since 1.4.0
+     * @since 1.3.8
      */
     public function up(): void
     {
@@ -64,7 +64,7 @@ return new class extends Migration
      * non-destructive on rollback; reapplying it remains safe.
      *
      * @return void
-     * @since 1.4.0
+     * @since 1.3.8
      */
     public function down(): void
     {

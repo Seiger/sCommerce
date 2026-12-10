@@ -10,7 +10,7 @@ use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\OrderStatusUpdater;
 use Seiger\sCommerce\Services\ManagerAccess;
 
-/** Manager-only POST endpoint with action permissions and CSRF before business effects. @since 1.5.0 */
+/** Manager-only POST endpoint with action permissions and CSRF before business effects. @since 1.3.8 */
 final class OrderBulkStatusController
 {
     public const MAX_ORDERS = 500;
@@ -20,7 +20,7 @@ final class OrderBulkStatusController
      * The common policy requires physical POST, its role permission and body/header
      * CSRF; the endpoint retains its business validation, nonce and response contract.
      * @param Request $request Current manager request.
-     * @since 1.5.0
+     * @since 1.3.8
      */
     public function handle(Request $request): JsonResponse
     {
@@ -34,7 +34,7 @@ final class OrderBulkStatusController
     /**
      * Validate the selection and update statuses inside the bulk-status event scope.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     private function process(Request $request, int $managerId): JsonResponse
     {

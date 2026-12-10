@@ -191,7 +191,7 @@ trait HasPhysicalAttributes
     /**
      * Same as {@see self::physicalLabel()}, with the unit symbol and decimal separator of the language.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      * @param string $alias One of the five physical attribute aliases.
      * @param int $value Measurement in grams, millimetres or millilitres.
      * @param string|null $locale Language; the current one when null.
@@ -210,7 +210,7 @@ trait HasPhysicalAttributes
     /**
      * Display units of a measurement, largest first.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      * @param string $alias `weight`, `width`, `height`, `length` or `volume`.
      * @return list<array{0: string, 1: int}> Unit code and base units per unit; empty for other aliases.
      */

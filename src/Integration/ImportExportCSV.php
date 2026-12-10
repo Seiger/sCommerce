@@ -45,7 +45,7 @@ use Seiger\sTask\Contracts\TaskInterface;
  *
  * @package Seiger\sCommerce\Integration
  * @author Seiger IT Team
- * @since 1.0.0
+ * @since 1.0.1
  */
 class ImportExportCSV extends BaseWorker
 {

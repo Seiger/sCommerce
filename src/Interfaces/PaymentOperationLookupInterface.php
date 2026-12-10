@@ -10,7 +10,7 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
  * a crash after the provider call). Without this interface such an operation stays `unknown`
  * and keeps its reserved amount until it is resolved at the provider.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface PaymentOperationLookupInterface extends PaymentMethodInterface
 {
@@ -20,7 +20,7 @@ interface PaymentOperationLookupInterface extends PaymentMethodInterface
      * @param PaymentOperationRequest $request The original request, including its idempotency key.
      * @return PaymentOperationResult|null The provider result, or null when the provider has definitely
      *                                     not received the operation; it is then sent again with the same key.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function findPaymentOperation(PaymentOperationRequest $request): ?PaymentOperationResult;
 }

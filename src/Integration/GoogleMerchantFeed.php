@@ -1498,7 +1498,7 @@ class GoogleMerchantFeed extends BaseWorker
      * Google unit pricing measure of a product sold by weight, length or volume: the price basis
      * in the largest unit that keeps it whole (`1m`, `1kg`, `100g`, `100ml`); null otherwise.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function unitPricingMeasure(object $product): ?string
     {

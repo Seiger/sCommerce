@@ -4,6 +4,9 @@ title: Events
 description: sCommerce Events list
 permalink: /events/
 ---
+
+> Version 1.5.0 is planned and unreleased. See the [API release policy](../developer-guide.md).
+
 Evo's events provide a simple observer pattern implementation, allowing you to subscribe and listen
 for various events that occur within your application. Using events, it is convenient to manage
 additional sCommerce parameters. Below is a list of reserved events.
@@ -76,7 +79,7 @@ Wholesale prices use the same rule as retail prices:
 
 ### Prices with or without VAT
 
-Since 1.5.0, the storefront can show prices with VAT (gross) or without VAT (net). Product prices are stored with VAT; this is display only, and the price charged in the cart and at checkout is always the stored price.
+Since 1.4.0, the storefront can show prices with VAT (gross) or without VAT (net). Product prices are stored with VAT; this is display only, and the price charged in the cart and at checkout is always the stored price.
 
 Settings (**Settings → Product**):
 
@@ -279,7 +282,7 @@ If formatted `price` or `oldPrice` values are omitted, sCommerce formats them fr
 
 ## Order domain events
 
-Since 1.5.0, sCommerce dispatches typed order events from the `sOrder` model. They cover storefront checkout, quick orders, payment pages and callbacks, the manager order form, bulk actions, repeat orders and any other code that saves orders through Eloquent. Use them instead of `evolution.sCommerceAfterOrderSave` in new code.
+Since 1.3.15, sCommerce dispatches typed order events from the `sOrder` model. They cover storefront checkout, quick orders, payment pages and callbacks, the manager order form, bulk actions, repeat orders and any other code that saves orders through Eloquent. Use them instead of `evolution.sCommerceAfterOrderSave` in new code.
 
 Like the pricing events, these names have no `evolution.` prefix. Each listener receives one associative array.
 
@@ -366,7 +369,7 @@ $supported = class_exists(sCommerce::class)
 
 ## Payment ledger events
 
-Since 1.5.0, every write to the payments ledger (`s_order_payments`) dispatches an event, whichever code made it. They follow the same delivery rules as the order events: after commit only, never for rolled-back writes, with the same event scope context. Payment events are never merged.
+Since 1.3.15, every write to the payments ledger (`s_order_payments`) dispatches an event, whichever code made it. They follow the same delivery rules as the order events: after commit only, never for rolled-back writes, with the same event scope context. Payment events are never merged.
 
 | Event | Dispatched when | Additional keys |
 |---|---|---|
@@ -404,7 +407,7 @@ Without listeners the schedule stays empty and the full cost is charged as befor
 
 ## Order lines, fulfilment and taxes
 
-Since 1.5.0, every new order passes these hooks before it is first saved, in this order: `sCommerce.ResolveCheckoutContext`, `sCommerce.ResolveOrderTaxes`, `sCommerce.BeforeOrderCreate`, `sCommerce.ResolvePaymentSchedule`. `sCommerce.OrderCreated` follows after commit.
+Since 1.4.0, every new order passes these hooks before it is first saved, in this order: `sCommerce.ResolveCheckoutContext`, `sCommerce.ResolveOrderTaxes`, `sCommerce.BeforeOrderCreate`, `sCommerce.ResolvePaymentSchedule`. `sCommerce.OrderCreated` follows after commit.
 
 ### sCommerce.ResolveLineIdentity
 
@@ -443,7 +446,7 @@ The result is stored on each cart and order line as `requires_shipping` and `tra
 - with `basic.deliveries_on`, checkout requires a delivery method only when at least one line requires shipping. Otherwise the `delivery.method` rule is removed before `sCommerce.CheckoutValidationRules`, no delivery cost is added, and the order stores `delivery_info = {"method": "", "required": false, "cost": 0}`;
 - `sCheckout::requiresDelivery()` reports the decision, and `initCheckout()` returns it as `requiresDelivery`, so a template can hide the delivery step.
 
-Lines of orders created before 1.5.0 have no flags and count as shipped and tracked.
+Lines of orders created before 1.4.0 have no flags and count as shipped and tracked.
 
 ### sCommerce.ResolveOrderTaxes
 
@@ -536,7 +539,7 @@ Test contexts need the `s_orders.meta` column; run the sCommerce migrations. Wit
 
 ### sCommerce.ShipmentUpdated
 
-Since 1.5.0, a shipment that is created, or whose status, tracking number or URL, carrier, service, items or dates change, dispatches `sCommerce.ShipmentUpdated`. It follows the delivery rules of the order events: after commit only, with the event scope context, and never merged. A repeated write with the same data dispatches nothing.
+Since 1.4.0, a shipment that is created, or whose status, tracking number or URL, carrier, service, items or dates change, dispatches `sCommerce.ShipmentUpdated`. It follows the delivery rules of the order events: after commit only, with the event scope context, and never merged. A repeated write with the same data dispatches nothing.
 
 The payload contains:
 
@@ -554,7 +557,7 @@ The shipment event is dispatched before the order events it causes, for example 
 
 ### sCommerce.ResolveProductStock
 
-Since 1.5.0, the cart asks `Seiger\sCommerce\Services\StockResolver::available()` how many units of a product it may add. The first integer returned by a `sCommerce.ResolveProductStock` listener wins; `null` lets the next listener answer. The payload contains `product`, `modificationId` (always `0`: a cart option id is not a modification), `quantity` (the local `s_products.inventory`) and `context` (`optionId` and the requested `quantity`). A bound stock provider is asked before the listeners, and the local inventory is used when nobody answers.
+Since 1.4.0, the cart asks `Seiger\sCommerce\Services\StockResolver::available()` how many units of a product it may add. The first integer returned by a `sCommerce.ResolveProductStock` listener wins; `null` lets the next listener answer. The payload contains `product`, `modificationId` (always `0`: a cart option id is not a modification), `quantity` (the local `s_products.inventory`) and `context` (`optionId` and the requested `quantity`). A bound stock provider is asked before the listeners, and the local inventory is used when nobody answers.
 
 ```php
 Event::listen('sCommerce.ResolveProductStock', function (array $payload) {
@@ -576,7 +579,7 @@ A package can make an external system, for example an ERP, the stock source by b
 
 ### sCommerce.ProductStockChanged
 
-Since 1.5.0, a change of `s_products.inventory` or `s_products.availability` dispatches `sCommerce.ProductStockChanged`, whoever wrote it: the product form, the CSV import, `StockWriter` or a stock reduction of an order. It follows the delivery rules of the order events: after commit only, with the event scope context. Changes of one product in one event scope are merged from the first old to the last new values, and a merge that changes nothing is dropped.
+Since 1.4.0, a change of `s_products.inventory` or `s_products.availability` dispatches `sCommerce.ProductStockChanged`, whoever wrote it: the product form, the CSV import, `StockWriter` or a stock reduction of an order. It follows the delivery rules of the order events: after commit only, with the event scope context. Changes of one product in one event scope are merged from the first old to the last new values, and a merge that changes nothing is dropped.
 
 The payload contains `event`, `productId`, `modificationId` (always `0`), `sku`, `oldQuantity`, `newQuantity`, `oldAvailability`, `newAvailability`, `stockSource` (the writer: `manager`, `import`, `order`, the source passed to `StockWriter`, or the event scope source for other model saves) and the context keys `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` and `occurredAt`. Stock reductions and returns of orders run in the event scope source `inventory`.
 
@@ -584,7 +587,7 @@ For products sold by weight, length, volume or count, all stock quantities (inve
 
 ### Stock follows order edits
 
-Since 1.5.0, when a manager changes the products of an order whose stock sCommerce reduced locally, the stock follows in the same request: `StockCommitter::adjust($order)` takes or returns the difference for changed, added and removed lines, for piece and measured products alike. Actual quantities of measured lines adjust stock the same way. When a product has too little stock for an increase, the edit is not saved. Orders committed by a stock provider are not adjusted locally; the provider sees `sCommerce.OrderUpdated`. A later return restores exactly the adjusted quantities. Before 1.5.0 manager edits did not change reduced stock.
+Since 1.4.0, when a manager changes the products of an order whose stock sCommerce reduced locally, the stock follows in the same request: `StockCommitter::adjust($order)` takes or returns the difference for changed, added and removed lines, for piece and measured products alike. Actual quantities of measured lines adjust stock the same way. When a product has too little stock for an increase, the edit is not saved. Orders committed by a stock provider are not adjusted locally; the provider sees `sCommerce.OrderUpdated`. A later return restores exactly the adjusted quantities. Before 1.4.0 manager edits did not change reduced stock.
 
 `sCommerce::supportsIntegration('stock-provider')` reports support.
 
@@ -592,7 +595,7 @@ Since 1.5.0, when a manager changes the products of an order whose stock sCommer
 
 ### sCommerce.SplitCartLine
 
-Since 1.5.0, a listener can sell one cart entry (a product with an option and a quantity) as several order lines with different prices. sCommerce itself has no stock lots; this event lets a lot package or an ERP adapter apply its own rules. Typical cases:
+Since 1.4.0, a listener can sell one cart entry (a product with an option and a quantity) as several order lines with different prices. sCommerce itself has no stock lots; this event lets a lot package or an ERP adapter apply its own rules. Typical cases:
 
 - Excise goods with a price fixed per lot: the units of the older lot are sold at its price before the next lot opens.
 - Perishables: units of a lot close to its expiry date and time are sold first at a markdown price, the rest of the same entry at the regular price.

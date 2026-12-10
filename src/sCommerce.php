@@ -44,7 +44,7 @@ class sCommerce
     /**
      * Integration contract version; incremented only on incompatible payload changes.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public const INTEGRATION_EVENTS_VERSION = 1;
 
@@ -84,7 +84,7 @@ class sCommerce
      * comparing package versions. Later releases only append keys.
      *
      * @return list<string> Feature keys, e.g. `order-events`.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function integrationFeatures(): array
     {
@@ -106,7 +106,7 @@ class sCommerce
      * @param object $product Product model.
      * @param array<string, scalar|bool|null> $attributes Extra attributes; false or null removes one.
      * @return string HTML of the input element.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function quantityInput(object $product, array $attributes = []): string
     {
@@ -140,7 +140,7 @@ class sCommerce
      * `€1.20 / m`, `€2.50 / 1,000`; the plain price for piece products.
      *
      * @param object $product Product model; its formatted `price` is used.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function unitPrice(object $product): string
     {
@@ -155,7 +155,7 @@ class sCommerce
      *
      * @param string $feature Feature key from {@see self::integrationFeatures()}.
      * @return bool
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function supportsIntegration(string $feature): bool
     {
@@ -338,7 +338,7 @@ class sCommerce
      * @param string|null $lang Requested storefront locale
      * @param string|null $siteKey Requested multisite key
      * @return array<int, array<string, mixed>> Blade-compatible product card arrays
-     * @since 1.4.0
+     * @since 1.3.7
      */
     public function getProductCards(array $productIds, ?string $lang = null, ?string $siteKey = null): array
     {
@@ -422,9 +422,11 @@ class sCommerce
      * settings, use system cache cleanup; this instance retains its in-memory list
      * for the remainder of the request. This method does not configure exchange rates.
      *
+     * Supports the cached sCommerce.ResolveCurrencies extension event.
+     *
      * @param list<string>|null $where ISO or custom codes; null or [] returns the full directory.
      * @return Collection<int, array<string, mixed>> Currency rows after listener and project overrides.
-     * @since 1.5.0 Supports the cached sCommerce.ResolveCurrencies extension event.
+     * @since 1.0.0
      */
     public function getCurrencies(?array $where = null): Collection
     {
@@ -451,7 +453,7 @@ class sCommerce
      *
      * @param string $currency Target currency code; unknown codes retain default formatting.
      * @return array{exp: mixed, decimals: mixed, thousands: string, show: mixed, symbol: string, position: mixed}
-     * @since 1.4.0
+     * @since 1.3.15
      */
     public function getCurrencyFormat(string $currency): array
     {
@@ -835,7 +837,7 @@ class sCommerce
      * @param string $method Payment method name.
      * @param string $identifier Identifier of the payment method row.
      * @return HttpResponse
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function handleIdentifiedPaymentCallback(string $method, string $identifier): HttpResponse
     {
@@ -847,7 +849,7 @@ class sCommerce
      *
      * @param PaymentMethodInterface $method Payment method instance.
      * @return string The identified URL when the method has an identifier, otherwise the plain one.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function paymentCallbackUrl(PaymentMethodInterface $method): string
     {
@@ -935,7 +937,7 @@ class sCommerce
      *
      * @param string $method Payment method name.
      * @param string|null $identifier Exact identifier, or null.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     protected function findPaymentMethod(string $method, ?string $identifier): ?sPaymentMethod
     {

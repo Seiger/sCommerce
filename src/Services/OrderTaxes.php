@@ -11,7 +11,7 @@ use Seiger\sCommerce\Models\sOrder;
  * set the per-line keys below in the `products` snapshot and the order `totals`; other changes
  * to the lines are ignored.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderTaxes
 {
@@ -47,7 +47,7 @@ final class OrderTaxes
      *
      * @param sOrder $order Unsaved order with `products` and `cost`.
      * @param string $source Event scope source of the checkout path.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function apply(sOrder $order, string $source): void
     {
@@ -105,7 +105,7 @@ final class OrderTaxes
      *
      * @param array<int, mixed> $lines Order `products` snapshot.
      * @return array<int, mixed>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function applyRetailExcise(array $lines): array
     {

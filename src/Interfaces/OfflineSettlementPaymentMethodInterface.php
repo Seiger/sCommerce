@@ -6,7 +6,7 @@
  *
  * Offline methods charge nothing at checkout, so they also accept payment schedules.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 interface OfflineSettlementPaymentMethodInterface extends InstallmentPaymentMethodInterface
 {

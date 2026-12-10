@@ -288,7 +288,7 @@ class SCommerceProductController extends BaseController
 
 ## Order line snapshot
 
-Since 1.5.0, every new order line (storefront cart, quick order, manager editor and repeat orders) stores its identity in the order `products` JSON next to the existing keys (`id`, `title`, `price`, `quantity` and others):
+Since 1.4.0, every new order line (storefront cart, quick order, manager editor and repeat orders) stores its identity in the order `products` JSON next to the existing keys (`id`, `title`, `price`, `quantity` and others):
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -310,7 +310,7 @@ Tax listeners may also add `tax_code`, `unit_price_gross`, `tax_amount` and `pri
 
 Two cart lines of the same product with different options are now distinguishable by `option_id` and `line_key`. The meaning of an option id is defined by the project, for example by its price listeners; it does not identify a row of `s_product_modifications`.
 
-Orders created before 1.5.0 do not have these keys. Consumers must fall back to:
+Orders created before 1.4.0 do not have these keys. Consumers must fall back to:
 
 - `id` for `product_id`;
 - `0` for `option_id`;

@@ -13,7 +13,7 @@ use Seiger\sCommerce\Models\sOrderShipment;
  * actual quantity is a measurement, so it has no step; it may exceed the ordered quantity by
  * the line's tolerance, and more only when the caller confirms that the customer agreed.
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class OrderActualQuantity
 {
@@ -41,7 +41,7 @@ final class OrderActualQuantity
      * @param bool $overTolerance The customer agreed to a quantity above the tolerance; the caller checks permission.
      * @throws MeasuredQuantityException When the change is refused; `status` is 404, 409 or 422.
      * @throws StockShortageException When committed stock cannot cover the increase.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function set(sOrder|int $order, string $lineKey, int $actual, string $source, int $actorId,
                         string $operationKey, bool $overTolerance = false): sOrder

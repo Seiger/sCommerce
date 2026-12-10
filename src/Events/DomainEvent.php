@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
  * Events hold immutable scalar/array snapshots captured when the change was recorded.
  * Listeners receive {@see self::toArray()} as the single dispatch argument.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 abstract readonly class DomainEvent
 {
@@ -34,28 +34,28 @@ abstract readonly class DomainEvent
     /**
      * Dispatcher event name, e.g. `sCommerce.OrderCreated`.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     abstract public static function name(): string;
 
     /**
      * The single array argument passed to listeners; always contains `'event' => $this`.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     abstract public function toArray(): array;
 
     /**
      * Entity type and id of the aggregate, e.g. `order:15`.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     abstract public function aggregateKey(): string;
 
     /**
      * Dispatch position among buffered events of one aggregate (lower first).
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function dispatchRank(): int
     {
@@ -66,7 +66,7 @@ abstract readonly class DomainEvent
      * Events of one aggregate that share this key are merged in recording order.
      * `null` keeps every event of this type.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function coalesceKey(): ?string
     {
@@ -76,7 +76,7 @@ abstract readonly class DomainEvent
     /**
      * Merge a later buffered event that has the same aggregate and coalesce key.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function merge(DomainEvent $later): DomainEvent
     {
@@ -86,7 +86,7 @@ abstract readonly class DomainEvent
     /**
      * Whether coalescing left nothing to report.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function isEmpty(): bool
     {

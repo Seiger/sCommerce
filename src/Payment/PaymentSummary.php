@@ -7,7 +7,7 @@
  * Arithmetic outstanding is retained separately from the amount collectible under
  * the order's fulfillment policy; closing an order never changes its ledger totals.
  *
- * @since 1.5.0
+ * @since 1.3.15
  */
 final readonly class PaymentSummary
 {
@@ -44,7 +44,7 @@ final readonly class PaymentSummary
     /**
      * Captured minus refunded, never below zero.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function netMinor(): int
     {
@@ -55,7 +55,7 @@ final readonly class PaymentSummary
      * Arithmetic cost minus net receipts, never below zero, even for a closed order.
      * Use collectibleMinor() for collection decisions; refunds can reopen this arithmetic gap.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function outstandingMinor(): int
     {
@@ -91,7 +91,7 @@ final readonly class PaymentSummary
     /**
      * Net received money above the order cost, e.g. after the cost was lowered.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function overpaidMinor(): int
     {
@@ -101,7 +101,7 @@ final readonly class PaymentSummary
     /**
      * Money received (refunds not deducted), authorized or pending: what is not requested again.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function allocatedMinor(): int
     {
@@ -111,7 +111,7 @@ final readonly class PaymentSummary
     /**
      * Format minor units as a decimal string, e.g. `1050` → `10.50`.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function decimal(int $minor): string
     {

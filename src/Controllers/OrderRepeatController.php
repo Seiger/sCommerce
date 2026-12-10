@@ -20,7 +20,7 @@ use Seiger\sCommerce\Services\ManagerAccess;
 /**
  * Manager-only POST endpoint for saving an explicitly reviewed repeat draft.
  *
- * @since 1.4.0
+ * @since 1.3.8
  */
 final class OrderRepeatController
 {
@@ -35,7 +35,7 @@ final class OrderRepeatController
      * @param Request $request Manager form with current CSRF and draft token.
      * @return JsonResponse Success redirect or a non-mutating validation/error response.
      * Requires action permission, physical POST and body/header CSRF before effects.
-     * @since 1.4.0
+     * @since 1.3.8
      */
     public function handle(Request $request): JsonResponse
     {
@@ -48,7 +48,7 @@ final class OrderRepeatController
     /**
      * Validate the reviewed draft and save it inside the repeat event scope.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     private function process(Request $request, int $managerId): JsonResponse
     {
@@ -199,7 +199,7 @@ final class OrderRepeatController
      * @param string $key Package translation key.
      * @param int $status HTTP response status.
      * @return JsonResponse
-     * @since 1.4.0
+     * @since 1.3.8
      */
     private function error(string $key, int $status): JsonResponse
     {

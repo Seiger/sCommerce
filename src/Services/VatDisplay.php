@@ -20,7 +20,7 @@ use Seiger\sCommerce\Facades\sCommerce;
  * is charged on the price with VAT and included in the stored price: for a stored price P,
  * excise = P × r / (100 + r), and the price without VAT is (P − excise) / (1 + VAT / 100).
  *
- * @since 1.5.0
+ * @since 1.4.0
  */
 final class VatDisplay
 {
@@ -33,7 +33,7 @@ final class VatDisplay
     /**
      * Whether prices may be shown without VAT (`product.vat_display_on`).
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function enabled(): bool
     {
@@ -43,7 +43,7 @@ final class VatDisplay
     /**
      * Whether the retail excise is used (`product.retail_excise_on`).
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function exciseEnabled(): bool
     {
@@ -53,7 +53,7 @@ final class VatDisplay
     /**
      * Display mode of the current visitor: `gross` or `net`; always `gross` while the feature is off.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function mode(): string
     {
@@ -75,7 +75,7 @@ final class VatDisplay
     /**
      * Remember the visitor's display mode in the session.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function setMode(string $mode): void
     {
@@ -88,7 +88,7 @@ final class VatDisplay
     /**
      * Return the visitor to the shop default.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function clearMode(): void
     {
@@ -100,7 +100,7 @@ final class VatDisplay
      *
      * @param object $product Product model or object.
      * @param int $optionId Cart option id; 0 = none.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function rate(object $product, int $optionId = 0): float
     {
@@ -123,7 +123,7 @@ final class VatDisplay
      *
      * @param object $product Product model or object.
      * @param int $optionId Cart option id; 0 = none.
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function exciseRate(object $product, int $optionId = 0): float
     {
@@ -144,7 +144,7 @@ final class VatDisplay
     /**
      * Retail excise included in an amount with VAT and excise, rounded to cents.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function excise(float $gross, float $exciseRate): float
     {
@@ -154,7 +154,7 @@ final class VatDisplay
     /**
      * Amount without VAT (and without the included retail excise), rounded to cents.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function net(float $gross, float $rate, float $exciseRate = 0.0): float
     {
@@ -172,7 +172,7 @@ final class VatDisplay
      * @param string $currency Display currency.
      * @param int $optionId Cart option id; 0 = none.
      * @return array<string, float|string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function pricing(object $product, float $gross, float $oldGross, string $currency, int $optionId = 0): array
     {
@@ -183,7 +183,7 @@ final class VatDisplay
      * Display keys for given amounts, rate and mode.
      *
      * @return array<string, float|string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function values(float $gross, float $oldGross, float $rate, string $mode, string $currency, float $exciseRate = 0.0): array
     {
@@ -218,7 +218,7 @@ final class VatDisplay
      * Display-only keys that must not be stored in order lines.
      *
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public static function keys(): array
     {

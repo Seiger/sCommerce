@@ -8,7 +8,7 @@ class sPaymentMethod extends Model
     /**
      * Canonical name of the credentials column.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public const CREDENTIALS = 'credentials';
 
@@ -16,7 +16,7 @@ class sPaymentMethod extends Model
      * Legacy column name that starts with Cyrillic U+0441. It stays readable and
      * writable through the model until the rename migration has run.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public const LEGACY_CREDENTIALS = "\u{0441}redentials";
 
@@ -61,7 +61,7 @@ class sPaymentMethod extends Model
      * that have not been migrated yet. The result is cached once a column is found.
      *
      * @return string Either {@see self::CREDENTIALS} or {@see self::LEGACY_CREDENTIALS}.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function credentialsColumn(): string
     {
@@ -84,7 +84,7 @@ class sPaymentMethod extends Model
      * Reset the cached column name after a schema change.
      *
      * @internal Used by the credentials rename migration and tests.
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public static function forgetCredentialsColumn(): void
     {
@@ -94,7 +94,7 @@ class sPaymentMethod extends Model
     /**
      * Read either credentials spelling from the physical column.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function getAttribute($key)
     {
@@ -104,7 +104,7 @@ class sPaymentMethod extends Model
     /**
      * Write either credentials spelling to the physical column.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function setAttribute($key, $value)
     {
@@ -114,7 +114,7 @@ class sPaymentMethod extends Model
     /**
      * Unset either credentials spelling from the physical column.
      *
-     * @since 1.5.0
+     * @since 1.3.15
      */
     public function offsetUnset($offset): void
     {

@@ -76,7 +76,7 @@ class sCart
      * Show prices with (`gross`) or without (`net`) VAT to the current visitor.
      * Display only: the charged price does not change.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function setVatDisplay(string $mode): void
     {
@@ -86,7 +86,7 @@ class sCart
     /**
      * VAT display mode of the current visitor: `gross` or `net`.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function getVatDisplay(): string
     {
@@ -96,7 +96,7 @@ class sCart
     /**
      * Return the visitor to the shop's default VAT display.
      *
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function clearVatDisplay(): void
     {
@@ -267,7 +267,7 @@ class sCart
      * @param int $optionId Cart option id; read from the request when not given.
      * @param int|null $exchange Number of containers; read from the request (`quantity`) when null.
      * @return array{success: bool, message: string, miniCart?: array}
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function setContainerExchange(int $productId = 0, ?int $optionId = null, ?int $exchange = null): array
     {
@@ -321,7 +321,7 @@ class sCart
      * products are left out.
      *
      * @param array<int, array<int, int|array{quantity?: int, exchange?: int}>> $cartData
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function getCartFor(array $cartData): array
     {
@@ -503,7 +503,7 @@ class sCart
      *
      * @param array<int, array<int, int|array{quantity?: int}>>|null $cartData Lines as in {@see getCartFor()}; the session cart by default.
      * @return list<string>
-     * @since 1.5.0
+     * @since 1.4.0
      */
     public function shortages(?array $cartData = null): array
     {
