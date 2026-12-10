@@ -6,6 +6,8 @@ sidebar_position: 13
 
 # Creating Custom Payment Methods
 
+For configured account bindings, mixed payments, reservation capabilities and the PHP-only external refund API, see [Refund contracts](refunds.md).
+
 This guide explains how to create custom payment method integrations in sCommerce. You'll learn how to extend the base payment functionality to integrate with any payment gateway or implement custom payment logic.
 
 ## Overview

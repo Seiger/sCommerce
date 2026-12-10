@@ -99,13 +99,15 @@ class FakeOffline extends FakeMethod implements OfflineSettlementPaymentMethodIn
 {
     public function getName(): string { return 'offline'; }
 }
-/** Stands in for an aFina-backed method with its own operation store. */
-class FakeDelegated extends FakeMethod implements DelegatedPaymentOperationsInterface
+/** Stands in for an aFina-backed store; completed facts carry replay metadata and no hidden reservations. */
+class FakeDelegated extends FakeMethod implements DelegatedPaymentOperationsInterface, Seiger\sCommerce\Interfaces\PaymentRefundReservationInterface
 {
     public static array $store = [];
     public static int $providerCalls = 0;
     public function getName(): string { return 'afina'; }
     public function supportsPaymentOperation(string $action): bool { return $action === 'refund'; }
+    /** Completed fixture operations leave no unledgered reservations. @since 1.5.0 */
+    public function reservedRefundMinor(sOrderPayment $payment, ?string $exceptKey = null): int { return 0; }
     public function runPaymentOperation(PaymentOperationRequest $request): PaymentOperationResult
     {
         if (isset(self::$store[$request->idempotencyKey])) {
@@ -114,7 +116,8 @@ class FakeDelegated extends FakeMethod implements DelegatedPaymentOperationsInte
         self::$providerCalls++;
         $reference = 're_afina_' . self::$providerCalls;
         (new PaymentFlow())->recordRefunded($request->order, (float)$request->amount, $request->currency, (string)$request->payment->provider,
-            $reference, (string)$request->payment->provider_ref, ['fact_id' => 'fact-' . self::$providerCalls]);
+            $reference, (string)$request->payment->provider_ref, ['fact_id' => 'fact-' . self::$providerCalls,
+                'operation_key' => $request->idempotencyKey, 'reason' => $request->reason]);
         return self::$store[$request->idempotencyKey] = new PaymentOperationResult('succeeded', $reference);
     }
 }

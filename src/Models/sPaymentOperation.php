@@ -4,10 +4,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A manager payment operation (capture, refund or cancel) and its provider result.
+ * A manager payment operation (capture, refund or cancel) and its provider result,
+ * or a completed external-refund audit receipt with zero provider attempts.
  *
  * Written by {@see \Seiger\sCommerce\Services\OrderPaymentAction} before the provider is
  * called. `in_flight`, `pending` and `unknown` operations reserve their amount.
+ * External audit rows never enter provider recovery; their ledger write is atomic.
  *
  * @since 1.5.0
  */

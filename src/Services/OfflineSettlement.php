@@ -115,7 +115,7 @@ final class OfflineSettlement
             }
 
             return $this->flow->record($locked, new LedgerEntry('final', 'captured', $summary->receivableMinor() / 100, $summary->currency,
-                $provider, $reference, null, ['source' => self::SOURCE, 'trigger_status' => (int)$locked->status]));
+                $provider, $reference, null, ['source' => self::SOURCE, 'trigger_status' => (int)$locked->status], methodKey: $method->getIdentifier(), methodId: $method->getId()));
         }));
     }
 

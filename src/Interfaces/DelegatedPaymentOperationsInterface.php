@@ -11,6 +11,9 @@ use Seiger\sCommerce\Payment\PaymentOperationResult;
  * implementation MUST deduplicate by `idempotencyKey`, reserve the amount, recover uncertain
  * provider results and record confirmed money facts through
  * {@see \Seiger\sCommerce\Payment\PaymentFlow} before it returns `succeeded`.
+ * New refunds also require PaymentRefundReservationInterface. Record operation_key
+ * and reason from the request in refund metadata so a completed retry can be proved
+ * from the ledger. Use this provider object's instance, never order.payment_info.method.
  *
  * @since 1.5.0
  */

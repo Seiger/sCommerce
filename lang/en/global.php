@@ -866,4 +866,5 @@
     'delivery_country' => 'Country',
     'delivery_state' => 'State / region',
     'delivery_postal_code' => 'Postal code',
+    'permission_payment_external_refund' => 'Record completed external refunds',
 ];

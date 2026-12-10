@@ -77,7 +77,7 @@
                             <td class="text-nowrap">
                                 @isset($row['actions']['capture'])
                                     <span data-payment-form="capture">
-                                        @if($panel['partialCapture'] ?? false)
+                                        @if($row['partialCapture'] ?? $panel['partialCapture'] ?? false)
                                             <input type="text" inputmode="decimal" size="8" data-payment-amount value="{{$row['capturable']}}" aria-label="@lang('sCommerce::global.payment_capture_amount')" title="@lang('sCommerce::global.payment_capture_amount_help')">
                                         @endif
                                         <button type="button" class="btn btn-sm btn-success" data-payment-action="capture" data-nonce="{{$row['actions']['capture']}}">@lang('sCommerce::global.payment_capture')</button>

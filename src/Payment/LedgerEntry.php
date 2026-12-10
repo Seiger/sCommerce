@@ -21,6 +21,9 @@ final readonly class LedgerEntry
      * @param string|null $parentProviderRef For refunds: `providerRef` of the original payment.
      * @param array<string, mixed> $metadata Caller data, at most 64 KB when JSON-encoded.
      * @param \DateTimeImmutable|null $occurredAt When the PSP reports the movement; used for `captured_at`.
+     * @param string|null $methodKey Trusted configured instance key, derived from the provider object, never request input.
+     *        Stored with its row id; callbacks may omit it to preserve an existing binding. Refunds inherit their parent's binding.
+     * @param int|null $methodId Configured row id from the same provider object; required with a new methodKey binding.
      */
     public function __construct(
         public string $kind,
@@ -32,5 +35,7 @@ final readonly class LedgerEntry
         public ?string $parentProviderRef = null,
         public array $metadata = [],
         public ?\DateTimeImmutable $occurredAt = null,
+        public ?string $methodKey = null,
+        public ?int $methodId = null,
     ) {}
 }

@@ -10,6 +10,7 @@ use Seiger\sCommerce\Interfaces\DelegatedPaymentOperationsInterface;
 use Seiger\sCommerce\Interfaces\OfflineSettlementPaymentMethodInterface;
 use Seiger\sCommerce\Interfaces\PaymentMethodInterface;
 use Seiger\sCommerce\Interfaces\PaymentOperationLookupInterface;
+use Seiger\sCommerce\Interfaces\PaymentRefundReservationInterface;
 use Seiger\sCommerce\Interfaces\RefundablePaymentMethodInterface;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Models\sOrderPayment;
@@ -113,7 +114,8 @@ final class OrderPaymentAction
      * `due` excludes closed orders and `receivable` also deducts payments in progress.
      * `containerLines` lists the lines whose container deposit can be returned (index => label).
      *
-     * @return array{rows: list<array{payment: sOrderPayment, parentProviderRef: ?string, refundable: ?string, capturable: ?string, actions: array<string, string>}>,
+     * Each row resolves its own configured instance and partial-capture capability.
+     * @return array{rows: list<array{payment: sOrderPayment, partialCapture: bool, parentProviderRef: ?string, refundable: ?string, capturable: ?string, actions: array<string, string>}>,
      *               operations: list<sPaymentOperation>, orderActions: array<string, string>, partialCapture: bool,
      *               totals: ?array{total: string, paid: string, refunded: string, due: string, receivable: string, overpaid: string, returnable: string, currency: string}}
      * @since 1.5.0
@@ -147,16 +149,18 @@ final class OrderPaymentAction
         }
         $rows = [];
         foreach ($payments as $payment) {
+            $rowMethod = PaymentMethodResolver::forPayment($payment);
             $actions = [];
             foreach (self::ACTIONS as $action) {
-                if ($method && self::supports($method, $action) && self::permitted($action)
+                if ($rowMethod && self::supports($rowMethod, $action) && self::permitted($action)
                     && $this->eligible($action, $order, $payment, $payments, $operations,
-                        $action === 'capture' && !self::partialCapture($method) ? PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0) : null)) {
+                        $action === 'capture' && !self::partialCapture($rowMethod) ? PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0) : null)) {
                     $actions[$action] = self::issueNonce((int)$order->id, (int)$payment->id, $action);
                 }
             }
             $rows[] = [
                 'payment' => $payment,
+                'partialCapture' => $rowMethod !== null && self::partialCapture($rowMethod),
                 'parentProviderRef' => self::parentRef($payment),
                 'refundable' => $payment->kind === 'refund' ? null : PaymentSummary::decimal($this->refundableMinor($payment, $payments, $operations)),
                 'capturable' => isset($actions['capture'])
@@ -244,7 +248,9 @@ final class OrderPaymentAction
         if (!in_array($action, self::ACTIONS, true) || (int)$payment->order_id !== (int)$order->id || !$this->flow->ledgerAvailable()) {
             throw new PaymentActionException('payment_action_ineligible');
         }
-        $method = PaymentMethodResolver::forOrder($order);
+        $key = "$action/{$order->id}/{$payment->id}/$nonce";
+        $existing = sPaymentOperation::query()->where('operation_key', $key)->first();
+        $method = $existing ? PaymentMethodResolver::forOperation($existing) : PaymentMethodResolver::forPayment($payment);
         if (!$method || !self::supports($method, $action)) {
             throw new PaymentActionException('payment_action_ineligible');
         }
@@ -259,7 +265,6 @@ final class OrderPaymentAction
         }
         $reason = mb_substr(trim($reason), 0, 255);
         $currency = strtoupper(trim((string)$order->currency));
-        $key = "$action/{$order->id}/{$payment->id}/$nonce";
         $hash = hash('sha256', json_encode([$action, (int)$order->id, (int)$payment->id, $amountMinor, $currency, $reason]));
 
         if ($method instanceof DelegatedPaymentOperationsInterface) {
@@ -326,6 +331,10 @@ final class OrderPaymentAction
 
         $payment = DB::transaction(function () use ($action, $order, $method, $amountMinor, $provider, $reference, $note): sOrderPayment {
             $this->lockOrder($order);
+            $currentMethod = PaymentMethodResolver::forOrder($order);
+            if (!$currentMethod || $currentMethod->getId() !== $method->getId() || $currentMethod->getIdentifier() !== $method->getIdentifier()) {
+                throw new PaymentActionException('payment_action_ineligible');
+            }
             $existing = $this->flow->findByProviderRef($provider, $reference);
             if ($existing) {
                 if (PaymentFlow::toMinor($existing->getAttributes()['amount'] ?? 0) !== $amountMinor) {
@@ -341,17 +350,85 @@ final class OrderPaymentAction
             }
             $metadata = $note === '' ? [] : ['note' => $note];
             if ($action === 'return') {
-                $entry = new LedgerEntry('refund', 'refunded', $amountMinor / 100, $summary->currency, $provider, $reference, null, $metadata);
+                $entry = new LedgerEntry('refund', 'refunded', $amountMinor / 100, $summary->currency, $provider, $reference, null, $metadata, methodKey: $method->getIdentifier(), methodId: $method->getId());
             } else {
                 $next = PaymentSchedule::nextPayment($order, $summary);
                 $kind = $next && $next['kind'] === 'deposit' && $amountMinor <= $next['amountMinor'] ? 'deposit' : 'final';
-                $entry = new LedgerEntry($kind, 'captured', $amountMinor / 100, $summary->currency, $provider, $reference, null, $metadata);
+                $entry = new LedgerEntry($kind, 'captured', $amountMinor / 100, $summary->currency, $provider, $reference, null, $metadata, methodKey: $method->getIdentifier(), methodId: $method->getId());
             }
 
             return $this->flow->record($order, $entry)->payment;
         });
 
         return ['state' => sPaymentOperation::STATE_SUCCEEDED, 'message' => '', 'operation' => null, 'payment' => $payment];
+    }
+
+    /**
+     * Register an already completed external refund through the server-side PHP API only.
+     *
+     * No provider or delegated operation is invoked. The authenticated manager must hold
+     * exec_module, payment_refund and payment_external_refund; its id is taken from CMS.
+     * Supply a stable retry key, actual provider refund id and reason. The parent row owns
+     * the provider namespace/currency, so a later webhook updates the same money fact.
+     * The audit operation and ledger write are atomic under the order lock. No HTTP action
+     * or manager button exposes this method; integrations must establish CMS authorization.
+     *
+     * @return array{state: string, message: string, operation: sPaymentOperation, payment: ?sOrderPayment}
+     * @throws PaymentActionException For missing rights, invalid data, conflicts or an exceeded limit.
+     * @since 1.5.0
+     */
+    public function recordExternalRefund(sOrder $order, sOrderPayment $payment, string $retryKey, float $amount, string $refundRef, string $reason): array
+    {
+        $actorId = (int)evo()->getLoginUserID('mgr');
+        if (!$actorId || !self::permitted('refund') || !evo()->hasPermission('scommerce_payment_external_refund')) {
+            throw new PaymentActionException('payment_action_forbidden', 403);
+        }
+        $reason = trim($reason); $refundRef = trim($refundRef);
+        $minor = is_finite($amount) ? PaymentFlow::toMinor($amount) : 0;
+        if (!$this->flow->ledgerAvailable() || $minor <= 0 || $amount > 9999999999.99 || abs($amount * 100 - $minor) > 0.0001
+            || trim($retryKey) === '' || strlen($retryKey) > 191 || preg_match('/[\x00-\x1f\x7f]/', $retryKey)
+            || $reason === '' || preg_match('//u', $reason) !== 1 || mb_strlen($reason) > 255
+            || $refundRef === '' || strlen($refundRef) > 255 || preg_match('/[\x00-\x1f\x7f]/', $refundRef)) {
+            throw new PaymentActionException('payment_action_ineligible');
+        }
+        $key = "external_refund/{$order->id}/{$payment->id}/" . hash('sha256', $retryKey);
+        $hash = hash('sha256', json_encode([(int)$order->id, (int)$payment->id, $minor, $refundRef, $reason], JSON_THROW_ON_ERROR));
+        return EventScope::run('external_refund_record', $actorId, fn () => DB::transaction(function () use ($order, $payment, $key, $hash, $minor, $refundRef, $reason, $actorId): array {
+            $this->lockOrder($order);
+            $operation = sPaymentOperation::query()->where('operation_key', $key)->lockForUpdate()->first();
+            if ($operation) {
+                if (!hash_equals((string)$operation->request_hash, $hash)) { throw new PaymentActionException('payment_action_conflict', 409); }
+                return $this->outcome($operation);
+            }
+            $payments = sOrderPayment::query()->where('order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
+            $parent = $payments->firstWhere('id', $payment->id);
+            if (!$parent || !in_array((string)$parent->kind, self::PAYMENT_KINDS, true) || trim((string)$parent->provider_ref) === ''
+                || strtoupper((string)$parent->currency) !== strtoupper((string)$order->currency)) {
+                throw new PaymentActionException('payment_action_ineligible');
+            }
+            $existing = $this->flow->findByProviderRef((string)$parent->provider, $refundRef);
+            if ($existing && ((int)$existing->order_id !== (int)$order->id || $existing->kind !== 'refund'
+                || self::parentRef($existing) !== (string)$parent->provider_ref || $existing->currency !== $parent->currency
+                || PaymentFlow::toMinor($existing->getAttributes()['amount'] ?? 0) !== $minor)) {
+                throw new PaymentActionException('payment_action_conflict', 409);
+            }
+            $confirmed = $existing && in_array($existing->status, ['refunded', 'partially_refunded'], true);
+            $capPayments = $existing && $existing->status === 'pending' ? $payments->reject(static fn ($row) => $row->id === $existing->id) : $payments;
+            $limit = $this->refundableMinor($parent, $capPayments, $this->operations($order, true));
+            if (!$confirmed && $minor > $limit) { throw new PaymentActionException('payment_action_ineligible'); }
+            $result = $this->flow->record($order, new LedgerEntry('refund', 'refunded', $minor / 100, (string)$parent->currency,
+                (string)$parent->provider, $refundRef, (string)$parent->provider_ref, ['reason' => $reason, 'operation_key' => $key, 'external_refund' => true]));
+            if ($result->payment->status !== 'refunded') { throw new PaymentActionException('payment_action_ineligible'); }
+            $reference = PaymentMethodResolver::reference($parent) ?? [];
+            $operation = new sPaymentOperation();
+            $saved = $operation->forceFill(['operation_key' => $key, 'order_id' => $order->id, 'payment_id' => $parent->id,
+                'action' => 'external_refund', 'amount' => PaymentSummary::decimal($minor), 'currency' => $parent->currency,
+                'reason' => $reason, 'request_hash' => $hash, 'state' => sPaymentOperation::STATE_SUCCEEDED,
+                'attempts' => 0, 'actor_id' => $actorId, 'context' => $reference + ['source' => 'external_refund_record'],
+                'provider_ref' => $refundRef, 'ledger_payment_id' => $result->payment->id, 'result' => ['message' => '']])->saveOrFail();
+            if (!$saved) { throw new \RuntimeException('External refund audit save was canceled.'); }
+            return $this->outcome($operation);
+        }));
     }
 
     /**
@@ -368,7 +445,7 @@ final class OrderPaymentAction
         }
 
         $resolved = 0;
-        $operations = sPaymentOperation::query()->whereIn('state', sPaymentOperation::ACTIVE_STATES)->orderBy('id')->limit($limit)->get();
+        $operations = sPaymentOperation::query()->whereIn('action', self::ACTIONS)->whereIn('state', sPaymentOperation::ACTIVE_STATES)->orderBy('id')->limit($limit)->get();
         foreach ($operations as $operation) {
             try {
                 if ($operation->state === sPaymentOperation::STATE_IN_FLIGHT && !$this->stale($operation)) {
@@ -379,7 +456,7 @@ final class OrderPaymentAction
                     continue;
                 }
                 $order = sOrder::withTrashed()->find($operation->order_id);
-                $method = $order ? PaymentMethodResolver::forOrder($order) : null;
+                $method = $order ? PaymentMethodResolver::forOperation($operation) : null;
                 if (!$method instanceof PaymentOperationLookupInterface || $method instanceof DelegatedPaymentOperationsInterface) {
                     continue;
                 }
@@ -423,6 +500,10 @@ final class OrderPaymentAction
         $payments = sOrderPayment::query()->where('order_id', $order->id)->orderBy('sequence')->orderBy('id')->lockForUpdate()->get();
         $operations = $this->operations($order, true);
         $current = $payments->firstWhere('id', $payment->id);
+        $currentMethod = $current ? PaymentMethodResolver::forPayment($current) : null;
+        if (!$currentMethod || $currentMethod->getId() !== $method->getId() || $currentMethod->getIdentifier() !== $method->getIdentifier()) {
+            throw new PaymentActionException('payment_action_ineligible');
+        }
         $eligibilityAmount = $this->actionOf($key) === 'capture' && $amountMinor === null && $current
             ? PaymentFlow::toMinor($current->getAttributes()['amount'] ?? 0) : $amountMinor;
         if (!$current || !$this->eligible($this->actionOf($key), $order, $current, $payments, $operations, $eligibilityAmount)) {
@@ -438,9 +519,11 @@ final class OrderPaymentAction
             throw new PaymentActionException('payment_action_ineligible');
         }
 
+        $this->bindMethod($order, $current, $method);
+
         $scope = EventScope::current();
         $operation = new sPaymentOperation();
-        $operation->forceFill([
+        $saved = $operation->forceFill([
             'operation_key' => $key,
             'order_id' => $order->id,
             'payment_id' => $current->id,
@@ -453,12 +536,16 @@ final class OrderPaymentAction
             'attempts' => 1,
             'actor_id' => $actorId,
             'context' => array_filter([
+                'method_key' => $method->getIdentifier(),
+                'method_id' => $method->getId(),
                 'source' => $scope['source'],
                 'correlation_id' => $scope['correlationId'],
                 'causation_id' => $scope['causationId'],
                 'integration_actor' => $scope['integrationActor'],
             ], static fn ($value) => $value !== null),
         ])->save();
+
+        if (!$saved) { throw new \RuntimeException('Payment operation reservation save was canceled.'); }
 
         return [$operation, 'call'];
     }
@@ -546,7 +633,8 @@ final class OrderPaymentAction
             $status = $result->outcome === PaymentOperationResult::SUCCEEDED ? 'refunded' : 'pending';
 
             return $this->flow->record($order, new LedgerEntry('refund', $status, PaymentFlow::toMinor($operation->getAttributes()['amount']) / 100,
-                (string)$operation->currency, (string)$payment->provider, $reference, $paymentRef, $metadata))->payment;
+                (string)$operation->currency, (string)$payment->provider, $reference, $paymentRef, $metadata,
+                methodKey: $operation->context['method_key'] ?? null, methodId: $operation->context['method_id'] ?? null))->payment;
         }
 
         if ($result->outcome !== PaymentOperationResult::SUCCEEDED) {
@@ -556,7 +644,8 @@ final class OrderPaymentAction
             // A partial capture lowers the row amount to the captured one.
             $capturedMinor = PaymentFlow::toMinor($operation->getAttributes()['amount'] ?? $payment->getAttributes()['amount']);
             return $this->flow->record($order, new LedgerEntry((string)$payment->kind, 'captured', $capturedMinor / 100,
-                (string)$payment->currency, (string)$payment->provider, $paymentRef, null, $metadata + ($reference !== '' ? ['capture_ref' => $reference] : [])))->payment;
+                (string)$payment->currency, (string)$payment->provider, $paymentRef, null, $metadata + ($reference !== '' ? ['capture_ref' => $reference] : []),
+                methodKey: $operation->context['method_key'] ?? null, methodId: $operation->context['method_id'] ?? null))->payment;
         }
 
         return $this->flow->recordCanceled($order, (string)$payment->provider, $paymentRef, $metadata)->payment;
@@ -571,16 +660,53 @@ final class OrderPaymentAction
      */
     private function delegate(DelegatedPaymentOperationsInterface $method, PaymentOperationRequest $request): array
     {
-        if ($request->action === 'capture') {
-            DB::transaction(function () use ($request): void {
+        if ($request->action === 'refund') {
+            $replay = DB::transaction(function () use ($request, $method): ?array {
                 $this->lockOrder($request->order);
                 $payments = sOrderPayment::query()->where('order_id', $request->order->id)->lockForUpdate()->get();
                 $current = $payments->firstWhere('id', $request->payment->id);
+                $currentMethod = $current ? PaymentMethodResolver::forPayment($current) : null;
+                if (!$current || !$currentMethod || $currentMethod->getId() !== $method->getId() || $currentMethod->getIdentifier() !== $method->getIdentifier()) {
+                    throw new PaymentActionException('payment_action_ineligible');
+                }
+                $known = $payments->first(static function ($row) use ($request, $current): bool {
+                    $metadata = PaymentFlow::normalizeMetadata($row->getAttributes()['metadata'] ?? null);
+                    return $row->kind === 'refund' && $row->provider === $current->provider && self::parentRef($row) === (string)$current->provider_ref
+                        && ($metadata['operation_key'] ?? null) === $request->idempotencyKey;
+                });
+                $amount = PaymentFlow::toMinor($request->amount ?? 0);
+                if ($known) {
+                    $metadata = PaymentFlow::normalizeMetadata($known->getAttributes()['metadata'] ?? null);
+                    if (PaymentFlow::toMinor($known->getAttributes()['amount'] ?? 0) !== $amount || ($metadata['reason'] ?? '') !== $request->reason) {
+                        throw new PaymentActionException('payment_action_conflict', 409);
+                    }
+                    if (in_array($known->status, ['refunded', 'partially_refunded'], true)) {
+                        return ['state' => sPaymentOperation::STATE_SUCCEEDED, 'message' => '', 'operation' => null, 'payment' => $known];
+                    }
+                }
+                $capPayments = $known && $known->status === 'pending' ? $payments->reject(static fn ($row) => $row->id === $known->id) : $payments;
+                if ($amount <= 0 || $amount > $this->refundableMinor($current, $capPayments, $this->operations($request->order, true), $request->idempotencyKey)) {
+                    throw new PaymentActionException('payment_action_ineligible');
+                }
+                $this->bindMethod($request->order, $current, $method);
+                $request->payment->setRawAttributes($current->getAttributes(), true);
+                return null;
+            });
+            if ($replay !== null) { return $replay; }
+        }
+        if ($request->action === 'capture') {
+            DB::transaction(function () use ($request, $method): void {
+                $this->lockOrder($request->order);
+                $payments = sOrderPayment::query()->where('order_id', $request->order->id)->lockForUpdate()->get();
+                $current = $payments->firstWhere('id', $request->payment->id);
+                $currentMethod = $current ? PaymentMethodResolver::forPayment($current) : null;
                 $amount = PaymentFlow::toMinor($request->amount ?? $current?->getAttributes()['amount'] ?? 0);
-                if (!$current || $amount <= 0 || !$this->eligible('capture', $request->order, $current, $payments,
+                if (!$current || !$currentMethod || $currentMethod->getId() !== $method->getId() || $currentMethod->getIdentifier() !== $method->getIdentifier()
+                    || $amount <= 0 || !$this->eligible('capture', $request->order, $current, $payments,
                     $this->operations($request->order, true), $amount)) {
                     throw new PaymentActionException('payment_action_ineligible');
                 }
+                $this->bindMethod($request->order, $current, $method);
                 $request->payment->setRawAttributes($current->getAttributes(), true);
             });
         }
@@ -635,12 +761,13 @@ final class OrderPaymentAction
     }
 
     /**
-     * Captured amount of a payment minus returned, pending and reserved refunds, in minor units.
+     * Parent remaining funds capped at the net order balance, less pending/local/delegated reservations.
+     * Delegated stores must report unledgered reservations; unavailable reports fail closed.
      *
      * @param Collection<int, sOrderPayment> $payments
      * @param Collection<int, sPaymentOperation> $operations
      */
-    private function refundableMinor(sOrderPayment $payment, Collection $payments, Collection $operations): int
+    private function refundableMinor(sOrderPayment $payment, Collection $payments, Collection $operations, ?string $exceptKey = null): int
     {
         if (!in_array($payment->status, ['captured', 'partially_refunded'], true)) {
             return 0;
@@ -669,7 +796,32 @@ final class OrderPaymentAction
             }
         }
 
-        return max(0, $available);
+        $order = sOrder::withTrashed()->find($payment->order_id);
+        if (!$order) { return 0; }
+        $summary = $this->flow->summary($order);
+        $reserved = 0;
+        foreach ($payments as $row) {
+            if ($row->kind === 'refund' && $row->status === 'pending' && strtoupper((string)$row->currency) === $summary->currency) {
+                $reserved += PaymentFlow::toMinor($row->getAttributes()['amount'] ?? 0);
+            }
+        }
+        foreach ($operations as $operation) {
+            if ($operation->action === 'refund' && $operation->ledger_payment_id === null && in_array($operation->state, sPaymentOperation::ACTIVE_STATES, true)) {
+                $reserved += PaymentFlow::toMinor($operation->getAttributes()['amount'] ?? 0);
+            }
+        }
+        foreach ($payments as $row) {
+            if (!in_array($row->kind, self::PAYMENT_KINDS, true) || !in_array($row->status, ['captured', 'partially_refunded'], true)) { continue; }
+            $method = PaymentMethodResolver::forPayment($row);
+            if (!$method instanceof DelegatedPaymentOperationsInterface) { continue; }
+            if (!$method instanceof PaymentRefundReservationInterface) { return 0; }
+            try { $pending = $method->reservedRefundMinor($row, $exceptKey); }
+            catch (Throwable) { return 0; }
+            if ($pending < 0) { return 0; }
+            $reserved += $pending;
+            if ($row->id === $payment->id) { $available -= $pending; }
+        }
+        return max(0, min($available, $summary->netMinor() - $reserved));
     }
 
     /**
@@ -685,11 +837,12 @@ final class OrderPaymentAction
             return $summary->receivableMinor();
         }
 
-        $provider = strtolower(trim($method->getName()));
         $currency = $summary->currency;
         $available = 0;
         foreach ($payments as $row) {
-            if (strtolower((string)$row->provider) !== $provider || strtoupper((string)$row->currency) !== $currency) {
+            $rowMethod = PaymentMethodResolver::forPayment($row);
+            if (!$rowMethod || $rowMethod->getId() !== $method->getId() || $rowMethod->getIdentifier() !== $method->getIdentifier()
+                || strtoupper((string)$row->currency) !== $currency) {
                 continue;
             }
             $amount = PaymentFlow::toMinor($row->getAttributes()['amount'] ?? 0);
@@ -804,6 +957,23 @@ final class OrderPaymentAction
             throw new PaymentActionException('payment_action_ineligible');
         }
         $order->setRawAttributes($locked->getAttributes(), true);
+    }
+
+    /**
+     * Freeze an unambiguous legacy instance before the first provider operation.
+     *
+     * Called only after locked eligibility checks. Re-records the same money identity/status
+     * with a verified key/id; PaymentFlow adds protected metadata without a new movement.
+     *
+     * @since 1.5.0
+     */
+    private function bindMethod(sOrder $order, sOrderPayment $payment, PaymentMethodInterface $method): void
+    {
+        if (PaymentMethodResolver::reference($payment) !== null) { return; }
+        $result = $this->flow->record($order, new LedgerEntry((string)$payment->kind, (string)$payment->status,
+            PaymentFlow::toMinor($payment->getAttributes()['amount'] ?? 0) / 100, (string)$payment->currency,
+            (string)$payment->provider, (string)$payment->provider_ref, methodKey: $method->getIdentifier(), methodId: $method->getId()));
+        $payment->setRawAttributes($result->payment->getAttributes(), true);
     }
 
     private function actionOf(string $key): string

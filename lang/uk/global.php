@@ -868,4 +868,5 @@
     'delivery_country' => 'Країна',
     'delivery_state' => 'Область / регіон',
     'delivery_postal_code' => 'Поштовий індекс',
+    'permission_payment_external_refund' => 'Записувати виконані зовнішні повернення',
 ];

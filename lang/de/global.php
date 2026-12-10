@@ -371,4 +371,5 @@ return array_replace($labels, [
     'delivery_country' => 'Land',
     'delivery_state' => 'Bundesland / Region',
     'delivery_postal_code' => 'Postleitzahl',
+    'permission_payment_external_refund' => 'Abgeschlossene externe Erstattungen erfassen',
 ]);

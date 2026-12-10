@@ -148,23 +148,25 @@ class PaymentFlow
     }
 
     /**
-     * Record an authorization that is not captured yet.
+     * Record an authorization that is not captured yet; methodKey binds its configured instance.
+     * Supply methodKey and methodId together from the provider object for a new binding.
      *
      * @since 1.5.0
      */
-    public function recordAuthorized(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = []): LedgerResult
+    public function recordAuthorized(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
-        return $this->record($o, new LedgerEntry($kind, 'authorized', $amount, $currency, $provider, $this->requireRef($providerRef), null, $metadata));
+        return $this->record($o, new LedgerEntry($kind, 'authorized', $amount, $currency, $provider, $this->requireRef($providerRef), null, $metadata, methodKey: $methodKey, methodId: $methodId));
     }
 
     /**
-     * Record a failed payment attempt.
+     * Record a failed payment attempt, optionally bound to its configured methodKey.
+     * Supply methodKey and methodId together from the provider object for a new binding.
      *
      * @since 1.5.0
      */
-    public function recordFailed(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = []): LedgerResult
+    public function recordFailed(sOrder $o, string $kind, float $amount, string $currency, string $provider, string $providerRef, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
-        return $this->record($o, new LedgerEntry($kind, 'failed', $amount, $currency, $provider, $this->requireRef($providerRef), null, $metadata));
+        return $this->record($o, new LedgerEntry($kind, 'failed', $amount, $currency, $provider, $this->requireRef($providerRef), null, $metadata, methodKey: $methodKey, methodId: $methodId));
     }
 
     /**
@@ -183,11 +185,13 @@ class PaymentFlow
      *
      * @param string $refundRef PSP id of the refund, not of the original payment.
      * @param string|null $parentProviderRef `providerRef` of the original payment on the same order.
+     * @param string|null $methodKey Trusted instance key; omitted refunds inherit the parent binding.
+     * @param int|null $methodId Matching configured row id; required with a new methodKey binding.
      * @since 1.5.0
      */
-    public function recordRefunded(sOrder $o, float $amount, string $currency, string $provider, string $refundRef, ?string $parentProviderRef = null, array $metadata = []): LedgerResult
+    public function recordRefunded(sOrder $o, float $amount, string $currency, string $provider, string $refundRef, ?string $parentProviderRef = null, array $metadata = [], ?string $methodKey = null, ?int $methodId = null): LedgerResult
     {
-        return $this->record($o, new LedgerEntry('refund', 'refunded', $amount, $currency, $provider, $this->requireRef($refundRef), $parentProviderRef, $metadata));
+        return $this->record($o, new LedgerEntry('refund', 'refunded', $amount, $currency, $provider, $this->requireRef($refundRef), $parentProviderRef, $metadata, methodKey: $methodKey, methodId: $methodId));
     }
 
     /**
@@ -242,6 +246,8 @@ class PaymentFlow
      * @param string $provider Provider namespace, e.g. stripe or manual.
      * @param string|null $providerRef PSP id of the money movement (not a webhook event id).
      * @param array<string,mixed> $metadata
+     * @param string|null $methodKey Trusted configured instance key for this captured fact.
+     * @param int|null $methodId Matching configured row id; required with a new methodKey binding.
      * @return int Payment sequence number (1..N). Returns 0 in legacy mode.
      */
     public function recordCaptured(
@@ -251,14 +257,16 @@ class PaymentFlow
         string $currency,
         string $provider,
         ?string $providerRef = null,
-        array $metadata = []
+        array $metadata = [],
+        ?string $methodKey = null,
+        ?int $methodId = null
     ): int {
         if (!$this->ledgerAvailable()) {
             // Legacy fallback (deprecated)
             return 0;
         }
 
-        $result = $this->record($order, new LedgerEntry($kind, 'captured', $amount, $currency, $provider, $providerRef, null, $metadata));
+        $result = $this->record($order, new LedgerEntry($kind, 'captured', $amount, $currency, $provider, $providerRef, null, $metadata, methodKey: $methodKey, methodId: $methodId));
         return (int)$result->payment->sequence;
     }
 
@@ -662,6 +670,12 @@ class PaymentFlow
             throw new LedgerConflictException("Provider reference {$entry->provider}/{$entry->providerRef} was recorded with a different kind, amount, currency or parent.");
         }
 
+        $binding = $this->entryBinding($entry, $existing);
+        if ($binding !== null && PaymentMethodResolver::reference($existing) === null) {
+            $stored[self::CONTEXT_KEY] = array_merge($stored[self::CONTEXT_KEY] ?? [], $binding);
+            $existing->metadata = $stored;
+            if (!$existing->saveOrFail()) { throw new \RuntimeException('Payment binding save was canceled.'); }
+        }
         return $this->applyStatus($order, $existing, $entry->status, $entry->metadata, $entry->occurredAt);
     }
 
@@ -775,14 +789,15 @@ class PaymentFlow
         $metadata = $entry->metadata;
         unset($metadata[self::CONTEXT_KEY]);
         $scope = EventScope::current();
-        $metadata[self::CONTEXT_KEY] = array_filter([
+        $binding = $this->entryBinding($entry, $entry->parentProviderRef !== null ? $this->findLocked($entry->provider, $entry->parentProviderRef) : null);
+        $metadata[self::CONTEXT_KEY] = array_filter(array_merge([
             'parent_provider_ref' => $entry->parentProviderRef,
             'source' => $scope['source'],
             'actor_id' => $scope['actorId'] ?: null,
             'correlation_id' => $scope['correlationId'],
             'causation_id' => $scope['causationId'],
             'integration_actor' => $scope['integrationActor'],
-        ], static fn ($value) => $value !== null);
+        ], $binding ?? []), static fn ($value) => $value !== null);
 
         $payment = new sOrderPayment();
         $payment->forceFill([
@@ -805,7 +820,7 @@ class PaymentFlow
     }
 
     /**
-     * Validate and normalize an entry against its order.
+     * Validate and normalize an entry against its order, retaining an explicit trusted method key.
      */
     private function normalizeEntry(sOrder $order, LedgerEntry $entry): LedgerEntry
     {
@@ -835,9 +850,36 @@ class PaymentFlow
             throw new \InvalidArgumentException('Only refund entries can reference a parent payment.');
         }
         $this->assertMetadata($entry->metadata);
+        if ($entry->methodKey !== null && (trim($entry->methodKey) === '' || strlen($entry->methodKey) > 512 || preg_match('/[\x00-\x1f\x7f]/', $entry->methodKey))) {
+            throw new \InvalidArgumentException('Invalid configured payment method key.');
+        }
 
+        if ($entry->methodId !== null && ($entry->methodKey === null || $entry->methodId <= 0)) { throw new \InvalidArgumentException('Invalid configured payment method id.'); }
         return new LedgerEntry($kind, $status, $entry->amount, $currency, $this->normalizeProvider($entry->provider),
-            $this->normalizeRef($entry->providerRef), $parent, $entry->metadata, $entry->occurredAt);
+            $this->normalizeRef($entry->providerRef), $parent, $entry->metadata, $entry->occurredAt, $entry->methodKey, $entry->methodId);
+    }
+
+    /**
+     * Preserve a prior/parent binding or attach one explicitly supplied by trusted provider code.
+     *
+     * New identities are verified against configuration; a known binding survives method removal
+     * so callbacks still record facts. Replays cannot replace its key/id. Raw caller _ledger
+     * metadata is ignored. Reconciliation may bind an old row explicitly, without changing money.
+     *
+     * @return array{method_key: string, method_id: int}|null
+     * @since 1.5.0
+     */
+    private function entryBinding(LedgerEntry $entry, ?sOrderPayment $prior): ?array
+    {
+        $binding = $prior ? PaymentMethodResolver::reference($prior) : null;
+        if ($entry->methodKey === null) { return $binding; }
+        if ($binding !== null) {
+            if ($binding['method_key'] !== $entry->methodKey || ($entry->methodId !== null && $binding['method_id'] !== $entry->methodId)) { throw new LedgerConflictException('A payment method binding cannot be replaced.'); }
+            return $binding;
+        }
+        $method = PaymentMethodResolver::forKey($entry->methodKey);
+        if (!$method || $entry->methodId === null || $method->getId() !== $entry->methodId) { throw new \InvalidArgumentException('Configured payment method key/id is missing or ambiguous.'); }
+        return ['method_key' => $method->getIdentifier(), 'method_id' => $method->getId()];
     }
 
     /**

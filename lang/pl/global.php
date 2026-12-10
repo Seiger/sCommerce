@@ -371,4 +371,5 @@ return array_replace($labels, [
     'delivery_country' => 'Kraj',
     'delivery_state' => 'Województwo / region',
     'delivery_postal_code' => 'Kod pocztowy',
+    'permission_payment_external_refund' => 'Rejestrować wykonane zwroty zewnętrzne',
 ]);
