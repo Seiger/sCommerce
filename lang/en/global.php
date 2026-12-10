@@ -107,7 +107,7 @@
     "category" => "Category",
     "category_help" => "Define the main category of the product. Used to form the main link and navigation chain.",
     "primary_category_id" => "Primary category (ID)",
-    "cash" => "Сash",
+    "cash" => "Cash",
     "check_connection" => "Check connection",
     "bank_invoice" => "Bank Invoice",
     "bank_details" => "Bank Details",
