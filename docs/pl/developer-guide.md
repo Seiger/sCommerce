@@ -189,3 +189,8 @@ Standardowe i szybkie zamówienie zwracają tłumaczenie istniejącego klucza `s
 ## Filtrowanie zamówień według instancji płatności
 
 Opcje, wybór i SQL używają pełnego `key` z `getIdentifier()` (nazwa wraz z identyfikatorem dla BasePaymentMethod), rozdzielając instancje o tej samej nazwie. Ustawienia dostawcy nie mogą nadpisać `key` w `getPayments()` ani `getPayment()`. Nowe URL używają `payment_method[]=card_A&payment_method[]=card_B`, zachowując wartości; starsze klucze skalarne i adresy CSV metod wbudowanych, np. `payment_method=cash,bank_invoice`, nadal działają. Nazwa bazowa nie wybiera dowolnych instancji. Zmiana/reset menu zachowuje inne filtry i resetuje paginację. Format zapisanych kluczy pozostaje bez zmian; migracja nie jest potrzebna. Testy i ograniczenia: `tests/standalone/README.order-payment-filter.md`.
+
+
+## Miniatury produktów w panelu
+
+Oba warianty Top products na pulpicie oraz lista produktów używają `ManagerProductImage::url()`. Lokalne okładki i zdalne obrazy rastrowe zachowują skalowanie oraz obrazy zastępcze sGallery. Adresy SVG HTTP(S) pozostają zewnętrznymi źródłami img wraz z parametrami zapytania. Usuwa to błędne dodawanie adresu witryny przed URL, odtworzone w sGallery 1.5.2. Blade koduje atrybut URL. Migracja nie jest potrzebna. Testy katalogu głównego i podkatalogu, rzeczywistego przetwarzania sGallery/GD oraz PHP 8.4/8.5/8.6 i ich ograniczenia: `tests/standalone/README.manager-product-images.md`.

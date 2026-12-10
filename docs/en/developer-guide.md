@@ -96,3 +96,8 @@ Standard and quick checkout return the existing `sCommerce::order.success` key t
 ## Payment-instance filters in Orders
 
 Orders options, selection and SQL use the complete payment `key` from `getIdentifier()` (name plus identifier for BasePaymentMethod), so instances sharing a name remain separate. Provider settings cannot override `key` in `getPayments()` or `getPayment()`. New URLs use `payment_method[]=card_A&payment_method[]=card_B` to preserve opaque values; legacy scalar keys and built-in CSV URLs such as `payment_method=cash,bank_invoice` still work. A base name does not select arbitrary instances. Changing/resetting the menu preserves other filters and resets pagination. Stored keys keep their existing format; no migration is needed. Tests and limits: `tests/standalone/README.order-payment-filter.md`.
+
+
+## Manager product thumbnails
+
+Both Top products dashboard branches and the products list use `ManagerProductImage::url()`. Local covers and remote raster images retain sGallery resizing and placeholders. HTTP(S) SVG URLs remain external img sources, including their query parameters, to avoid the malformed site-prefixed URL reproduced with sGallery 1.5.2. Blade escapes the URL attribute. No migration is required. Root/subdirectory, real gallery/GD and PHP 8.4/8.5/8.6 checks and limits: `tests/standalone/README.manager-product-images.md`.

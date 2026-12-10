@@ -192,3 +192,8 @@ Standard- und Schnellbestellung geben den vorhandenen Schlüssel `sCommerce::ord
 ## Zahlungsinstanzen als Bestellfilter
 
 Filteroptionen, Auswahl und SQL verwenden den vollständigen Zahlungswert `key` aus `getIdentifier()` (Name plus Kennung bei BasePaymentMethod); Instanzen mit gleichem Namen bleiben getrennt. Anbietereinstellungen können `key` in `getPayments()` oder `getPayment()` nicht überschreiben. Neue URLs nutzen `payment_method[]=card_A&payment_method[]=card_B` für unveränderte Werte; alte einzelne Schlüssel und CSV-URLs integrierter Methoden wie `payment_method=cash,bank_invoice` bleiben gültig. Ein Basisname wählt keine beliebigen Instanzen aus. Änderungen/Zurücksetzen erhalten andere Filter und setzen die Paginierung zurück. Gespeicherte Schlüssel behalten ihr Format; keine Migration erforderlich. Tests und Grenzen: `tests/standalone/README.order-payment-filter.md`.
+
+
+## Produktvorschaubilder im Manager
+
+Beide Top-products-Ansichten im Dashboard und die Produktliste verwenden `ManagerProductImage::url()`. Lokale Titelbilder und externe Rasterbilder behalten die Skalierung und Platzhalter von sGallery. HTTP(S)-SVG-URLs bleiben externe img-Quellen einschließlich ihrer Abfrageparameter. Damit entfällt das mit sGallery 1.5.2 reproduzierte fehlerhafte Voranstellen der Website-URL. Blade maskiert das URL-Attribut. Eine Migration ist nicht erforderlich. Prüfungen für Stammverzeichnis und Unterverzeichnis, die echte sGallery/GD-Verarbeitung und PHP 8.4/8.5/8.6 sowie deren Grenzen: `tests/standalone/README.manager-product-images.md`.

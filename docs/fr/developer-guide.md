@@ -195,3 +195,8 @@ La commande standard et rapide renvoie la traduction de la clé existante `sComm
 ## Filtrer les commandes par instance de paiement
 
 Les options, la sélection et SQL utilisent la valeur complète `key` de `getIdentifier()` (nom et identifiant pour BasePaymentMethod), séparant les instances de même nom. Les paramètres du prestataire ne peuvent pas remplacer `key` dans `getPayments()` ou `getPayment()`. Les nouvelles URL utilisent `payment_method[]=card_A&payment_method[]=card_B` pour conserver les valeurs ; les anciennes clés scalaires et URL CSV intégrées telles que `payment_method=cash,bank_invoice` restent valides. Un nom de base ne sélectionne pas d’instances arbitraires. Modifier/réinitialiser le menu conserve les autres filtres et réinitialise la pagination. Le format des clés enregistrées reste inchangé ; aucune migration nécessaire. Tests et limites : `tests/standalone/README.order-payment-filter.md`.
+
+
+## Miniatures des produits dans le gestionnaire
+
+Les deux variantes Top products du tableau de bord et la liste des produits utilisent `ManagerProductImage::url()`. Les couvertures locales et les images matricielles distantes conservent le redimensionnement et les images de remplacement de sGallery. Les URL SVG HTTP(S) restent des sources img externes avec leurs paramètres de requête. Cela corrige le préfixe incorrect de l’URL du site reproduit avec sGallery 1.5.2. Blade échappe l’attribut URL. Aucune migration n’est nécessaire. Vérifications à la racine et dans un sous-répertoire, traitement réel par sGallery/GD, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.manager-product-images.md`.
