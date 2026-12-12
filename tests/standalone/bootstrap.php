@@ -8,13 +8,8 @@ if (!is_file($autoload)) {
 }
 require $autoload;
 $packageSource = dirname(__DIR__, 2) . '/src/';
-// Prepend to override even an optimized Composer class map from the consumer.
-spl_autoload_register(static function (string $class) use ($packageSource): void {
-    $prefix = 'Seiger\\sCommerce\\';
-    if (str_starts_with($class, $prefix)) {
-        $path = $packageSource . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-        if (is_file($path)) {
-            require $path;
-        }
-    }
-}, true, true);
+// MethodDiscovery also needs Composer to locate unloaded ancestors in this checkout.
+// Prepend the local mapping so it takes priority over an installed package classmap.
+$packageLoader = new Composer\Autoload\ClassLoader($packageSource);
+$packageLoader->addPsr4('Seiger\\sCommerce\\', $packageSource);
+$packageLoader->register(true);

@@ -21,6 +21,7 @@ $files = new Illuminate\Filesystem\Filesystem();
 $files->makeDirectory($root . '/assets/images', 0700, true);
 $files->makeDirectory($root . '/assets/site', 0700, true);
 $files->makeDirectory($root . '/compiled', 0700, true);
+$files->makeDirectory($root . '/storage', 0700, true);
 define('EVO_BASE_PATH', $root . '/');
 define('EVO_SITE_URL', getenv('SCOMMERCE_IMAGE_BASE_URL') ?: 'https://shop.test/' . ($mode === 'subdir' ? 'shop/' : ''));
 register_shutdown_function(static function () use ($root, $files): void {
@@ -35,6 +36,7 @@ $app = new class extends Illuminate\Container\Container {
 };
 Illuminate\Container\Container::setInstance($app);
 Facade::setFacadeApplication($app);
+$app->instance('path.storage', $root . '/storage');
 $app->instance('config', new Illuminate\Config\Repository());
 $events = new Illuminate\Events\Dispatcher($app);
 $app->instance('events', $events);
@@ -93,6 +95,8 @@ final class ManagerImageRemoteFixture
 }
 $remoteBase = getenv('SCOMMERCE_IMAGE_REMOTE_URL') ?: 'https://cdn.test/';
 $GLOBALS['managerRemotePng'] = $remoteBase . 'remote.png';
+// Starting with sGallery 1.9, the browser loads remote rasters directly.
+$remotePngIsExternal = version_compare(Composer\InstalledVersions::getVersion('seiger/sgallery'), '1.9.0', '>=');
 foreach (['http', 'https'] as $protocol) {
     stream_wrapper_unregister($protocol);
     stream_wrapper_register($protocol, ManagerImageRemoteFixture::class);
@@ -163,10 +167,10 @@ foreach ($cases as $label => $cover) {
     $check($urls['orders'] === $urls['catalog'], "$label: both dashboard branches use the same image");
     $check(!$hasEventAttribute($listHtml), "$label: products list escapes URL attributes");
     foreach ($urls as $sink => $url) {
-        if (str_starts_with($label, 'remote-svg')) {
-            $check($url === $cover, "$label/$sink: external SVG URL preserved without a site prefix");
+        if (str_starts_with($label, 'remote-svg') || ($label === 'remote-png' && $remotePngIsExternal)) {
+            $check($url === $cover, "$label/$sink: external image URL preserved without a site prefix");
         } else {
-            $check(str_starts_with($url, EVO_SITE_URL), "$label/$sink: local URL respects the site base");
+            $check(str_starts_with($url, EVO_SITE_URL), "$label/$sink: expected URL under " . EVO_SITE_URL . ", got $url");
             $path = $root . '/' . substr($url, strlen(EVO_SITE_URL));
             $check(is_file($path), "$label/$sink: returned local image exists");
             if ($label !== 'local-svg') {
@@ -179,13 +183,15 @@ foreach ($cases as $label => $cover) {
         }
     }
 }
-$check(ManagerImageRemoteFixture::$downloads === 2, 'Remote PNG is converted for both thumbnail sizes; SVG never fetched server-side');
+$expectedDownloads = $remotePngIsExternal ? 0 : 2;
+$check(ManagerImageRemoteFixture::$downloads === $expectedDownloads, "Expected $expectedDownloads server-side PNG downloads");
 $check(ManagerProductImage::url(null) === ManagerProductImage::url(''), 'Null and empty covers use the same placeholder');
 $check(ManagerProductImage::url('javascript:alert(1)') === Seiger\sGallery\Models\sGalleryModel::NOIMAGE, 'Non-HTTP source cannot enter the SVG bypass');
 if ($destination = getenv('SCOMMERCE_IMAGE_ARTIFACT_PATH')) {
     $files->ensureDirectoryExists($destination);
     $files->copyDirectory($root . '/assets', $destination . '/' . ($mode === 'subdir' ? 'subdir/' : '') . 'assets');
     $files->ensureDirectoryExists($destination . '/cdn');
+    $files->copy($root . '/assets/local.png', $destination . '/cdn/remote.png');
     $files->put($destination . '/cdn/remote.svg', $svg);
     $files->put($destination . '/cdn/remote.SVG', $svg);
     $files->put($destination . '/index.html', '<!doctype html><meta charset="utf-8"><title>Manager image checks</title>' . implode("\n", $artifacts));
