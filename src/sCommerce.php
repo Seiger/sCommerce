@@ -1204,7 +1204,7 @@ class sCommerce
                 $params['subject'] = 'sCommerce notify - ' . evo()->getConfig('site_name');
                 if (Str::endsWith($template, '.blade.php')) {
                     try {
-                        $template = rtrim($template, '.blade.php');
+                        $template = Str::beforeLast($template, '.blade.php');
                         $view = View::make($template, $data);
                         $renderSections = $view->renderSections();
 
