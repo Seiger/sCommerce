@@ -739,7 +739,9 @@ class sProduct extends Model
         }
 
         $suffix = static::getFriendlyUrlSuffix();
-        $base_url = rtrim($base_url, $suffix);
+        if ($suffix !== '' && str_ends_with($base_url, $suffix)) {
+            $base_url = substr($base_url, 0, -strlen($suffix));
+        }
 
         if (!str_ends_with($base_url, '/')) {
             $base_url .= '/';
