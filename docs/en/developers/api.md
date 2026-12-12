@@ -52,6 +52,27 @@ exclude these fragments from shared page/CDN caches. Custom checkout forms and
 scripts must send the token too. Provider `payment-callback/*` routes are outside
 this browser middleware; callback authentication remains the payment method's job.
 
+### Language of storefront requests
+
+With **sLang**, the language comes from the URL prefix (`/en/...`), but the `scommerce/*`
+routes have no prefix. These routes therefore take the language of the page that sent the
+request: first from the `X-sCommerce-Locale` header, otherwise from the language prefix of a
+same-host `Referer`. The value must be one of sLang's front-end languages; anything else is
+ignored and the default language is used. The order `lang`, product titles in cart responses
+and generated links then follow that language.
+
+Browsers send a same-origin `Referer` with the path by default. If your site sets a
+`Referrer-Policy` that removes the path (`no-referrer`, `origin`, `strict-origin`), send the
+header from custom scripts rendered by Blade:
+
+```blade
+<script>
+    const headers = {'X-sCommerce-Locale': @json(evo()->getLocale())};
+</script>
+```
+
+Without sLang the header is ignored.
+
 ## CSV uploads
 
 CSV import uses sTask 2.3.3 or newer. New CSV uploads go to `storage/uploads`.

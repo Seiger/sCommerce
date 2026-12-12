@@ -66,6 +66,7 @@ php tests/standalone/scommerce-line-parts.php
 php tests/standalone/scommerce-currency-settings.php
 php tests/standalone/scommerce-config-files.php
 php tests/standalone/scommerce-storefront-csrf.php
+php tests/standalone/scommerce-storefront-locale.php
 php tests/standalone/scommerce-csv-uploads.php
 node tests/standalone/scommerce-bulk-status.mjs
 node tests/standalone/scommerce-bulk-export.mjs
