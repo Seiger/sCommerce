@@ -38,6 +38,7 @@ run separately with their documented opt-in environment and disposable database.
 export SCOMMERCE_TEST_AUTOLOAD=/path/to/site/core/vendor/autoload.php
 php tests/standalone/scommerce-bulk-status.php
 php tests/standalone/scommerce-bulk-menu.php
+php tests/standalone/scommerce-manager-menu.php
 php tests/standalone/scommerce-bulk-export.php
 php tests/standalone/scommerce-new-order.php
 php tests/standalone/scommerce-review.php
