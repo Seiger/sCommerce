@@ -42,6 +42,7 @@ php tests/standalone/scommerce-manager-menu.php
 php tests/standalone/scommerce-bulk-export.php
 php tests/standalone/scommerce-new-order.php
 php tests/standalone/scommerce-notify-email.php
+php tests/standalone/scommerce-email-template-settings.php
 php tests/standalone/scommerce-review.php
 php tests/standalone/scommerce-review-migration.php
 php tests/standalone/scommerce-physical-attributes.php

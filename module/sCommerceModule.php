@@ -2556,10 +2556,10 @@ switch ($get) {
 
         $views = [];
         foreach (File::allFiles(View::getFinder()->getPaths()) as $file) {
-            if (Str::startsWith($file->getRelativePath(), 'notifications/email')) {
-                if (Str::endsWith($file, '.blade.php') && !Str::endsWith($file, 'layout.blade.php')) {
-                    $views[] = $file->getRelativePathname();
-                }
+            $path = str_replace('\\', '/', $file->getRelativePathname());
+            if (str_starts_with($path, 'notifications/email/')
+                && str_ends_with($path, '.blade.php') && !str_ends_with($path, 'layout.blade.php')) {
+                $views[] = $path;
             }
         }
 
