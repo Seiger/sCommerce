@@ -61,6 +61,7 @@ php tests/standalone/scommerce-vat-display.php
 php tests/standalone/scommerce-container-deposit.php
 php tests/standalone/scommerce-shipments.php
 php tests/standalone/scommerce-stock.php
+php tests/standalone/scommerce-product-link.php
 php tests/standalone/scommerce-measured-quantities.php
 php tests/standalone/scommerce-actual-quantities.php
 php tests/standalone/scommerce-line-parts.php
