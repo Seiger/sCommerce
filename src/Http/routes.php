@@ -5,13 +5,14 @@ use Illuminate\Support\Facades\Route;
 use Seiger\sCommerce\Facades\sCart;
 use Seiger\sCommerce\Facades\sCheckout;
 use Seiger\sCommerce\Facades\sWishlist;
+use Seiger\sCommerce\Http\Middleware\ApplyStorefrontLocale;
 use Seiger\sCommerce\Http\Middleware\VerifyStorefrontCsrfToken;
 use Seiger\sCommerce\Checkout\CheckoutSubmission;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Services\StorefrontGuard;
 use Seiger\sCommerce\sCommerce;
 
-Route::middleware(['web', VerifyStorefrontCsrfToken::class])->prefix('scommerce/')->name('sCommerce.')->group(function () {
+Route::middleware(['web', VerifyStorefrontCsrfToken::class, ApplyStorefrontLocale::class])->prefix('scommerce/')->name('sCommerce.')->group(function () {
     $addToCartHandler = fn() => tap(
         sCart::addProduct(),
         fn($result) => response()->json($result, $result['success'] === true ? 200 : 400)
