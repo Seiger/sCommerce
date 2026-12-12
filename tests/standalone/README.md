@@ -40,6 +40,7 @@ php tests/standalone/scommerce-bulk-status.php
 php tests/standalone/scommerce-bulk-menu.php
 php tests/standalone/scommerce-bulk-export.php
 php tests/standalone/scommerce-new-order.php
+php tests/standalone/scommerce-notify-email.php
 php tests/standalone/scommerce-review.php
 php tests/standalone/scommerce-review-migration.php
 php tests/standalone/scommerce-physical-attributes.php
