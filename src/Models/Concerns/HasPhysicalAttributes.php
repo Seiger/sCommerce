@@ -37,7 +37,8 @@ trait HasPhysicalAttributes
      * A positive whole legacy column is consumed once and wins over the existing attribute.
      * A fractional legacy column has no known unit; it stays for manual entry in the product
      * form unless an explicit value for the same measurement replaces it. Zero columns do not
-     * overwrite attributes. Ordinary saves and quiet saves use this path.
+     * overwrite attributes. Without the column (fresh installations), an assigned measurement is
+     * an explicit write and must be a whole number. Ordinary saves and quiet saves use this path.
      *
      * @since 1.4.0
      * @param array<string, mixed> $options Eloquent save options.
@@ -47,8 +48,16 @@ trait HasPhysicalAttributes
     {
         $values = $this->pendingPhysicalAttributes;
         $legacy = [];
+        $assigned = [];
         foreach (self::PHYSICAL_ATTRIBUTES as $alias) {
-            if (!array_key_exists($alias, $this->attributes) || (float) $this->attributes[$alias] <= 0) {
+            if (!array_key_exists($alias, $this->attributes)) {
+                continue;
+            }
+            if (!$this->hasLegacyPhysicalColumn($alias)) {
+                $assigned[$alias] = $values[$alias] ?? self::normalizePhysicalValue($this->attributes[$alias]);
+                continue;
+            }
+            if ((float) $this->attributes[$alias] <= 0) {
                 continue;
             }
             try {
@@ -62,12 +71,13 @@ trait HasPhysicalAttributes
             $legacy[$alias] = $this->attributes[$alias];
             $values[$alias] = $value;
         }
+        $values = $assigned + $values;
         if ($values === []) {
             return parent::save($options);
         }
         $snapshot = [$this->attributes, $this->original, $this->changes, $this->exists, $this->wasRecentlyCreated];
         try {
-            return $this->getConnection()->transaction(function () use ($options, $values, $legacy) {
+            return $this->getConnection()->transaction(function () use ($options, $values, $legacy, $assigned) {
                 $definitionsByAlias = [];
                 foreach ($values as $alias => $value) {
                     $definitions = sAttribute::on($this->getConnectionName())->where('alias', $alias)->get();
@@ -76,12 +86,16 @@ trait HasPhysicalAttributes
                     }
                     $definitionsByAlias[$alias] = $definitions[0];
                 }
+                $unassigned = array_intersect_key($this->attributes, $assigned);
                 foreach ($legacy as $alias => $value) {
                     $this->attributes[$alias] = 0;
                 }
+                foreach ($assigned as $alias => $value) {
+                    unset($this->attributes[$alias]);
+                }
                 $saved = parent::save($options);
                 if (!$saved) {
-                    foreach ($legacy as $alias => $value) {
+                    foreach ($legacy + $unassigned as $alias => $value) {
                         $this->attributes[$alias] = $value;
                     }
                     return false;
@@ -103,6 +117,22 @@ trait HasPhysicalAttributes
             $this->unsetRelation('attrValues');
             throw $exception;
         }
+    }
+
+    /**
+     * Whether the product table still has the static column of a measurement.
+     *
+     * Only upgraded schemas keep these columns. A value loaded from the database proves the column
+     * exists; an assigned value on a fresh installation has no column to be written to.
+     *
+     * @since 1.5.0
+     * @param string $alias One of the five physical attribute aliases.
+     * @return bool Whether saving may write the column.
+     */
+    protected function hasLegacyPhysicalColumn(string $alias): bool
+    {
+        return array_key_exists($alias, $this->original)
+            || $this->getConnection()->getSchemaBuilder()->hasColumn($this->getTable(), $alias);
     }
 
     /**

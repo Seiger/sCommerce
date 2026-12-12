@@ -131,6 +131,11 @@ foreach ([false, true] as $legacy) {
         }
         $check($clone->fresh()->physicalValues() === $source->physicalValues(), 'Copy physical values through ordinary attribute rows');
         $check($db->table('s_products')->where('id', $clone->id)->value('width') == 0, 'Copy never repopulates static columns');
+        $assigned = new sProduct();
+        $assigned->weight = 300;
+        $assigned->save();
+        $check($assigned->fresh()->physicalValues()['weight'] === 300 && $db->table('s_products')->where('id', $assigned->id)->value('weight') == 0,
+            'Upgraded schema consumes a value assigned to a new product');
 
     }
 
@@ -225,6 +230,38 @@ $fresh->cover = '';
 $fresh->setPhysicalValue('weight', '125');
 $fresh->save();
 $check($fresh->fresh()->physicalValues()['weight'] === 125, 'Real installation accepts a whole-number physical value');
+$assigned = new sProduct();
+$assigned->sku = 'assigned';
+$assigned->alias = 'assigned';
+$assigned->cover = '';
+$assigned->weight = 9500;
+$assigned->width = '250.0000';
+$assigned->save();
+$check($assigned->fresh()->physicalValues()['weight'] === 9500 && $assigned->fresh()->physicalValues()['width'] === 250,
+    'Real installation stores assigned whole numbers as attributes');
+$check(!array_key_exists('weight', $assigned->getAttributes()), 'Assigned value leaves the model attributes after save');
+$assigned->height = 40;
+$assigned->setPhysicalValue('weight', 1000);
+$assigned->weight = 0;
+$assigned->save();
+$check($assigned->fresh()->physicalValues()['height'] === 40 && $assigned->fresh()->physicalValues()['weight'] === 1000,
+    'Update an existing product; an explicit write wins over an assigned value');
+$assigned->weight = 0;
+$assigned->save();
+$check($assigned->fresh()->physicalValues()['weight'] === 0, 'Assigned zero is an explicit write without a column');
+$before = $db->table('s_products')->count();
+$fractional = new sProduct();
+$fractional->sku = 'fractional';
+$fractional->alias = 'fractional';
+$fractional->cover = '';
+$fractional->weight = 9.5;
+try {
+    $fractional->save();
+    $check(false, 'Reject a fractional assigned value without a column');
+} catch (InvalidArgumentException) {
+    $check($db->table('s_products')->count() === $before && !$fractional->exists && $fractional->getAttributes()['weight'] === 9.5,
+        'Fractional assigned value saves nothing and stays on the model');
+}
 foreach ([['weight', 0, '0g'], ['weight', 250, '250g'], ['weight', 1000, '1kg'], ['weight', 1500, '1.5kg'], ['length', 7, '7mm'],
              ['length', 255, '25.5cm'], ['height', 2000, '2m'], ['volume', 330, '330ml'], ['volume', 1750, '1.75l']] as [$alias, $value, $label]) {
     $check(sProduct::physicalLabel($alias, $value) === $label, "Label {$value} {$alias} as {$label}");
