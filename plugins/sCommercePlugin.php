@@ -182,10 +182,10 @@ Event::listen('evolution.OnWebPagePrerender', function() {
 });
 
 /**
- * Add Menu item
+ * Add Menu item for managers who may run modules
  */
 Event::listen('evolution.OnManagerMenuPrerender', function($params) {
-    if (sCommerce::config('basic.in_main_menu', 0) == 1) {
+    if (sCommerce::config('basic.in_main_menu', 0) == 1 && evo()->hasPermission('exec_module', 'mgr')) {
         $menu['scommerce'] = [
             'scommerce',
             'main',
