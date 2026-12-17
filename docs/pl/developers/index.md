@@ -6,7 +6,7 @@ sidebar_position: 4
 
 # Przewodnik dla programistów
 
-Użyj `sCommerce` do obsługi katalogu, `sCart` do koszyka i `sCheckout` do składania zamówień. `getProduct` przyjmuje liczbowy ID. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Użyj `texts()` do tekstów produktu, `categories()` do przypisania kategorii, `attrValues` do wartości atrybutów i `activeReviews` do opublikowanych opinii. Akcesor `category` zwraca ID.
+Do obsługi katalogu użyj `sCommerce`, do obsługi koszyka — `sCart`, a do składania zamówień — `sCheckout`. Metoda `getProduct` przyjmuje liczbowy identyfikator. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Teksty produktu pobierzesz przez `texts()`, powiązania z kategoriami przez `categories()`, wartości atrybutów przez `attrValues`, a opublikowane opinie przez `activeReviews`. Akcesor `category` zwraca identyfikator.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -28,7 +28,7 @@ Pakiet obsługuje `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` i `data-sc
 ```html
 <div>
   <input type="number" value="1" min="1">
-  <button type="button" data-sc-buy="123">Buy</button>
+  <button type="button" data-sc-buy="123">Kup</button>
 </div>
 ```
 
@@ -43,12 +43,12 @@ sCommerce.onWishlist = (data) => console.log(data);
 ## Poradniki
 
 - [Praca nad integracją](./workflow.md)
-- [Katalog API](./integration.md)
+- [API katalogu](./integration.md)
 - [API / sApi](./api.md)
 - [Zdarzenia](./events.md)
 - [Kursy walutowe](./currencies.md)
-- [Płatność](./payments/index.md)
+- [Płatności](./payments/index.md)
 - [Dostawa](./delivery-widgets.md)
 - [Import i eksport CSV](../admin/import-export.md)
 
-Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie, profil klienta oraz zewnętrzne płatności i dostawy zapewnia projekt lub rozszerzenia.
+Przewodnik po integracji API opisuje sApi i osobny pakiet sCommerce API. Obsługę autoryzacji i profilu klienta, zewnętrznych bramek płatniczych oraz usług dostawy dodaj w projekcie lub za pomocą pakietów integracyjnych.

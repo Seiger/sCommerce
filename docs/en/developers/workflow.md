@@ -9,13 +9,13 @@ sidebar_position: 1
 1. Configure a test CMS and install the package using the commands in Getting started.
 2. Define catalog resources, languages, domains, currencies, delivery and payment methods.
 3. Create products in the manager or use the model example below in an authorized project command.
-4. Build storefront templates using the catalog, cart and checkout services; add project authentication and providers as required.
+4. Build storefront templates with the catalog, cart and checkout services. Add authentication and provider integrations as needed.
 5. Test category assignments, prices, stock states, checkout and callbacks. Run CSV export/import on a test database before using production data.
-6. Review changes, deploy through the project workflow and run only the required migrations/publication steps.
+6. Review the changes and follow your project’s deployment process. Run the required migrations and publish the necessary files.
 
 ## Installation
 
-Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use `--force` indiscriminately.
+Run these commands from the root of your Evolution CMS project. Review the published files before overwriting local customizations. Use `--force` only when necessary.
 
 ```bash
 cd core
@@ -26,7 +26,7 @@ php artisan migrate
 
 ## Product
 
-Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. `getProducts` accepts IDs or a query, not a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
+Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. Pass IDs or a query to `getProducts` instead of a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
 
 ```php
 use Illuminate\Support\Facades\DB;
@@ -95,4 +95,4 @@ sCommerce.onWishlist = (data) => console.log(data);
 - [Payment](./payments/index.md)
 - [API / sApi](./api.md)
 
-Use the API integration guide for sApi and the separate sCommerce API package. Customer login/profile pages, external payment gateways and delivery providers are supplied by the project or their integration packages.
+The API integration guide covers sApi and the separate sCommerce API package. Your project or its extensions provide customer authentication, customer profiles, external payment gateways and delivery services.

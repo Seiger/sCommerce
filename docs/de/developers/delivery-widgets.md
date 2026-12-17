@@ -1,65 +1,65 @@
 # Versand-Widgets
 
-Liefer-Widgets bieten eine flexible Möglichkeit, die Checkout-Formularfelder für verschiedene Liefermethoden in sCommerce anzupassen. Jede Bereitstellungsmethode kann eine eigene Blade-Vorlage haben, die die notwendigen Formularfelder darstellt.
+Mit Liefer-Widgets passen Sie die Felder des Checkout-Formulars in sCommerce für jede Liefermethode an. Jede Methode kann eine eigene Blade-Vorlage für die benötigten Felder verwenden.
 
 ## Überblick
 
-Ab Version 1.x unterstützt sCommerce anpassbare Liefer-Widgets über Blade-Templates. Dies ermöglicht es Ihnen:
+Seit Version 1.x unterstützt sCommerce anpassbare Liefer-Widgets auf Basis von Blade-Vorlagen. Damit können Sie
 
-- Kassenformulare für jede Liefermethode anpassen
-- Projektspezifische Implementierungen erstellen
-- Integrieren von Liefer-Widgets von Drittanbietern (Nova Poshta, UPS, etc.)
-- Konsequentes Styling über die Bereitstellungsmethoden beibehalten
+- das Checkout-Formular je Liefermethode anpassen,
+- projektspezifische Liefermethoden entwickeln,
+- Widgets externer Lieferdienste wie Nova Poshta oder UPS integrieren und
+- alle Liefermethoden einheitlich gestalten.
 
 ## Suchreihenfolge für Vorlagen
 
-Vorlagen werden in der folgenden Prioritätsreihenfolge aufgelöst:
+sCommerce prüft die Verzeichnisse in dieser Reihenfolge.
 
-1. **Projektansichten** (höchste Priorität)
+1. **Vorlagen des Projekts** (höchste Priorität)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Benutzerdefinierte Paketansichten**
+2. **Vorlagen von sCommercePro**
    ```
-   core/custom/packages/seiger/scommerce/views/delivery/{delivery-name}.blade.php
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
    ```
 
-3. **Voreinstellung des Verkäufers** (niedrigste Priorität)
+3. **Standardvorlagen von sCommerce** (niedrigste Priorität)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-Dies ermöglicht es Ihnen, jede Liefervorlage zu überschreiben, indem Sie sie einfach an einen höherrangigen Ort kopieren.
+Um eine Versandvorlage zu überschreiben, kopieren Sie sie in das Vorlagenverzeichnis Ihres Projekts.
 
 ## Verfügbare Variablen
 
-Alle Delivery Widget-Templates erhalten folgende Variablen:
+Alle Vorlagen für Liefer-Widgets erhalten die folgenden Variablen.
 
 ### `$delivery`
-Array mit Informationen über die Liefermethode:
-- `$delivery['name']` - Eindeutige Lieferkennung (e.g., `courier`, `pickup`)
-- `$delivery['title']` - Lokalisiertes Lieferverfahren Titel
-- `$delivery['description']` - Lokalisierte Liefermethode Beschreibung
+Dieses Array beschreibt die Liefermethode.
+- `$delivery['name']` – eindeutige Kennung der Liefermethode (etwa `courier` oder `pickup`)
+- `$delivery['title']` – lokalisierter Name der Liefermethode
+- `$delivery['description']` – lokalisierte Beschreibung der Liefermethode
 
 ### `$checkout`
-Array mit aktuellen Checkout-Daten:
+Dieses Array enthält die aktuellen Checkout-Daten.
 - `$checkout['user']` - Benutzerinformationen
-- `$checkout['user']['address']` - Adressdaten (Stadt, Straße, Gebäude, Zimmer, etc.)
+- `$checkout['user']['address']` – Adressdaten (Stadt, Straße, Hausnummer, Wohnung usw.)
 - `$checkout['cart']` - Daten des Warenkorbs
-- Sonstige Informationen zur Kasse
+- Weitere Angaben zum Checkout
 
 ### `$settings`
-Array mit Bereitstellungsmethode Einstellungen in Admin-Panel konfiguriert:
-- Benutzerdefinierte Einstellungen variieren je nach Liefermethode
-- Beispiel für Kurier: `$settings['cities']`, `$settings['info']`
-- Beispiel für Pickup: `$settings['locations']`
+Dieses Array enthält die im Manager konfigurierten Einstellungen der Liefermethode.
+- Die verfügbaren Schlüssel hängen von der Liefermethode ab.
+- Für Kurierlieferungen etwa `$settings['cities']` und `$settings['info']`
+- Für Selbstabholung etwa `$settings['locations']`
 
 ## Erstellen eines benutzerdefinierten Liefer-Widgets
 
-### Schritt 1: Lieferklasse erstellen
+### Schritt 1. Lieferklasse erstellen
 
-Erstellen Sie eine neue Bereitstellungsmethode-Klasse, die `BaseDeliveryMethod` erweitert:
+Erstellen Sie eine neue Klasse für die Liefermethode, die `BaseDeliveryMethod` erweitert.
 
 ```php
 <?php namespace App\Delivery;
@@ -75,7 +75,7 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function getType(): string
     {
-        return "<b>Custom Delivery</b> (custom)";
+        return "<b>Eigene Versandart</b> (custom)";
     }
 
     public function getValidationRules(): array
@@ -88,13 +88,13 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function calculateCost(array $order): float
     {
-        return 50.00; // Fixed cost or custom calculation
+        return 50.00; // Festbetrag oder eigene Berechnung
     }
 
     public function defineFields(): array
     {
         return [
-            // Admin panel settings fields
+            // Einstellungsfelder im Manager
         ];
     }
 
@@ -107,15 +107,15 @@ class CustomDelivery extends BaseDeliveryMethod
 
 ### Schritt 2. Widget-Vorlage erstellen
 
-Erstellen Sie eine Blade-Vorlage für Ihr Liefer-Widget:
+Erstellen Sie eine Blade-Vorlage für Ihr Liefer-Widget.
 
-**Datei:** `views/delivery/custom.blade.php`
+Erstellen Sie die Datei `views/delivery/custom.blade.php`.
 
 ```blade
 {{--
-    Custom Delivery Widget
+    Eigenes Versand-Widget
 
-    Available variables: $delivery, $checkout, $settings
+    Verfügbare Variablen: $delivery, $checkout, $settings
 --}}
 
 <label class="form-label">
@@ -123,20 +123,20 @@ Erstellen Sie eine Blade-Vorlage für Ihr Liefer-Widget:
         type="text"
         name="delivery[{{$delivery['name']}}][address]"
         value="{{old('delivery.'.$delivery['name'].'.address', '')}}"
-        placeholder="Enter delivery address"
+        placeholder="Lieferadresse eingeben"
         required
     />
-    <span>Delivery Address</span>
+    <span>Lieferadresse</span>
 </label>
 
 <label class="form-label">
     <input
         type="tel"
         name="delivery[{{$delivery['name']}}][phone]"
-        placeholder="Phone number"
+        placeholder="Telefonnummer"
         required
     />
-    <span>Contact Phone</span>
+    <span>Telefon für Rückfragen</span>
 </label>
 ```
 
@@ -148,88 +148,88 @@ Die Liefermethode wird automatisch registriert, wenn sie der Datenbank mit dem r
 
 ### Kurierlieferung
 
-Standard-Template-Position: `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`
+Die Standardvorlage liegt unter `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`.
 
-Merkmale:
-- Stadteingang mit schneller Stadtauswahl
-- Straße, Gebäude, Wohnungsfelder
+Das Widget bietet folgende Funktionen.
+- Eingabefeld für die Stadt mit Schnellauswahl
+- Felder für Straße, Hausnummer und Wohnung
 - Auswahl des Empfängers (selbst oder andere Person)
 
-Zum Anpassen, kopieren Sie auf: `views/delivery/courier.blade.php`
+Kopieren Sie die Vorlage zur Anpassung nach `views/delivery/courier.blade.php`.
 
 ### Selbstabholung
 
-Standard-Template-Position: `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`
+Die Standardvorlage liegt unter `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`.
 
-Merkmale:
-- Radio-Tasten für Abholung Standort Auswahl
-- Zeigt alle konfigurierten Pickup-Adressen an
+Das Widget bietet folgende Funktionen.
+- Optionsfelder zur Auswahl der Abholstelle
+- Anzeige aller konfigurierten Abholadressen
 
-Zum Anpassen, kopieren Sie auf: `views/delivery/pickup.blade.php`
+Kopieren Sie die Vorlage zur Anpassung nach `views/delivery/pickup.blade.php`.
 
-### Beispiel für Nova Poshta Integration
+### Beispiel für die Anbindung von Nova Poshta
 
-Beispielort: `core/custom/packages/seiger/scommerce/views/delivery/nova-poshta.blade.php`
+Das Beispiel liegt unter `core/custom/packages/seiger/views/sCommercePro/Delivery/nova_post.blade.php`.
 
-Merkmale:
-- Stadtautovervollständigung über Nova Poshta API
-- Auswahl des Lagers nach Stadt
-- Empfänger-Informationsfelder
+Das Widget bietet folgende Funktionen.
+- Automatische Vervollständigung der Stadt über die API von Nova Poshta
+- Auswahl der Filiale nach Stadt
+- Felder für Empfängerdaten
 - Beispiel für die JavaScript-Integration
 
 ## Feldnamen
 
-Verwenden Sie immer das folgende Namensmuster für Eingabefelder:
+Verwenden Sie für Eingabefelder immer das folgende Namensschema.
 
 ```html
 name="delivery[{{$delivery['name']}}][field_name]"
 ```
 
-Dies gewährleistet eine korrekte Datenstruktur für:
-- Validierungsverarbeitung
-- Auftragsdatenspeicherung
-- Multi-Lieferunterstützung
+So erhalten die Daten die richtige Struktur für
+- die Validierung,
+- die Speicherung der Bestellung und
+- die Unterstützung mehrerer Liefermethoden.
 
-## Verwendung von Widgets in der Kasse
+## Widgets im Checkout verwenden
 
-Geben Sie in Ihrer Checkout-Ansicht einfach das Widget aus:
+Geben Sie das Widget direkt in der Checkout-Ansicht aus.
 
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
 
-        {{-- Info message from settings --}}
+        {{-- Hinweis aus den Einstellungen --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
                 {!! nl2br(e($delivery['info'])) !!}
             </div>
         @endif
 
-        {{-- Delivery widget --}}
+        {{-- Versand-Widget --}}
         {!! $delivery['widget'] !!}
 
     </div>
 @endforeach
 ```
 
-Die `$delivery['widget']` enthält den vorgerenderten HTML aus der Vorlage der Liefermethode.
+`$delivery['widget']` enthält bereits den aus der Vorlage der Liefermethode erzeugten HTML-Code.
 
 ## Erweiterte Verwendung
 
 ### JavaScript hinzufügen
 
-Verwenden Sie die Direktive `@push('scripts')`, um JavaScript für Ihr Widget hinzuzufügen:
+Binden Sie JavaScript für das Widget mit der Direktive `@push('scripts')` ein.
 
 ```blade
 <div id="delivery-{{$delivery['name']}}">
-    {{-- Your form fields --}}
+    {{-- Eigene Formularfelder --}}
 </div>
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Your JavaScript code
-    console.log('Delivery widget initialized');
+    // Eigener JavaScript-Code
+    console.log('Versand-Widget initialisiert');
 });
 </script>
 @endpush
@@ -241,18 +241,16 @@ document.addEventListener('DOMContentLoaded', function() {
 <div x-data="{ showAdvanced: false }">
     <label>
         <input type="checkbox" x-model="showAdvanced">
-        Show advanced options
+        Erweiterte Optionen anzeigen
     </label>
 
     <div x-show="showAdvanced" x-transition>
-        {{-- Additional fields --}}
+        {{-- Zusätzliche Felder --}}
     </div>
 </div>
 ```
 
-### API Integration
-
-Für Dienstleistungen von Drittanbietern:
+### API-Integration
 
 ```blade
 <div id="delivery-api-widget-{{$delivery['name']}}"></div>
@@ -264,7 +262,7 @@ DeliveryServiceWidget.init({
     container: '#delivery-api-widget-{{$delivery['name']}}',
     apiKey: '{{$settings['api_key'] ?? ''}}',
     onSelect: function(data) {
-        // Handle delivery selection
+        // Auswahl der Versandart verarbeiten
     }
 });
 </script>
@@ -273,44 +271,44 @@ DeliveryServiceWidget.init({
 
 ## Bewährte Verfahren
 
-1. **Eingabe immer bestätigen** - Definieren von Validierungsregeln in `getValidationRules()`
-2. **Übersetzungsschlüssel verwenden** - Mit `__('key')` mehrsprachige Widgets machen
-3. **Benutzerdaten speichern** - Verwenden Sie `old()` Helfer für Formwiederbevölkerung
+1. **Eingaben prüfen** – Definieren Sie die Validierungsregeln in `getValidationRules()`.
+2. **Übersetzungsschlüssel verwenden** – Nutzen Sie `__('key')` für mehrsprachige Widgets.
+3. **Eingaben erhalten** – Stellen Sie die Formularwerte mit der Hilfsfunktion `old()` wieder her.
 4. **Einstellungen prüfen** – Prüfen Sie vor dem Zugriff, ob der Schlüssel in `$settings` vorhanden ist.
-5. **Widgets konzentriert halten** - Ein Widget = eine Liefermethode
-6. **Dokumentieren Sie Ihren Code** - Kommentare hinzufügen, die komplexe Logik erklären
-7. **Testen Sie über Browser** - Sicherstellen der Kompatibilität mit Ziel-Browser
+5. **Aufgaben trennen** – Verwenden Sie ein Widget pro Liefermethode.
+6. **Code dokumentieren** – Erklären Sie komplexe Abläufe in Kommentaren.
+7. **In verschiedenen Browsern testen** – Prüfen Sie die Kompatibilität mit allen unterstützten Browsern.
 
 ## Fehlerbehebung
 
 ### Widget wird nicht angezeigt
 
-1. Prüfen, ob die Vorlagedatei in einem der Suchpfade existiert
-2. Prüfen Sie die Bereitstellungsmethode Klasse implementiert `DeliveryMethodInterface`
-3. Laravel-Protokolle auf Fehler Rendering überprüfen: `storage/logs/scommerce.log`
+1. Prüfen Sie, ob die Vorlagendatei in einem der Suchpfade vorhanden ist.
+2. Stellen Sie sicher, dass die Klasse der Liefermethode `DeliveryMethodInterface` implementiert.
+3. Prüfen Sie das Laravel-Protokoll `storage/logs/scommerce.log` auf Fehler bei der Ausgabe.
 
 ### Validierungsfehler
 
-1. Stellen Sie sicher, dass Feldnamen mit Validierungsregeln übereinstimmen.
-2. `getValidationRules()`-Methode in der Lieferklasse überprüfen
-3. Überprüfen Sie alle erforderlichen Felder im Widget vorhanden sind
+1. Vergleichen Sie die Felder mit den Validierungsregeln.
+2. Prüfen Sie, ob die Vorlage alle in `getValidationRules()` definierten Pflichtfelder enthält.
+3. Prüfen Sie die Schreibweise der Feldnamen.
 
 ### Darstellungsprobleme
 
-1. Prüfen Sie, ob die CSS-Klassen Ihres Projekts mit dem HTML-Widget übereinstimmen
-2. Erwägen Sie, eine benutzerdefinierte Vorlage in `views/delivery/` zu erstellen
-3. Verwenden Sie Browser-Entwickler-Tools, um angewandte Stile zu überprüfen
+1. Vergleichen Sie die CSS-Klassen Ihres Projekts mit dem HTML-Code des Widgets.
+2. Erstellen Sie bei Bedarf eine eigene Vorlage in `views/delivery/`.
+3. Prüfen Sie die angewendeten Stile mit den Entwicklertools des Browsers.
 
 ## Umstieg von fest eingebauten Formularen
 
-Wenn Sie bereits in `checkout.blade.php` eine hardcodierte Lieferform haben:
+Gehen Sie bei fest in `checkout.blade.php` eingebauten Lieferformularen wie folgt vor.
 
-1. Erstellen von Widget-Vorlage: `views/delivery/{name}.blade.php`
-2. Formular HTML von der Kasse in die Widget-Vorlage kopieren
-3. Hardcodierte Werte durch Vorlagenvariablen ersetzen
-4. Eingabenamen aktualisieren, um das `delivery[{{$delivery['name']}}][field]`-Format zu verwenden
-5. Test Checkout-Prozess gründlich
-6. Entfernen Sie altes hartkodiertes Formular aus checkout.blade.php
+1. Erstellen Sie die Widget-Vorlage `views/delivery/{name}.blade.php`.
+2. Kopieren Sie den HTML-Code des Formulars aus dem Checkout in die Widget-Vorlage.
+3. Ersetzen Sie feste Werte durch Vorlagenvariablen.
+4. Passen Sie die Feldnamen an das Format `delivery[{{$delivery['name']}}][field]` an.
+5. Testen Sie den gesamten Checkout.
+6. Entfernen Sie das alte Formular aus checkout.blade.php.
 
 ## Siehe auch
 

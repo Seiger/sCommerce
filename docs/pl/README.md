@@ -1,6 +1,6 @@
 ---
 id: intro
-title: sCommerce
+title: O sCommerce
 slug: /
 sidebar_position: 1
 ---
@@ -20,14 +20,14 @@ sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówi
 ## Aktualne możliwości
 
 - Koszyk, składanie zamówień, zakupy jednym kliknięciem, lista życzeń i ulubione produkty.
-- Produkty proste i grupowane; atrybuty, zakresy cen, galerie, opinie i oceny.
-- Kategorie główne i dodatkowe, pozycje produktów, filtrowanie i sortowanie.
-- Zamówienia, statusy, działania zbiorcze, eksport, ponawianie i ewidencja płatności.
+- Produkty proste i zgrupowane, atrybuty, przedziały cenowe, galerie, opinie i oceny.
+- Kategoria główna i kategorie dodatkowe, pozycje produktów w kategoriach, filtrowanie i sortowanie.
+- Obsługa, eksport i powtarzanie zamówień, statusy, operacje zbiorcze i ewidencja płatności.
 - Gotówka i przelew bankowy, dostawa kurierska i odbiór osobisty. Rozszerzenia pozwalają dodać innych dostawców.
-- Import/eksport CSV z tłumaczeniami, polami SEO, galeriami, atrybutami i kategoriami wielu domen.
-- Kanały XML Google Merchant; zadania w tle i pamięć podręczna przez sTask.
-- Statystyki panelu i historyczne metryki produktów oraz opinii.
-- Wiele walut, ręczne kursy ułamkowe i opcjonalne ceny kontekstowe przez sPricing.
+- Import i eksport produktów w formacie CSV wraz z tłumaczeniami, polami SEO, galeriami, atrybutami i kategoriami z różnych domen.
+- Kanały XML Google Merchant, zadania w tle i obsługa pamięci podręcznej katalogu przez sTask.
+- Statystyki w panelu oraz dane historyczne o produktach i opiniach.
+- Obsługa wielu walut i ręczne wprowadzanie kursów z częścią ułamkową. Opcjonalna integracja z sPricing pozwala ustalać ceny zależnie od kontekstu.
 
 ## Integracje
 
@@ -39,7 +39,7 @@ sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówi
 - [sSeo](https://github.com/Seiger/sSeo)
 - sPricing
 
-Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie, profil klienta oraz zewnętrzne płatności i dostawy zapewnia projekt lub rozszerzenia.
+Przewodnik po integracji API opisuje sApi i osobny pakiet sCommerce API. Obsługę autoryzacji i profilu klienta, zewnętrznych bramek płatniczych oraz usług dostawy dodaj w projekcie lub za pomocą pakietów integracyjnych.
 
 ## Wymagania
 
@@ -50,7 +50,7 @@ Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie
 
 ## Instalacja
 
-Uruchom polecenia w katalogu głównym zainstalowanego projektu Evolution CMS. Przed nadpisaniem zmian w projekcie przejrzyj publikowane pliki. Używaj `--force` dopiero po weryfikacji.
+Uruchom polecenia w projekcie z zainstalowanym Evolution CMS. Zanim nadpiszesz lokalne zmiany, sprawdź opublikowane pliki. Używaj `--force` tylko w razie potrzeby.
 
 ```bash
 cd core
@@ -64,9 +64,9 @@ php artisan migrate
 - [Pierwsze kroki](./getting-started.md)
 - [Poradnik administratora](./admin/index.md)
 - [Przewodnik dla programistów](./developers/index.md)
-- [Zdarzenia walidacyjne](developers/events.md#scommercecheckoutvalidationrules)
+- [Zdarzenia walidacji przy składaniu zamówienia](developers/events.md#scommercecheckoutvalidationrules)
 - [API / sApi](./developers/api.md)
 - [Import i eksport CSV](./admin/import-export.md)
-- [Masa i wymiary produktu](./attributes/physical-properties.md)
+- [Zapisywanie masy i wymiarów produktu w atrybutach](./attributes/physical-properties.md)
 
 Licencja: GPL-3.0-or-later. Rozwój i utrzymanie: [Seiger IT](https://seigerit.com/).

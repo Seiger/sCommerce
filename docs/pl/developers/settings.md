@@ -8,11 +8,11 @@ sidebar_position: 7
 
 `sCommerce::config('basic.catalog_root')`
 
-Korzeń katalogowy jest odczytywany z `basic.catalog_root` w `core/custom/config/seiger/settings/sCommerce.php`. Zapisywanie ustawień menedżera nie zapisuje klucza `scom_catalog_root` do `system_settings`.
+Parametr określa identyfikator strony, która pełni funkcję głównej kategorii katalogu produktów sCommerce. System odczytuje go z `basic.catalog_root` w pliku `core/custom/config/seiger/settings/sCommerce.php`. Przy zapisie ustawień w panelu system nie zapisuje już przestarzałego klucza `scom_catalog_root` w `system_settings`.
 
-### Ustaw główny katalog
+### Wybór głównej kategorii katalogu
 
-W **Handel → Ustawienia** wpisz ID aktywnej kategorii w **Główna kategoria katalogu** i zapisz. Przypisywanie produktów do tej kategorii lub jej potomków. Zmiana korzenia może zmienić, które produkty pojawiają się na stronie.
+W sekcji **Commerce → Ustawienia** podaj identyfikator aktywnej kategorii w polu **Główna kategoria katalogu** i zapisz zmiany. Przypisz produkty do tej kategorii lub jej podkategorii. Zmiana kategorii głównej może wpłynąć na to, które produkty pojawią się w sklepie.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -21,11 +21,11 @@ $products = sCommerce::getCategoryProducts(24, $catalogRoot);
 
 ## Zapisywanie ustawień w panelu
 
-`sCommerceController::updateFileConfigs()` i `updateCurrenciesConfigs()` zachowują istniejący format konfiguracji PHP-array w `core/custom/config/seiger/settings/sCommerce.php` i `sCommerceCurrencies.php`. Wartości mogą być zagnieżdżone tablice, struny, logiki, liczby całkowite, skończone pływaki lub null; obiekty, zasoby i gniazdowanie głębiej niż 32 poziomy są odrzucane. Własne klucze w sekcjach obsługiwanych ustawień pozostają dosłownymi danymi. Niezwiązane z nimi sekcje żądania są ignorowane, a żądanie bez rozpoznanych ustawień nie zastępuje pliku.
+`sCommerceController::updateFileConfigs()` i `updateCurrenciesConfigs()` zapisują tablice PHP w plikach `core/custom/config/seiger/settings/sCommerce.php` i `sCommerceCurrencies.php`. Dozwolone są zagnieżdżone tablice, ciągi znaków, wartości logiczne, liczby całkowite, skończone liczby zmiennoprzecinkowe i null. System odrzuca obiekty, zasoby i zagnieżdżenia głębsze niż 32 poziomy. Własne klucze w obsługiwanych sekcjach pozostają danymi. System ignoruje pozostałe sekcje żądania. Żądanie bez rozpoznanych ustawień nie zastępuje pliku.
 
-Każdy zapis zapisuje kompletny plik tymczasowy w katalogu ustawień, a następnie zmienia jego nazwę nad celem. Nieudany zapis lub wymiana podnosi wyjątek i zachowuje poprzedni plik. Użytkownik PHP potrzebuje zgody na tworzenie i zmianę nazwy plików w tym katalogu. W systemach plików POSIX nowe pliki używają trybu `0640`; istnieją bardziej restrykcyjne uprawnienia do odczytu/zapisu są zachowane. Odmowa realizacji celów symlink.
+System najpierw zapisuje pełną zawartość do pliku tymczasowego w katalogu ustawień, a następnie zmienia jego nazwę na docelową. Błąd zapisu lub zastąpienia pliku powoduje wyjątek i pozostawia poprzedni plik bez zmian. Użytkownik, z którego uprawnieniami działa PHP, musi mieć prawo do tworzenia plików i zmiany ich nazw w tym katalogu. W systemie plików POSIX nowy plik ma uprawnienia `0640`. Bardziej restrykcyjne istniejące prawa odczytu i zapisu zostają zachowane. Dowiązania symboliczne jako pliki docelowe nie są obsługiwane.
 
-### Ustawienia odczytu
+### Odczyt ustawień
 
 ```php
 $basicConfig = sCommerce::config('basic');

@@ -6,24 +6,24 @@ sidebar_position: 11
 
 # Import i eksport CSV
 
-Otwórz **Integracje → CSV import/eksport**. Eksportuj nowy plik do użycia jako szablon. Kolumny są oddzielone średnikiem; wpisy na liście kategorii używają `||`.
+Otwórz **Integracje → Import/eksport CSV**. Wyeksportuj aktualny plik jako szablon. Kolumny oddziel średnikiem, a elementy listy kategorii znakami `||`.
 
 ## Pola kategorii
 
-| Pole | Jedna witryna | Multisite |
+| Pole | Jedna witryna | Wiele domen |
 | --- | --- | --- |
-| `category` – kategoria podstawowa | `2` | `default:2\|\|shop:234` |
-| `categories` – dodatkowe kategorie | `240\|\|238` | `240\|\|238` |
+| `category` — kategoria główna | `2` | `default:2\|\|shop:234` |
+| `categories` — kategorie dodatkowe | `240\|\|238` | `240\|\|238` |
 
-`category` zawiera ID kategorii głównej dla jednej witryny. W trybie multisite zawiera pary `domain:id`: użyj kluczy domen skonfigurowanych w sMultisite i istniejących identyfikatorów zasobów kategorii.
+Dla jednej witryny `category` zawiera identyfikator kategorii głównej. W trybie wielu domen wpisz pary `domain:id`. Użyj kluczy domen z ustawień sMultisite i identyfikatorów istniejących zasobów kategorii.
 
-`categories` zawiera dodatkowe identyfikatory. Wszystkie podstawowe kategorie domen są wyłączone z tej listy. Edytor produktów wyłącza również swoje kategorie podstawowe z dodatkowego wyboru i aktualizuje wybór, gdy zmienia się kategoria podstawowa.
+`categories` zawiera identyfikatory kategorii dodatkowych. Lista pomija kategorie główne wszystkich domen. Edytor produktu również wyklucza je z dostępnych kategorii dodatkowych i aktualizuje wybór po zmianie kategorii głównej.
 
 ## Starsze pliki
 
-Usunięto samodzielną kolumnę `parent`. Przed zaimportowaniem starego pliku przenieś poprzednią listę kategorii na `categories` i dotychczasowe ID kategorii głównej na `category`. Pole importu domeny specyficzne dla `category_<domain>` i dotychczasowego `parent_<domain>` pozostają obsługiwane.
+Usunięto osobną kolumnę `parent`. Przed importem starszego pliku przenieś dotychczasową listę kategorii do `categories`, a identyfikator kategorii głównej do `category`. Import nadal obsługuje pola poszczególnych domen `category_<domain>` oraz starsze pola `parent_<domain>`.
 
-Zarówno import strumieniowy, jak i import poprzez tabelę tymczasową zachowują zakresy domen i istniejące pozycje produktów w kategoriach.
+Zarówno zwykły import, jak i import przez tabelę tymczasową zachowują powiązania z domenami i dotychczasowe pozycje produktów w kategoriach.
 
 - [Kategorie produktów](./products.md)
 - [Poradnik administratora](./index.md)

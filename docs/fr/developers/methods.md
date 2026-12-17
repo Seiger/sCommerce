@@ -8,7 +8,7 @@ sidebar_position: 11
 
 ### getProduct
 
-Trouvez un produit par ID et la langue.
+Renvoie le produit correspondant à l’ID et à la langue indiqués.
 
 ```php
 $product = sCommerce::getProduct(1, 'uk');
@@ -16,7 +16,7 @@ $product = sCommerce::getProduct(1, 'uk');
 
 ### getProductByAlias
 
-Trouvez un produit par alias.
+Renvoie un produit à partir de son alias.
 
 ```php
 $product = sCommerce::getProductByAlias('my-product-alias');
@@ -24,7 +24,7 @@ $product = sCommerce::getProductByAlias('my-product-alias');
 
 ### getCategoryProducts
 
-Liste des produits par taille de page, catégorie et langue.
+Renvoie les produits d’une catégorie donnée.
 
 ```php
 $products = sCommerce::getCategoryProducts(5, 10, 'uk');
@@ -34,7 +34,7 @@ $products = sCommerce::getCategoryProducts(5, 10, 'uk');
 
 ### documentListing
 
-Lisez la liste de produits à partir du cache ou créez-la sur un cache miss.
+Récupère la liste des produits en cache ou la met en cache si elle est absente.
 
 ```php
 $listing = sCommerce::documentListing();
@@ -42,7 +42,7 @@ $listing = sCommerce::documentListing();
 
 ### moduleUrl
 
-`sCommerce::moduleUrl()` retourne le chemin du gestionnaire sans jeton CSRF. Utilisez `\Seiger\sCommerce\Services\ManagerUrl::base(true)` pour les liens absolus dans les courriels. Le serveur web doit router `<manager>/modules/<id>` vers `<manager>/index.php`.
+`sCommerce::moduleUrl()` renvoie le chemin du module sans jeton CSRF. Utilisez `\Seiger\sCommerce\Services\ManagerUrl::base(true)` pour les liens absolus dans les e-mails. Le serveur web doit transmettre les requêtes adressées à `<manager>/modules/<id>` vers `<manager>/index.php`.
 
 ```php
 $url = sCommerce::moduleUrl();
@@ -50,7 +50,7 @@ $url = sCommerce::moduleUrl();
 
 ### config
 
-Lire une valeur de configuration par clé.
+Lit la valeur correspondant à la clé indiquée dans le fichier de configuration.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -61,19 +61,19 @@ $friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
 
 ### getTreeActiveCategories
 
-Construire un arbre de catégorie dans la langue courante. Avec **sLang**, vous pouvez également demander des variables de modèle traduites.
+Récupère récursivement l’arborescence des catégories et sous-catégories. Si **sLang** est installé, la méthode applique automatiquement la langue actuelle. Elle peut aussi charger les variables de modèle (TV).
 
 ```php
 $category = sCommerce::getTreeActiveCategories(10, 5, ['menu_main', 'menu_footer']);
 ```
 
-- Le premier argument est la catégorie ID.
-- Le deuxième argument est la profondeur (par défaut `10`).
-- Le troisième argument est un tableau optionnel de noms de variables de gabarit. Les valeurs traduites nécessitent **sLang**.
+- Le premier argument est l’ID de la catégorie.
+- Le deuxième argument, facultatif, définit la profondeur (`10` par défaut).
+- Le troisième argument est un tableau facultatif de variables de modèle (TV). Les valeurs traduites nécessitent **sLang**.
 
 ### getCurrencies
 
-Liste des devises disponibles.
+Renvoie la liste de toutes les devises disponibles.
 
 ```php
 $currencies = sCommerce::getCurrencies();
@@ -81,7 +81,7 @@ $currencies = sCommerce::getCurrencies();
 
 ### tabRender
 
-Rendre un onglet gestionnaire.
+Génère le rendu d’un onglet du panneau d’administration.
 
 ```php
 $view = sCommerce::tabRender('mypage', 'template', $data, 'Title', 'icon', 'help');
@@ -108,7 +108,7 @@ class ProductController extends BaseController
 
 ### Lecture de la configuration
 
-Le deuxième argument de `config()` est une valeur de recul. Il n'écrit pas les paramètres.
+Le deuxième argument de `config()` définit la valeur de repli. Cet appel ne modifie pas les paramètres.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -117,7 +117,7 @@ $mainCurrency = sCommerce::config('currencies.main', 'USD');
 $suffix = sCommerce::config('basic.friendlyUrlSuffix', '.html');
 ```
 
-### Trouver une monnaie
+### Utilisation des devises
 
 ```php
 $currencies = sCommerce::getCurrencies();

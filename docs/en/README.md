@@ -20,14 +20,14 @@ sCommerce provides a product catalog, cart, checkout and order management for Ev
 ## Current capabilities
 
 - Shopping cart, checkout, one-click orders, wishlist and favorites.
-- Simple and grouped products; attributes, price ranges, galleries, reviews and ratings.
+- Simple and grouped products with attributes, price ranges, galleries, reviews and ratings.
 - Primary and additional categories, per-category product positions, filtering and sorting.
 - Orders, statuses, bulk actions, order export, repeat orders and payment records.
-- Cash and bank invoice payment methods; courier delivery and pickup. Other providers extend the package.
+- Cash payments and bank transfers, courier delivery and pickup. Extensions add other providers.
 - CSV product import/export with translations, SEO fields, galleries, attributes and multisite categories.
-- Google Merchant XML feeds; background processing and listing caches through sTask.
-- Dashboard statistics and historical product/review metrics.
-- Multiple currencies and manually configured decimal exchange rates; optional contextual pricing through sPricing.
+- Google Merchant XML feeds, background jobs and catalog caching through sTask.
+- Dashboard statistics and historical data on products and reviews.
+- Multiple currencies with manually configured decimal exchange rates and optional contextual pricing through sPricing.
 
 ## Integrations
 
@@ -39,7 +39,7 @@ sCommerce provides a product catalog, cart, checkout and order management for Ev
 - [sSeo](https://github.com/Seiger/sSeo)
 - sPricing
 
-Use the API integration guide for sApi and the separate sCommerce API package. Customer login/profile pages, external payment gateways and delivery providers are supplied by the project or their integration packages.
+The API integration guide covers sApi and the separate sCommerce API package. Your project or its extensions provide customer authentication, customer profiles, external payment gateways and delivery services.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ Use the API integration guide for sApi and the separate sCommerce API package. C
 
 ## Installation
 
-Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use `--force` indiscriminately.
+Run these commands from the root of your Evolution CMS project. Review the published files before overwriting local customizations. Use `--force` only when necessary.
 
 ```bash
 cd core

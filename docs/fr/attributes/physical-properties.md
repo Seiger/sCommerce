@@ -1,6 +1,6 @@
 # Poids et dimensions du produit
 
-Modifier les mesures sur l'onglet **Attributs** du formulaire de produit. Chaque champ montre son unité. Saisissez un nombre entier non négatif. Un champ vide signifie zéro.
+Dans l’onglet **Attributs** de la fiche produit, chaque mesure est accompagnée de son unité. Saisissez des entiers positifs ou nuls. Un champ vide vaut zéro.
 
 | Attribut | Unité | Exemple |
 | --- | --- | --- |
@@ -18,20 +18,20 @@ $measurements = $product->physicalValues();
 $weight = $product->attribute('weight');
 ```
 
-`physicalValues()` retourne les cinq mesures. Valeurs manquantes par défaut à zéro. Une valeur illisible soulève une exception. Pour l'affichage, `attribute('weight')` fournit la valeur stockée dans `value` et une étiquette formatée comme `1kg` dans `label`. L'accès direct à `$product->weight` ne lit pas l'attribut.
+`physicalValues()` renvoie les cinq mesures. Une valeur manquante vaut zéro et une valeur incorrecte lève une exception. Pour l’affichage, `attribute('weight')` renvoie la valeur dans `value` et le libellé avec l’unité, par exemple `1kg`, dans `label`. Un appel direct à `$product->weight` ne lit pas l’attribut.
 
-Le chariot et la caisse rapide utilisent `physicalPayload()` pour les données de ligne. Il enregistre et omet les mesures illisibles afin que la caisse puisse continuer.
+Le panier et la commande rapide utilisent `physicalPayload()` pour les données de la ligne. La méthode consigne l’erreur et ignore la mesure illisible pour permettre au client de terminer sa commande.
 
 ## Mettre à niveau un magasin existant
 
-La migration crée des attributs numériques manquants (type `0`), des traductions et des liens vers la catégorie `0`. Les installations fraîches ne stockent les mesures que dans les attributs. Lors des mises à niveau, la migration laisse en place les colonnes de produits existantes et leurs valeurs. Des alias ou des types non pris en charge font cesser la migration. La renvoyer en arrière préserve les données d'attribut.
+La migration crée les attributs numériques manquants (type `0`), leurs traductions et leurs associations à la catégorie `0`. Les nouvelles installations stockent les mesures uniquement dans les attributs. Lors d’une mise à jour, la migration conserve les anciennes colonnes et leurs données. Les alias en double et les types non pris en charge interrompent la migration. Son annulation conserve les données des attributs.
 
-Lorsque vous enregistrez un produit, chaque nombre entier positif dans une colonne d'héritage remplace l'attribut correspondant. La même transaction réinitialise cette colonne à zéro. Les sauvegardes suivantes ignorent les zéros. Une valeur d'héritage fractionnée n'a pas d'unité fiable, de sorte que le formulaire le garde disponible pour la correction manuelle jusqu'à ce que vous entrez un remplacement.
+À l’enregistrement du produit, chaque entier strictement positif d’une ancienne colonne remplace la valeur de l’attribut correspondant. La même transaction remet la colonne à zéro. Les enregistrements suivants ignorent ce zéro. L’unité d’une ancienne valeur décimale étant inconnue, celle-ci reste dans le formulaire jusqu’à ce que vous la remplaciez manuellement.
 
-Le gestionnaire enregistre le produit source avant de copier ses attributs. CSV importe les clés de carte héritées des attributs. Les importateurs externes qui utilisent des SQL, `insert`, `upsert` ou `query()->update()` en vrac contournent la logique de sauvegarde du modèle. Écrivez les attributs explicitement et incluez les mesures lors du remplacement de l'ensemble d'attributs complet.
+Le gestionnaire enregistre le produit avant de copier ses attributs. L’import CSV convertit les anciennes clés en attributs. Les écritures SQL en masse, `insert`, `upsert` et `query()->update()` contournent l’enregistrement du modèle. Dans les importateurs externes, enregistrez explicitement les attributs et incluez les mesures physiques si vous remplacez tout le jeu d’attributs.
 
 ## Attributs de liste existants
 
-La migration préserve les attributs de la liste (type `3`), les ID d'option, les liens et les sélections de produits. Le `alias` de l'option détient la mesure dans son unité de stockage et le `base` détient l'étiquette d'affichage. Par exemple, une option avec alias `1000` peut afficher `1kg`. L'option ID et l'étiquette ne déterminent pas la mesure.
+La migration préserve les listes (type `3`), les ID des options, les associations et les choix actuels des produits. Le champ `alias` de l’option contient la mesure en unités de stockage et `base` son libellé. Par exemple, une option d’alias `1000` peut avoir le libellé `1kg`. Ni l’ID ni le libellé ne déterminent la mesure.
 
-Enregistrer une mesure réutilise une option avec l'alias correspondant. Si aucune n'existe, sCommerce en crée une avec une étiquette d'unité comme `250g`, `25.5cm` ou `500ml`. L'attribut conserve son type de liste.
+L’enregistrement réutilise l’option dont l’alias correspond à la mesure. Si elle n’existe pas, sCommerce crée une option avec un libellé tel que `250g`, `25.5cm` ou `500ml`. L’attribut reste une liste.

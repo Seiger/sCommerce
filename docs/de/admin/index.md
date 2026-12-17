@@ -14,14 +14,14 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 ## Funktionsumfang
 
 - Warenkorb, Checkout, Ein-Klick-Bestellungen, Wunschliste und Favoriten.
-- Einfache und gruppierte Produkte; Attribute, Preisbereiche, Galerien, Bewertungen.
-- Haupt- und Zusatzkategorien, Produktpositionen, Filter und Sortierung.
-- Bestellungen, Status, Sammelaktionen, Export, Wiederholung und Zahlungsbuchungen.
+- Einfache und gruppierte Produkte mit Attributen, Preisbereichen, Galerien, Rezensionen und Bewertungen.
+- Haupt- und Zusatzkategorien, Produktpositionen innerhalb der Kategorien, Filter und Sortierung.
+- Bestellungen mit Statusverwaltung, Massenaktionen, Export, Nachbestellungen und Zahlungsbuchungen.
 - Barzahlung und Banküberweisung, Kurierdienst und Abholung. Weitere Anbieter lassen sich über Erweiterungen anbinden.
-- CSV-Import/Export mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Multisite-Kategorien.
+- CSV-Import und -Export von Produkten mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Kategorien für mehrere Domains.
 - Google-Merchant-XML-Feeds sowie Hintergrundaufgaben und Katalogcache über sTask.
 - Dashboard-Statistiken und historische Produkt-/Bewertungskennzahlen.
-- Mehrere Währungen, manuelle Dezimalkurse und optionale kontextbezogene Preise über sPricing.
+- Mehrere Währungen, manuell einstellbare Wechselkurse mit Nachkommastellen und optional kontextbezogene Preise über sPricing.
 
 ## Primäre und zusätzliche Kategorien
 
@@ -39,10 +39,10 @@ Exportieren Sie unter Integrationen → CSV-Import/Export eine aktuelle Vorlage.
 
 ## Anleitungen
 
-- [Handbuch für Administratoren](./management.md)
+- [Shop verwalten](./management.md)
 - [Primäre und zusätzliche Kategorien](./products.md)
-- [CSV Einfuhr und Ausfuhr](./import-export.md)
+- [CSV-Import und -Export](./import-export.md)
 - [Wechselkurse](../developers/currencies.md)
 - [Zahlung](../developers/payments/methods.md)
 
-sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben. Anmeldung, Kundenprofil, externe Zahlungs- und Versanddienste werden vom Projekt oder Erweiterungen bereitgestellt.
+Die API-Anleitung beschreibt sApi und das separate Paket sCommerce API. Autorisierung, Kundenprofil, externe Zahlungsgateways und Versanddienstleister binden Sie im Projekt oder über Integrationspakete ein.

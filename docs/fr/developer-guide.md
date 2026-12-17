@@ -1,50 +1,47 @@
 # Prix dynamiques
 
-`sPriceResolver` est la source unique de `price`, `oldPrice`, `priceAsFloat` et `oldPriceAsFloat` pour le modèle produit, la vitrine, le panier et le checkout.
+`sPriceResolver` fournit les valeurs de `price`, `oldPrice`, `priceAsFloat` et `oldPriceAsFloat` au modèle de produit, au catalogue, au panier et au passage de commande.
 
-Lorsque sPricing est disponible, il reçoit le contexte de l'utilisateur courant. Sinon, sCommerce conserve la règle historique `price_special` / `price_regular`.
+Si la classe sPricing est disponible, le résolveur lui transmet le contexte de l’utilisateur actuel. Si le paquet est absent ou ne renvoie aucun prix applicable, sCommerce utilise la règle historique `price_special` / `price_regular` pour préserver la compatibilité avec les boutiques existantes.
 
-Les données produit et page mises en cache restent neutres. Le resolver applique le prix utilisateur dans la requête, ce qui évite toute fuite de prix dans le cache partagé.
+Les pages et les modèles mis en cache contiennent des données de produit indépendantes de l’utilisateur. Le résolveur applique le tarif personnalisé uniquement à la requête en cours. Le cache partagé ne peut donc pas divulguer le tarif d’un client à un autre.
 
 ## Restauration sécurisée des onglets d’administration
 
 `sCommerce::moduleUrl()` retourne le chemin du module sans jeton CSRF. Pour les liens absolus dans le courriel, utilisez `\Seiger\sCommerce\Services\ManagerUrl::base(true)`. Le serveur web doit router `<manager>/modules/<id>` vers `<manager>/index.php`.
 
-Après la mise à jour, ouvrez le module du menu et remplacez les signets contenant `a=112`. Lors de la restauration d'un onglet, sCommerce supprime `_token` du gestionnaire de son URL. Réouvrir manuellement les onglets tiers parce que le gestionnaire ne rejoue pas les requêtes POST.
+Après la mise à jour, ouvrez le module depuis le menu et actualisez les favoris contenant `a=112`. Lors de la restauration d’un onglet, sCommerce retire de son URL le paramètre `_token` ajouté par le gestionnaire. Rouvrez manuellement les onglets tiers, car le gestionnaire ne répète pas automatiquement les requêtes POST.
 
-Les vues intégrées utilisent GET. Les pages tierces et les écritures nécessitent POST avec `_token` dans le corps ou l'en-tête `X-CSRF-TOKEN`. Utilisez `sCommerce::tabRender()` pour les onglets personnalisés. Vérifiez les permissions de l'utilisateur dans le gestionnaire et rediriger vers une vue intégrée après l'enregistrement.
+Les vues intégrées s’ouvrent par GET. Toutes les pages tierces et les opérations d’écriture exigent une requête POST avec `_token` dans le corps ou l’en-tête `X-CSRF-TOKEN`. Pour les onglets personnalisés, utilisez `sCommerce::tabRender()`. Le code de traitement doit vérifier les droits de l’utilisateur. Après l’enregistrement, redirigez-le vers une vue intégrée.
 
-## Autorisations des actions du manager
+## Autorisations des actions du gestionnaire
 
 | Autorisation | Actions |
 | --- | --- |
-| `scommerce_orders_edit` | Commandes, statuts, répétitions, expéditions et quantités réelles |
-| `scommerce_catalog_edit` | Produits, attributs, contenu, tri, duplication et suppression du catalogue |
+| `scommerce_orders_edit` | Modification des commandes et des statuts, renouvellement des commandes, expéditions et quantités réelles |
+| `scommerce_catalog_edit` | Produits, attributs, contenu, tri, duplication et suppression dans le catalogue |
 | `scommerce_reviews_edit` | Modification et suppression des avis |
 | `scommerce_payments_manage` | Paramètres de paiement, identifiants, tests de connexion et enregistrement des méthodes |
 | `scommerce_deliveries_manage` | Paramètres de livraison, prix et enregistrement des méthodes |
 | `scommerce_currencies_manage` | Taux de change |
 
-Exécutez les migrations du paquet avec `php artisan migrate` dans le core du CMS. Seul le rôle administrateur 1 reçoit automatiquement les six nouvelles autorisations. Attribuez explicitement les droits nécessaires aux autres rôles, puis reconnectez-vous au manager pour actualiser la session.
+Après la mise à jour des fichiers, lancez les migrations du paquet (`php artisan migrate` dans le répertoire core du CMS). La nouvelle migration attribue les six autorisations au seul rôle administrateur d’ID 1. Attribuez explicitement les droits nécessaires aux autres rôles, puis déconnectez-vous et reconnectez-vous au gestionnaire pour actualiser la session. L’accès au module ne donne pas automatiquement le droit d’écriture.
 
-Chaque action exige une session manager validée et `exec_module`. Les commandes existantes, le catalogue et les avis restent consultables ; les commandes de modification suivent leurs autorisations. Les vues de configuration exigent le droit de gestion correspondant. La suppression des commandes et les paramètres globaux nécessitent toujours `settings`. Les actions financières conservent leurs droits capture/refund/cancel/record. Une modification manuelle du statut de paiement exige `scommerce_payment_record`, plus refund/capture pour les états de remboursement/autorisation concernés et cancel pour réinitialiser ou refuser le paiement ; les deux états sont vérifiés.
+Chaque action intégrée exige `exec_module` et une session validée dans le gestionnaire. Les utilisateurs du module peuvent consulter les commandes enregistrées, le catalogue et les avis. Les boutons d’enregistrement, de création, de duplication et de suppression dépendent de l’autorisation correspondante. Les onglets de configuration et les formulaires d’identification exigent le droit d’administration associé. La suppression des commandes et les paramètres globaux exigent toujours `settings`. Les actions financières conservent les autorisations capture/refund/cancel/record. Modifier manuellement le statut de paiement dans le formulaire de commande exige `scommerce_payment_record`, ainsi que refund ou capture pour les états de remboursement ou d’autorisation concernés et cancel pour réinitialiser ou refuser un paiement. L’ancien et le nouveau statut sont vérifiés pour éviter de supprimer des données de paiement protégées.
 
-Les modifications exigent un POST réel avec un jeton CSRF dans le corps ou l’en-tête `X-CSRF-TOKEN` ; un jeton présent uniquement dans l’URL ne suffit pas. Adaptez vos liens de suppression/duplication et vos formulaires. Les tests de connexion utilisent également POST. La consultation des listes de paiement/livraison n’enregistre plus les méthodes : utilisez **Enregistrer les méthodes disponibles**.
+Les modifications exigent une véritable requête POST avec un jeton dans le corps ou l’en-tête `X-CSRF-TOKEN`. Un jeton dans l’URL seule ne suffit pas. Convertissez vos liens de suppression et de duplication en requêtes POST et ajoutez le jeton au corps de vos formulaires. L’interface du paquet est déjà à jour. Le test de connexion au prestataire de paiement utilise aussi POST. Consulter les listes des modes de paiement et de livraison n’enregistre plus les modes. Le bouton **Enregistrer les méthodes disponibles** lance une action distincte soumise à autorisation.
 
-La politique de galerie par défaut exige également `scommerce_catalog_edit` pour écrire, en conservant les droits fichiers du CMS. Les politiques personnalisées et handlers externes doivent effectuer leurs propres contrôles. CMS ModuleAccess reste requis. Modifier le checkout du paquet ne migre aucun site automatiquement.
+La politique par défaut de la galerie produit exige aussi `scommerce_catalog_edit` pour écrire et conserve les droits du CMS sur les documents et les fichiers. Les politiques personnalisées assurent leurs propres contrôles. Le CMS contrôle toujours l’accès au module via ModuleAccess. Les onglets et traitements tiers du gestionnaire doivent vérifier leurs propres autorisations et la protection CSRF. Les modifications dans la copie de travail du paquet ne lancent pas les migrations du site et ne mettent pas à jour les copies installées.
 
+## Enregistrement des avis dans le gestionnaire
 
-## Enregistrement des avis dans le manager
-
-`ReviewActionController` vérifie POST, CSRF et `scommerce_reviews_edit`, puis transmet le corps à `ReviewWriter`. Champs autorisés : `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Les clés inconnues et nouvelles colonnes de base ne deviennent pas modifiables automatiquement. Les valeurs `user`, `lang`, `created_at`, `updated_at` et `id` du payload sont ignorées ; un `i` validé désigne l’avis. Un ID positif absent renvoie 404.
+`ReviewActionController` vérifie POST, CSRF et `scommerce_reviews_edit`, puis transmet le corps à `ReviewWriter`. Champs autorisés : `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Les clés inconnues et nouvelles colonnes de base ne deviennent pas modifiables automatiquement. Les valeurs `user`, `lang`, `created_at`, `updated_at` et `id` du payload sont ignorées ; un `i` validé désigne l’avis. Un ID positif inconnu renvoie 404 sans créer de nouvel avis.
 
 La note est un entier de 1 à 5, la visibilité 0/1. Nom, titre, avantages et inconvénients sont des textes UTF-8 de 255 caractères au maximum ; le message conserve la limite MEDIUMTEXT. `product=0` permet un avis général ; les ID positifs doivent exister. `parent=0` indique un avis indépendant. Les ancêtres doivent concerner le même produit et la même langue, sans cycle et sur 100 niveaux maximum. Un avis avec des réponses ne peut être supprimé ni déplacé sans modifier d’abord les liens des réponses.
 
-Les nouveaux avis reçoivent `user=0`, les horodatages serveur et la langue `base` ; une réponse hérite de la langue du parent validé. Les auteurs, langues et dates de création existants sont conservés. La date du formulaire est en lecture seule. La photo peut être conservée ou retirée ; aucun nouveau chemin/URL arbitraire n’est accepté. Seule la référence est effacée.
+Les nouveaux avis reçoivent `user=0`, les horodatages serveur et la langue `base` ; une réponse hérite de la langue du parent validé. Les auteurs, langues et dates de création existants sont conservés. La date du formulaire est en lecture seule. Le champ `image` peut conserver sa valeur ou être vidé. Aucun autre chemin ni URL arbitraire n’est accepté. Seule la référence est supprimée, le fichier reste intact.
 
-La validation précède les écritures. L’avis et sa contribution aux votes sont enregistrés ou annulés ensemble sous verrouillage transactionnel. Modifier le texte ou répéter l’enregistrement n’ajoute pas de vote. Le cache est invalidé après commit dans le bootstrap CMS normal. Aucune nouvelle migration ou dépendance Composer n’est requise ; les formulaires personnalisés doivent respecter les mêmes champs.
-
-Le champ `image` peut uniquement conserver sa valeur ou être vidé.
+La validation précède toute écriture. L’enregistrement ou la suppression de l’avis et la modification de sa contribution aux votes se font dans une même transaction avec verrouillage des produits et des avis. Modifier le texte ou enregistrer à nouveau l’avis n’ajoute pas de vote. Un échec du modèle, d’un écouteur ou de l’écriture de l’agrégat annule les deux opérations. Avec l’initialisation standard du CMS, les données visibles en cache sont actualisées après validation de la transaction. Aucune nouvelle migration ni dépendance Composer n’est requise. Les formulaires personnalisés du gestionnaire doivent respecter la même liste de champs.
 
 ## Recherche de produits et pertinence
 
@@ -54,7 +51,7 @@ Une phrase normalisée complète rapporte 10 points par champ ; chaque mot trouv
 
 `%` et `_` conservent leur fonction de jokers LIKE. Sans `search`, aucun score n’est ajouté. Une valeur vide ou composée uniquement de balisage ajoute le score de phrase vide sans filtrage par mots. Les mots courts non vides restent pris en charge. La casse et les accents dépendent de la collation de la base.
 
-Le manager et la boutique partagent ce scope avec leurs propres règles de visibilité et de tri secondaire. Un contrôleur de projet peut appliquer des seuils de longueur et des conditions AJAX différents. Test dédié : `tests/standalone/scommerce-product-search.php` ; commandes et limites : `tests/standalone/README.product-search.md`.
+Le gestionnaire et l’API publique utilisent cette portée de requête en conservant leurs règles de visibilité et de tri secondaire. Un contrôleur de site peut appliquer un seuil de longueur ou des conditions AJAX différents. La matrice de régression se trouve dans `tests/standalone/scommerce-product-search.php`. Les instructions et limites des tests figurent dans `tests/standalone/README.product-search.md`.
 
 ## Recherche d’attributs
 
@@ -62,7 +59,7 @@ Le manager et la boutique partagent ce scope avec leurs propres règles de visib
 
 Après la normalisation existante du balisage et de la ponctuation, seuls les mots de plus de deux caractères Unicode restent. Un mot quelconque peut correspondre à un champ quelconque ; chaque mot ajoute un point par champ correspondant, répétitions comprises. Aucun bonus de phrase ni mode de recherche des produits ne s’applique. `%` et `_` conservent leur fonction de jokers LIKE dans les mots retenus ; les alias sont exclus. Sans search, aucun score ; une valeur présente sans mot retenu ajoute zéro point sans filtrage.
 
-Le manager conserve son tri secondaire, sa pagination et les attributs non publiés ; `active()` les exclut explicitement. Tests distincts du modèle, des traductions et du manager, avec leurs limites : `tests/standalone/README.attribute-search.md`.
+Le gestionnaire conserve son tri secondaire, sa pagination et les attributs non publiés ; `active()` les exclut explicitement. Tests distincts du modèle, des traductions et du gestionnaire, avec leurs limites : `tests/standalone/README.attribute-search.md`.
 
 ## Langue dans les requêtes CSV
 
@@ -70,19 +67,19 @@ CSV lie les valeurs de langue dans WHERE et le tri CASE. Les sources d’alias e
 
 La normalisation de configuration et les parseurs d’en-têtes indexés gardent leur comportement ; les valeurs liées ne valident pas les codes de langue. Les réglages globaux relèvent de CMS/sLang ; l’import CSV n’écrit pas `s_lang_default`. Fixtures distinctes de configuration, en-têtes et SQL, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.csv-languages.md`.
 
-## Requêtes checkout répétées
+## Requêtes de commande répétées
 
-Pendant la transition, `process-order` et `quick-order` acceptent le header facultatif `Idempotency-Key` ou le champ form/JSON `idempotency_key`. Exécutez la migration checkout submissions avant activation. Une clé aléatoire désigne un achat : conservez-la pour les répétitions et utilisez une nouvelle clé pour un nouvel achat. Sans clé, le comportement historique reste sans protection durable contre les doublons. `callApi` accepte la clé en cinquième argument ; `createCheckoutKey()` génère un UUID.
+Pendant la période de transition, `process-order` et `quick-order` acceptent l’en-tête facultatif `Idempotency-Key` ou le champ `idempotency_key` du formulaire ou du corps JSON. Exécutez la migration des soumissions de commande avant d’activer les clés. Chaque clé aléatoire identifie un achat. Réutilisez-la pour toutes les tentatives de cet achat et générez une nouvelle clé pour l’achat suivant. Sans clé, le comportement historique reste inchangé, sans protection persistante contre les doublons. La fonction `callApi` accepte la clé en cinquième argument. La fonction `createCheckoutKey()` génère un UUID.
 
-La requête réserve un reçu unique session/utilisateur/site en base et lie la commande dans sa transaction de sauvegarde. Les répétitions renvoient le résultat conservé et la commande actuelle destinée au client, sans nouvel appel au prestataire ni notification. Les tentatives ouvertes ou ambiguës nécessitent une vérification et ne redémarrent jamais automatiquement. Un échec du prestataire renvoie le même échec et la même commande. CSRF reste obligatoire ; messages et événements restent best effort. La clé conserve le sens de la tentative initiale même si la session change.
+Une requête avec clé réserve un enregistrement unique en base pour la combinaison session, utilisateur et site. La commande y est associée dans la transaction qui l’enregistre. Une nouvelle tentative renvoie le résultat enregistré et la version actuelle de la commande limitée aux données accessibles au client, sans nouvel appel à la passerelle ni nouvel envoi de notifications. Les tentatives inachevées ou ambiguës exigent un rapprochement et ne sont pas relancées automatiquement. Si le prestataire a renvoyé une erreur, la tentative suivante renvoie cette erreur et la même commande. La protection CSRF reste obligatoire. La transmission des notifications et des événements reste sans garantie de livraison. La clé identifie toujours la tentative initiale même si les données de session changent.
 
 Déploiement, cycle des clés, statuts HTTP et limites des tests PHP 8.4/8.5/8.6 et parallèles : `tests/standalone/README.checkout-submissions.md`.
 
 ## Données de livraison
 
-Les mises à jour partielles utilisent les règles du mode sélectionné même sans renvoyer son nom. Changer de mode supprime l’ancienne adresse et le prix. Seuls les champs scalaires/null explicitement validés sont conservés ; un conteneur array n’autorise pas les enfants inconnus. Les jokers limités et les anciens champs racine explicites restent possibles, contrairement aux modes inactifs et aux jokers delivery globaux. Prix, suivi, identifiants d’expédition, statut et état du prestataire restent côté serveur.
+Les mises à jour partielles de l’adresse suivent les règles du mode sélectionné, même si son nom n’est pas retransmis. Un changement de mode efface l’adresse et le prix précédents. Seuls les champs d’adresse scalaires ou null explicitement validés sont conservés. Une règle array n’autorise pas de sous-champs inconnus. Les jokers à portée limitée et les anciens champs racine explicites sont acceptés. Les branches inactives et les jokers couvrant toute la section delivery sont exclus. Quels que soient les ajouts aux règles, le prix, le suivi, l’ID d’expédition, le statut et l’état du prestataire restent définis côté serveur.
 
-Avant sauvegarde, checkout valide la livraison après le rafraîchissement autoritatif du panier et recalcule son coût. Pickup accepte l’ancienne chaîne d’adresse ou l’indice d’un lieu configuré du widget. Le manager échappe libellés et valeurs et affiche les anciennes données imbriquées comme texte. Aucune migration nécessaire. Les formats d’adresse et la logique du prix restent sous la responsabilité du prestataire.
+Avant sauvegarde, sCommerce valide la livraison après le recalcul du panier côté serveur et recalcule son coût. Pickup accepte l’ancienne chaîne d’adresse ou l’indice d’un lieu configuré du widget. Le gestionnaire échappe libellés et valeurs et affiche les anciennes données imbriquées comme texte. Aucune migration nécessaire. Les formats d’adresse et la logique du prix restent sous la responsabilité du prestataire.
 
 Fixtures, PHP 8.4/8.5/8.6, compatibilité et limites : `tests/standalone/README.delivery-input.md`.
 
@@ -90,17 +87,17 @@ Fixtures, PHP 8.4/8.5/8.6, compatibilité et limites : `tests/standalone/README.
 
 L’enregistrement du module utilise la langue personnelle du gestionnaire dans la session ou, à défaut, la langue globale du cache généré. `LanguageFile` accepte un identifiant de locale unique et un fichier lisible dont le chemin canonique reste dans le répertoire des langues ; les locales invalides ou absentes utilisent `en`. Le cache est lu comme du texte. Google Merchant Feed applique le même contrôle aux fichiers des pays. Les espaces de traduction du CMS et les surcharges du projet sont conservés. Tests de régression et limites : `tests/standalone/README.language-files.md`.
 
-## Diagnostic Payments dans le gestionnaire
+## Diagnostic des paiements dans le gestionnaire
 
 Une erreur de découverte ou d’affichage ignore le candidat ou la ligne concernée et laisse le traitement des autres méthodes continuer. Les avertissements du canal existant `scommerce` contiennent uniquement l’étape, le nom de classe configuré et le type d’exception, sans message, objet/trace d’exception, identifiants, paramètres ni données de requête. Une panne du journal ne bloque pas les autres méthodes. Les configurations enregistrées et la requête de pagination sont conservées ; la découverte parcourt toujours la classmap Composer. Tests et limites : `tests/standalone/README.payment-manager-diagnostics.md`.
 
 ## Découverte automatique des méthodes
 
-La découverte des paiements et livraisons lit les déclarations PHP de la classmap Composer optimisée existante sans exécuter les fichiers non pertinents. Les imports de namespaces, alias et héritages indirects de classes/interfaces déterminent les candidats ; Reflection confirme ensuite l’interface et exclut les classes abstraites. Les méthodes tierces restent découvertes automatiquement, sans nouveau registre. Les configurations enregistrées et identifiants d’instance sont conservés ; un SDK de livraison indisponible ne bloque plus les autres lignes. Les alias/déclarations créés uniquement à l’exécution nécessitent une classe déjà chargée, leur héritage ne pouvant être déduit statiquement en toute sécurité. PHP tokenizer est requis. Tests et limites : `tests/standalone/README.method-discovery.md`.
+La découverte des paiements et livraisons lit les déclarations PHP de la classmap Composer optimisée existante sans exécuter les fichiers non pertinents. Les imports de namespaces, alias et héritages indirects de classes/interfaces déterminent les candidats ; Reflection confirme ensuite l’interface et exclut les classes abstraites. Les méthodes tierces restent découvertes automatiquement, sans nouveau registre. Les configurations enregistrées et identifiants d’instance sont conservés ; un SDK de livraison indisponible ne bloque plus les autres lignes. Les alias/déclarations créés uniquement à l’exécution nécessitent une classe déjà chargée, leur héritage ne pouvant être déduit statiquement en toute sécurité. L’extension PHP tokenizer est requise. Tests et limites : `tests/standalone/README.method-discovery.md`.
 
 ## Messages de commande enregistrée
 
-La commande standard et rapide renvoie la traduction de la clé existante `sCommerce::order.success` depuis `lang/<locale>/order.php` dans les six langues du paquet. Les traductions courantes/de repli configurées et les surcharges namespace/JSON du projet sont prioritaires ; en l’absence de texte utilisable, l’anglais est employé, même sans langue de repli du CMS. Les réglages globaux restent inchangés et le message ne confirme pas le paiement. Une clé brute dans une ancienne réponse réussie rejouée est traduite sans modifier le résultat enregistré ni répéter les effets ; les messages textuels et réponses d’erreur enregistrés sont conservés. Aucune migration nécessaire. Tests et limites : `tests/standalone/README.order-messages.md`.
+Les parcours classique et rapide renvoient la traduction de la clé existante `sCommerce::order.success` depuis `lang/<locale>/order.php` dans les six langues du paquet. La langue actuelle, la langue de repli configurée et les traductions personnalisées du projet par espace de noms ou JSON sont prioritaires. En l’absence de texte utilisable, l’anglais s’applique même sans langue de repli dans le CMS. Les paramètres globaux restent inchangés. Le message ne confirme pas le paiement. Si la réponse enregistrée d’une ancienne commande réussie contient une clé brute, sa restitution traduit la clé sans modifier le reçu ni répéter les opérations. Les messages textuels et les réponses d’erreur enregistrés sont conservés. Aucune migration n’est nécessaire. Voir `tests/standalone/README.order-messages.md` pour les tests et leurs limites.
 
 ## Filtrer les commandes par instance de paiement
 
@@ -114,7 +111,7 @@ Les deux variantes Top products du tableau de bord et la liste des produits util
 
 Le dernier tag de version vérifié le 10 décembre 2026 est **1.4.2** (`242cf995`). **1.5.0 est prévue et non publiée**. Les mentions `@since 1.5.0` conservées désignent des déclarations API absentes des 38 tags vérifiés. Les comportements attribués à 1.5.0 décrivent la version en développement.
 
-`@since` indique la première version contenant la déclaration API, et non la dernière modification de son implémentation. Les événements typés de commande et de paiement ainsi que les interfaces webhook sont apparus en **1.3.15** ; les stocks, expéditions, quantités mesurées, contexte checkout et divisions de lignes du panier en **1.4.0** ; l’adaptateur facultatif de politique de galerie en **1.4.2**. Les correctifs ultérieurs ne changent pas ces versions d’introduction.
+`@since` indique la première version contenant la déclaration API, et non la dernière modification de son implémentation. Les événements typés de commande et de paiement ainsi que les interfaces webhook sont apparus en **1.3.15** ; les stocks, expéditions, quantités mesurées, contexte de commande et fractionnement des lignes du panier en **1.4.0** ; l’adaptateur facultatif de politique de galerie en **1.4.2**. Les correctifs ultérieurs ne changent pas ces versions d’introduction.
 
 L’équipe prévoit la suppression trois versions mineures après l’annonce de la dépréciation. `@todo [remove@1.5] Remove in sCommerce v1.5` est une échéance convenue. Les versions explicites `@deprecated` et les échéances de suppression sont conservées. La première apparition d’un commentaire dans Git ne détermine pas la date d’annonce convenue.
 

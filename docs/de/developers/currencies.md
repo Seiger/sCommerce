@@ -4,13 +4,13 @@ title: Währungen
 sidebar_position: 8
 ---
 
-Die Liste der verfügbaren Währungen dieses Stores sowie deren Wechselkurs ist auf der Registerkarte Einstellungen konfiguriert.
+Legen Sie unter **Einstellungen** die verfügbaren Währungen des Shops und deren Wechselkurse fest.
 
 ## Verfügbare Währungen
 
-Die Liste der verfügbaren Währungen ist nach dem Standard ISO 4217 dargestellt.
+Die Liste der verfügbaren Währungen entspricht ISO 4217.
 
-Um die gesamte Liste der verfügbaren Währungen in Ihrem Controller anzuzeigen, rufen Sie einfach die `sCommerce::getCurrencies()`-Methode auf. Damit wird die gesamte Liste für ISO 4217 zurückgegeben.
+Mit `sCommerce::getCurrencies()` rufen Sie im Controller die vollständige Liste der verfügbaren ISO-4217-Währungen ab.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -38,19 +38,19 @@ Illuminate\Support\Collection {#1351 ▼
 }
 ```
 
-Die Währungsdaten umfassen:
+Für jede Währung stehen die folgenden Angaben zur Verfügung.
 - Währungsbezeichnung
-- alphanumerischer Währungscode
-- Digitaler Währungscode
-- ein internationales Symbol
+- Alphanumerischer Währungscode
+- Numerischer Währungscode
+- Internationales Symbol
 - Anzahl der Dezimalstellen
-- Vertriebsländer
+- Länder, in denen die Währung verwendet wird
 
 ## Produktpreis und Währung
 
-Sie haben die Möglichkeit, den Preis des Produktes abhängig von der gewählten Währung festzulegen. Die Währung für alle Produktpreise wird für das Feld Preis ausgewählt. Wenn Sie mehr als eine Währung in Ihrem Shop verwenden, müssen Sie sicherstellen, dass eine der Währungen, die für die Website verfügbar sind, der Benutzersitzung hinzugefügt wird, deren Liste im Register **Verwaltung → Module → Commerce → Einstellungen** konfiguriert ist.
+Legen Sie den Produktpreis in der gewünschten Währung fest. Die Auswahl im Feld **Preis** gilt für alle Preise des Produkts. Verwendet Ihr Shop mehrere Währungen, hinterlegen Sie in der Benutzersitzung eine der unter **Manager → Module → Commerce → Einstellungen** aktivierten Währungen.
 
-Sie können den Basiscontroller Ihrer Website verwenden, um die Währung für den Benutzer standardmäßig festzulegen.
+Im Basiscontroller der Website können Sie die Standardwährung für den Benutzer festlegen.
 
 ```php
 if (!isset($_SESSION['currency'])) {
@@ -58,28 +58,27 @@ if (!isset($_SESSION['currency'])) {
 }
 ```
 
-Wenn dies nicht getan wird, dann ist die Standardwährung des Benutzers die Währung, die als **Hauptwährung** in der Store-Konfiguration ausgewählt wird.
+Andernfalls gilt die in der Shopkonfiguration gewählte **Hauptwährung**.
 
-Wenn der Produktpreis unabhängig von der Währung des Benutzers angezeigt werden muss, verwenden Sie die folgende Funktion:
+Mit der folgenden Funktion zeigen Sie den Produktpreis unabhängig von der Währungsauswahl des Benutzers an.
 
 ```php
 echo $product->priceTo('EUR');
 ```
 
-Die Methode `priceTo('XXX')` zeigt den Produktpreis, der in die gewählte Währung umgewandelt wird, in Form eines Strings an, der nach der Konfiguration sCommerce formatiert ist.
+`priceTo('XXX')` rechnet den Produktpreis in die gewählte Währung um und liefert eine gemäß der sCommerce-Konfiguration formatierte Zeichenfolge.
 
-Wenn Sie nur eine unformatierte Nummer mit dem Preis in der gewählten Währung erhalten möchten, dann verwenden Sie die `priceToNumber('XXX')`-Methode.
+Mit `priceToNumber('XXX')` erhalten Sie den umgerechneten Preis als unformatierte Zahl.
 
 ## Wechselkurse
 
 Wählen Sie in den Einstellungen die verfügbaren Währungen und die Hauptwährung. Bei mehr als einer aktiven Währung erscheint die Registerkarte Währungen. Für die Richtung A → B gilt ein eigener Faktor, beispielsweise 50.55 oder 0.012345. Tragen Sie den Gegenkurs separat ein. Die Kurse werden nicht automatisch abgerufen. sCommerce speichert sie in `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Für fehlende Paare gilt 1. Ein expliziter Nullwert garantiert keine Umrechnung im Verhältnis 1:1. Die Anzahl angezeigter Nachkommastellen des Preises ist unabhängig von der Kursgenauigkeit.
 
-
 ## Währungsauswahl im Shop
 
-Aktivieren Sie die Währungen in Commerce-Einstellungen und konfigurieren Sie die Umrechnungskurse für die Paare, die Sie verwenden. Eine abwesende Rate ist auf `1` voreingestellt. `getCurrencies()` gibt das Währungsverzeichnis zurück; der Switcher muss die Liste von shop-`basic.available_currencies` verwenden.
+Aktivieren Sie die Währungen in den Commerce-Einstellungen und legen Sie die Wechselkurse für die benötigten Paare fest. Fehlt ein Kurs, gilt `1`. `getCurrencies()` liefert das gesamte Währungsverzeichnis. Für die Währungsauswahl verwenden Sie die Shopliste `basic.available_currencies`.
 
-Fügen Sie diese Route POST zu Ihrer von seinem Dienstleister geladenen Projektroute hinzu. `/shop/currency` ist eine Projektroute; sCommerce registriert sie nicht. Die `web` Middleware bietet den Schutz von CSRF. Speichern Sie die Auswahl in `$_SESSION`. sCommerce liest diesen Wert.
+Ergänzen Sie die folgende POST-Route in der Routendatei, die der Service Provider Ihres Projekts lädt. `/shop/currency` ist eine Projektroute und wird von sCommerce nicht registriert. Die Middleware `web` schützt das Formular vor CSRF. Speichern Sie die Auswahl in `$_SESSION`. Dort liest sCommerce sie aus.
 
 ```php
 use Illuminate\Http\Request;
@@ -102,7 +101,7 @@ Route::middleware('web')->post('/shop/currency', function (Request $request) {
 })->name('shop.currency');
 ```
 
-Fügen Sie den Schalter zu Ihrer Blade-Vorlage hinzu:
+Ergänzen Sie die Währungsauswahl in Ihrer Blade-Vorlage.
 
 ```blade
 <form method="POST" action="{{ route('shop.currency') }}">
@@ -117,10 +116,10 @@ Fügen Sie den Schalter zu Ihrer Blade-Vorlage hinzu:
         @endforeach
     </select>
 
-    <button type="submit">Change currency</button>
+    <button type="submit">Währung wechseln</button>
 </form>
 ```
 
-Die Route validiert den ausgewählten Code gegen die aktivierten Währungen des Shops, speichert ihn für die aktuelle Sitzung und leitet ihn zurück. sCommerce liest zuerst die Sitzung, dann das `currency`-Cookie und verwendet ansonsten `basic.main_currency`. Dieses Beispiel erstellt kein dauerhaftes Cookie.
+Die Route prüft den ausgewählten Code anhand der aktivierten Shopwährungen, speichert ihn für die aktuelle Sitzung und leitet den Besucher zurück. sCommerce prüft zuerst die Sitzung und dann das Cookie `currency`. Fehlt eine Auswahl, gilt `basic.main_currency`. Das Beispiel legt kein dauerhaftes Cookie an.
 
-Weiterleitung beibehalten: `currentCurrency()` speichert die Währung für die aktuelle Anforderung. Die folgende Anfrage zeigt die Preise an und berechnet die Warenkorbsummen in der gewählten Währung neu. Für eine AJAX-Implementierung laden Sie die Seite nach einem erfolgreichen Schreiben neu, anstatt Preise in der gleichen Anfrage zu rendern. Platzieren Sie Währungswechsel vor dem Checkout; es ändert nicht die Währung einer bestehenden Bestellung.
+Behalten Sie die Weiterleitung bei, da `currentCurrency()` die Währung für die Dauer der aktuellen Anfrage zwischenspeichert. Bei der nächsten Anfrage werden die Preise in der gewählten Währung angezeigt und die Warenkorbsummen neu berechnet. Laden Sie bei AJAX nach dem erfolgreichen Speichern die Seite neu. Die aktuelle Anfrage würde noch die bisherigen Preise liefern. Platzieren Sie die Währungsauswahl vor dem Checkout. Die Währung einer bestehenden Bestellung ändert sich dadurch nicht.

@@ -16,7 +16,7 @@ sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówi
 
 ## Instalacja
 
-Uruchom polecenia w katalogu głównym zainstalowanego projektu Evolution CMS. Przed nadpisaniem zmian w projekcie przejrzyj publikowane pliki. Używaj `--force` dopiero po weryfikacji.
+Uruchom polecenia w projekcie z zainstalowanym Evolution CMS. Zanim nadpiszesz lokalne zmiany, sprawdź opublikowane pliki. Używaj `--force` tylko w razie potrzeby.
 
 ```bash
 cd core
@@ -31,13 +31,13 @@ Zainstaluj pakiet, uruchom migracje i otwórz Moduły → Handel w panelu admini
 
 W zakładce językowej wpisz nazwę produktu. Uzupełnij SKU, alias, dostępność, cenę i walutę. Wybierz kategorię główną oraz opcjonalne kategorie dodatkowe. Dodaj zdjęcia przez sGallery, opublikuj produkt i sprawdź jego stronę w sklepie.
 
-## Podstawowe i dodatkowe kategorie
+## Kategoria główna i kategorie dodatkowe
 
 Pole Kategoria określa kategorię główną. Pole Dodatkowe kategorie zawiera tylko pozostałe przypisania. Nie można ponownie wybrać w nim kategorii głównej. Zmiana kategorii głównej od razu aktualizuje to pole. W trybie wielu witryn każda domena ma własną kategorię główną.
 
 ## Przewodnik dla programistów
 
-Użyj `sCommerce` do obsługi katalogu, `sCart` do koszyka i `sCheckout` do składania zamówień. `getProduct` przyjmuje liczbowy ID. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Użyj `texts()` do tekstów produktu, `categories()` do przypisania kategorii, `attrValues` do wartości atrybutów i `activeReviews` do opublikowanych opinii. Akcesor `category` zwraca ID.
+Do obsługi katalogu użyj `sCommerce`, do obsługi koszyka — `sCart`, a do składania zamówień — `sCheckout`. Metoda `getProduct` przyjmuje liczbowy identyfikator. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Teksty produktu pobierzesz przez `texts()`, powiązania z kategoriami przez `categories()`, wartości atrybutów przez `attrValues`, a opublikowane opinie przez `activeReviews`. Akcesor `category` zwraca identyfikator.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -52,7 +52,7 @@ if ($product->id) {
 $miniCart = sCart::getMiniCart();
 ```
 
-Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie, profil klienta oraz zewnętrzne płatności i dostawy zapewnia projekt lub rozszerzenia.
+Przewodnik po integracji API opisuje sApi i osobny pakiet sCommerce API. Obsługę autoryzacji i profilu klienta, zewnętrznych bramek płatniczych oraz usług dostawy dodaj w projekcie lub za pomocą pakietów integracyjnych.
 
 - [Poradnik administratora](./admin/index.md)
 - [Praca nad integracją](./developers/workflow.md)

@@ -1,8 +1,8 @@
 # Prix de la boutique
 
-Sans sPricing, sCommerce affiche le prix de base ou promotionnel historique. Avec sPricing, un client peut recevoir un prix personnel ou cumulatif. La même règle s'applique au catalogue, à la fiche produit, au panier et au checkout.
+Sans sPricing, sCommerce affiche le prix de base ou le prix promotionnel du produit. Avec sPricing, le prix peut dépendre du type de prix personnalisé attribué au client ou de sa remise liée au cumul des achats.
 
-Les visiteurs utilisent un prix promotionnel actif; un prix personnel est réservé à l'utilisateur attribué.
+La même règle s’applique dans le catalogue, sur la fiche produit, dans le panier et lors du passage de commande. Un invité bénéficie du prix promotionnel s’il est actif. Seul l’utilisateur auquel un prix personnalisé est attribué peut en bénéficier.
 
 ## Répéter une commande
 
@@ -10,4 +10,4 @@ Dans le menu `•••` de la commande, choisissez **Répéter la commande**. L
 
 Seul le bouton **Enregistrer** crée une commande avec un nouveau numéro. Fermer le formulaire sans enregistrer ne crée rien. Un nouvel envoi du même formulaire renvoie la commande déjà créée.
 
-La copie prend le statut « Nouvelle » et le statut de paiement initial. Les paiements, liens de paiement, numéros de suivi, notes internes, historique et frais de livraison restent associés à l’original. Vérifiez le mode de livraison et l’adresse avant l’envoi. L’historique de la copie identifie la commande initiale et le gestionnaire. L’original reste intact.
+La copie reçoit le statut « Nouvelle » et le statut de paiement initial. Elle ne reprend ni les paiements, ni les liens de paiement, ni les numéros de suivi, ni l’historique, ni les notes du gestionnaire, ni les frais de livraison. Elle conserve le mode de livraison et les principaux champs d’adresse, à vérifier avant l’expédition. Son historique indique la commande d’origine et le gestionnaire qui a créé la copie. La commande initiale reste intacte.

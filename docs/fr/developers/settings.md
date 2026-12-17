@@ -8,11 +8,11 @@ sidebar_position: 7
 
 `sCommerce::config('basic.catalog_root')`
 
-La racine du catalogue est lue depuis `basic.catalog_root` dans `core/custom/config/seiger/settings/sCommerce.php`. Les paramètres du gestionnaire d'enregistrement n'écrivent pas la clé `scom_catalog_root` de `system_settings`.
+Ce paramètre indique l’ID de la page qui sert de catégorie racine au catalogue de produits sCommerce. Sa valeur provient de `basic.catalog_root` dans le fichier `core/custom/config/seiger/settings/sCommerce.php`. L’enregistrement des paramètres dans le gestionnaire n’écrit plus l’ancienne clé `scom_catalog_root` dans `system_settings`.
 
 ### Définir la racine du catalogue
 
-Dans **Commerce → Paramètres**, entrez la ID d'une catégorie active dans **Racine du catalogue** et enregistrez. Affecter les produits à cette catégorie ou à ses descendants. Changer la racine peut changer quels produits apparaissent sur le site.
+Dans **Commerce → Paramètres**, saisissez l’ID d’une catégorie active dans **Racine du catalogue** et enregistrez. Associez les produits à cette catégorie ou à ses sous-catégories. Changer la racine peut modifier la liste des produits visibles sur le site.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -21,9 +21,9 @@ $products = sCommerce::getCategoryProducts(24, $catalogRoot);
 
 ## Sauvegarde des paramètres dans le panneau d’administration
 
-`sCommerceController::updateFileConfigs()` et `updateCurrenciesConfigs()` conservent le format de configuration PHP-array existant dans `core/custom/config/seiger/settings/sCommerce.php` et `sCommerceCurrencies.php`. Les valeurs peuvent être imbriquées des tableaux, des cordes, des booléens, des entiers, des flotteurs finis ou des null; les objets, les ressources et la nidification sont refusés plus profondément que les niveaux 32. Les touches personnalisées dans les sections de paramètres supportés restent des données littérales. Les sections de requête non liées sont ignorées, et une requête sans paramètres reconnus ne remplace pas le fichier.
+`sCommerceController::updateFileConfigs()` et `updateCurrenciesConfigs()` enregistrent des tableaux PHP dans `core/custom/config/seiger/settings/sCommerce.php` et `sCommerceCurrencies.php`. Les valeurs admises sont les tableaux imbriqués, les chaînes, les booléens, les entiers, les nombres à virgule flottante finis et null. Les objets, les ressources et les imbrications dépassant 32 niveaux sont rejetés. Les clés personnalisées des sections prises en charge restent des données littérales. Les autres sections de la requête sont ignorées. Une requête sans paramètre reconnu ne remplace pas le fichier.
 
-Chaque sauvegarde écrit un fichier temporaire complet dans le répertoire des paramètres, puis le renomme sur la destination. Une écriture ou un remplacement échoué soulève une exception et conserve le fichier précédent. L'utilisateur PHP a besoin d'une autorisation pour créer et renommer des fichiers dans ce répertoire. Sur les systèmes de fichiers POSIX, les nouveaux fichiers utilisent le mode `0640`; les autorisations de lecture/écriture plus strictes sont conservées. Les cibles Symlink sont refusées.
+Le contenu complet est d’abord écrit dans un fichier temporaire du répertoire des paramètres, puis renommé à l’emplacement cible. Si l’écriture ou le remplacement échoue, une exception est levée et le fichier précédent est conservé. L’utilisateur sous lequel PHP s’exécute doit pouvoir créer et renommer des fichiers dans ce répertoire. Sur les systèmes de fichiers POSIX, les nouveaux fichiers utilisent le mode `0640`. Les droits de lecture et d’écriture existants plus restrictifs sont préservés. Les liens symboliques comme destination sont refusés.
 
 ### Lecture des paramètres
 

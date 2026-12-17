@@ -20,14 +20,14 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 ## Aktuelle Funktionen
 
 - Warenkorb, Checkout, Ein-Klick-Bestellungen, Wunschliste und Favoriten.
-- Einfache und gruppierte Produkte; Attribute, Preisbereiche, Galerien, Bewertungen.
-- Haupt- und Zusatzkategorien, Produktpositionen, Filter und Sortierung.
-- Bestellungen, Status, Sammelaktionen, Export, Wiederholung und Zahlungsbuchungen.
+- Einfache und gruppierte Produkte mit Attributen, Preisbereichen, Galerien, Rezensionen und Bewertungen.
+- Haupt- und Zusatzkategorien, Produktpositionen innerhalb der Kategorien, Filter und Sortierung.
+- Bestellungen mit Statusverwaltung, Massenaktionen, Export, Nachbestellungen und Zahlungsbuchungen.
 - Barzahlung und Banküberweisung, Kurierdienst und Abholung. Weitere Anbieter lassen sich über Erweiterungen anbinden.
-- CSV-Import/Export mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Multisite-Kategorien.
+- CSV-Import und -Export von Produkten mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Kategorien für mehrere Domains.
 - Google-Merchant-XML-Feeds sowie Hintergrundaufgaben und Katalogcache über sTask.
 - Dashboard-Statistiken und historische Produkt-/Bewertungskennzahlen.
-- Mehrere Währungen, manuelle Dezimalkurse und optionale kontextbezogene Preise über sPricing.
+- Mehrere Währungen, manuell einstellbare Wechselkurse mit Nachkommastellen und optional kontextbezogene Preise über sPricing.
 
 ## Integrationen
 
@@ -39,7 +39,7 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 - [sSeo](https://github.com/Seiger/sSeo)
 - sPricing
 
-sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben. Anmeldung, Kundenprofil, externe Zahlungs- und Versanddienste werden vom Projekt oder Erweiterungen bereitgestellt.
+Die API-Anleitung beschreibt sApi und das separate Paket sCommerce API. Autorisierung, Kundenprofil, externe Zahlungsgateways und Versanddienstleister binden Sie im Projekt oder über Integrationspakete ein.
 
 ## Voraussetzungen
 
@@ -50,7 +50,7 @@ sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben.
 
 ## Installation
 
-Führen Sie die Befehle im Stammverzeichnis einer bestehenden Evolution CMS-Installation aus. Prüfen Sie vor dem Überschreiben projektspezifischer Anpassungen die zu veröffentlichenden Dateien. Verwenden Sie `--force` nur nach dieser Prüfung.
+Führen Sie die Befehle in einer bestehenden Installation von Evolution CMS aus. Prüfen Sie die veröffentlichten Dateien, bevor Sie lokale Anpassungen überschreiben. Verwenden Sie `--force` nur bei Bedarf.
 
 ```bash
 cd core
@@ -64,9 +64,9 @@ php artisan migrate
 - [Erste Schritte](./getting-started.md)
 - [Handbuch für Administratoren](./admin/index.md)
 - [Anleitung für Entwickler](./developers/index.md)
-- [Überprüfungsereignisse bei der Kasse](developers/events.md#scommercecheckoutvalidationrules)
+- [Ereignisse zur Checkout-Validierung](developers/events.md#scommercecheckoutvalidationrules)
 - [API / sApi](./developers/api.md)
-- [CSV Einfuhr und Ausfuhr](./admin/import-export.md)
-- [Gewicht und Abmessungen des Produkts](./attributes/physical-properties.md)
+- [CSV-Import und -Export](./admin/import-export.md)
+- [Gewicht und Abmessungen in Attributen speichern](./attributes/physical-properties.md)
 
 Lizenz: GPL-3.0-or-later. Entwickelt und gepflegt von [Seiger IT](https://seigerit.com/).

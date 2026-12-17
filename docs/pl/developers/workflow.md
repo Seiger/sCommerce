@@ -8,14 +8,14 @@ sidebar_position: 1
 
 1. Przygotuj testową instalację CMS i zainstaluj pakiet zgodnie z rozdziałem „Pierwsze kroki”.
 2. Określ zasoby katalogu, języki, domeny, waluty, metody dostawy i płatności.
-3. Dodaj produkty w panelu lub użyj poniższego przykładu modelu w autoryzowanym poleceniu projektu.
-4. Zbuduj szablony sklepu z użyciem usług katalogu, koszyka i składania zamówień. W razie potrzeby dodaj uwierzytelnianie i integracje projektu.
-5. Sprawdź przypisanie kategorii, ceny, stany magazynowe, składanie zamówień i powiadomienia zwrotne. Przed użyciem danych produkcyjnych sprawdź eksport i import CSV na bazie testowej.
-6. Sprawdź zmiany, zastosuj procedurę wdrożenia projektu i wykonaj tylko wymagane migracje oraz kroki publikacji.
+3. Utwórz produkty w panelu lub użyj poniższego przykładu modelu w uzgodnionym poleceniu projektu.
+4. Przygotuj szablony sklepu z użyciem usług katalogu, koszyka i składania zamówień. W razie potrzeby dodaj autoryzację i integracje z dostawcami usług.
+5. Sprawdź kategorie, ceny, dostępność produktów, składanie zamówień i wywołania zwrotne. Import i eksport sprawdzaj na testowej bazie danych.
+6. Przejrzyj zmiany, zastosuj procedurę wdrożenia projektu, wykonaj wymagane migracje i opublikuj potrzebne pliki.
 
 ## Instalacja
 
-Uruchom polecenia w katalogu głównym zainstalowanego projektu Evolution CMS. Przed nadpisaniem zmian w projekcie przejrzyj publikowane pliki. Używaj `--force` dopiero po weryfikacji.
+Uruchom polecenia w projekcie z zainstalowanym Evolution CMS. Zanim nadpiszesz lokalne zmiany, sprawdź opublikowane pliki. Używaj `--force` tylko w razie potrzeby.
 
 ```bash
 cd core
@@ -26,7 +26,7 @@ php artisan migrate
 
 ## Produkt
 
-Użyj `sCommerce` do obsługi katalogu, `sCart` do koszyka i `sCheckout` do składania zamówień. `getProduct` przyjmuje liczbowy ID. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Użyj `texts()` do tekstów produktu, `categories()` do przypisania kategorii, `attrValues` do wartości atrybutów i `activeReviews` do opublikowanych opinii. Akcesor `category` zwraca ID.
+Do obsługi katalogu użyj `sCommerce`, do obsługi koszyka — `sCart`, a do składania zamówień — `sCheckout`. Metoda `getProduct` przyjmuje liczbowy identyfikator. Do `getProducts` przekaż identyfikatory lub zapytanie zamiast tablicy filtrów. Teksty produktu pobierzesz przez `texts()`, powiązania z kategoriami przez `categories()`, wartości atrybutów przez `attrValues`, a opublikowane opinie przez `activeReviews`. Akcesor `category` zwraca identyfikator.
 
 ```php
 use Illuminate\Support\Facades\DB;
@@ -34,12 +34,12 @@ use Illuminate\Support\Str;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 
-$categoryId = 123; // An existing category resource in this project.
+$categoryId = 123; // Istniejący zasób kategorii w projekcie.
 $locale = evo()->getLocale();
 $product = DB::transaction(function () use ($categoryId, $locale) {
     $product = new sProduct();
     $product->uuid = (string) Str::uuid();
-    $product->alias = 'example-product'; // Use a unique alias.
+    $product->alias = 'example-product'; // Użyj unikalnego aliasu.
     $product->sku = 'EXAMPLE-001';
     $product->published = 1;
     $product->availability = sProduct::AVAILABILITY_IN_STOCK;
@@ -51,8 +51,8 @@ $product = DB::transaction(function () use ($categoryId, $locale) {
     $text = new sProductTranslate();
     $text->product = $product->id;
     $text->lang = $locale;
-    $text->pagetitle = 'Example product';
-    $text->content = '<p>Product description.</p>';
+    $text->pagetitle = 'Przykładowy produkt';
+    $text->content = '<p>Opis produktu.</p>';
     $text->save();
 
     $scope = evo()->getConfig('check_sMultisite', false)
@@ -89,10 +89,10 @@ sCommerce.onWishlist = (data) => console.log(data);
 
 ## Poradniki
 
-- [Podstawowe i dodatkowe kategorie](../admin/products.md)
+- [Kategoria główna i kategorie dodatkowe](../admin/products.md)
 - [Import i eksport CSV](../admin/import-export.md)
 - [Zdarzenia](./events.md)
-- [Płatność](./payments/index.md)
+- [Płatności](./payments/index.md)
 - [API / sApi](./api.md)
 
-Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie, profil klienta oraz zewnętrzne płatności i dostawy zapewnia projekt lub rozszerzenia.
+Przewodnik po integracji API opisuje sApi i osobny pakiet sCommerce API. Obsługę autoryzacji i profilu klienta, zewnętrznych bramek płatniczych oraz usług dostawy dodaj w projekcie lub za pomocą pakietów integracyjnych.

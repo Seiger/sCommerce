@@ -12,11 +12,11 @@ Beide Methoden nehmen Bestellungen ohne Bankkontakt an. Ein erfolgreiches Ergebn
 
 ## Bargeld
 
-Verwenden Sie `CashPayment`, wenn ein Kurier oder Kassierer das Geld sammelt. Geben Sie die Abholungs- oder Lieferanweisung in `info` ein. Die Methode gibt einen leeren String von `payButton()` zurück. Zeigen Sie Anweisungen während der Kasse an, wenn der Kunde sie braucht.
+Verwenden Sie `CashPayment`, wenn der Kurier oder die Kassenkraft das Geld entgegennimmt. Tragen Sie die Abhol- oder Lieferbedingungen in `info` ein. `payButton()` gibt eine leere Zeichenfolge zurück. Zeigen Sie dem Kunden die Anweisungen bei Bedarf während des Checkouts an.
 
 ## Zahlung per Überweisung
 
-Geben Sie die Bankdaten in den Einstellungen von `BankInvoicePayment` ein. Überprüfen Sie das Konto und die Zahlungsreferenz vor der Veröffentlichung.
+Tragen Sie die Bankverbindung in den Einstellungen für `BankInvoicePayment` ein. Prüfen Sie vor der Veröffentlichung das Konto und den Verwendungszweck.
 
 | Feld | Wert |
 | --- | --- |
@@ -31,7 +31,7 @@ Geben Sie die Bankdaten in den Einstellungen von `BankInvoicePayment` ein. Über
 
 Prüfen Sie die Zugriffsberechtigung, bevor Sie Bestelldaten anzeigen. Rufen Sie auf der Dankesseite `sCommerce::payButton($lookup)` auf. Die Methode prüft die gespeicherte Bestellung, das ausgewählte Konto und den offenen Betrag. Ist keine Zahlung möglich, gibt sie einen leeren String zurück. Schließen Sie die Seite von gemeinsam genutzten Caches aus.
 
-Die erste verfügbare Vorlage gewinnt. Kopieren Sie die Herstellervorlage auf den ersten Pfad, um sie anzupassen.
+sCommerce verwendet die erste verfügbare Vorlage. Kopieren Sie die Paketvorlage für eigene Anpassungen an den ersten der folgenden Pfade.
 
 1. `views/payment/bank_invoice.blade.php`
 2. `core/custom/packages/seiger/views/sCommercePro/Payment/bank_invoice.blade.php`
@@ -46,7 +46,7 @@ Die Vorlage erhält die oben genannten Felder sowie `title`, `order_id`, `cost`,
 <p>{{ $info }}</p>
 ```
 
-Wenn die Details fehlen, überprüfen Sie zuerst den Zugriff, die Zahlungsinstanz und den Restbetrag. Überprüfen Sie dann die Vorlagenpfade und das Rendering-Log. Die Anzeige von Anweisungen generiert keine PDF oder bestätigt eine Übertragung.
+Fehlt die Bankverbindung, prüfen Sie zuerst den Zugriff, die konfigurierte Zahlungsmethode und den Restbetrag. Prüfen Sie anschließend die Vorlagenpfade und das Fehlerprotokoll für die Darstellung. Die Anzeige der Anweisungen erstellt weder eine PDF-Datei noch bestätigt sie eine Überweisung.
 
 ## Zahlungseingang erfassen
 
@@ -54,7 +54,7 @@ Gleichen Sie Betrag, Währung und Bestellnummer mit dem Beleg oder Kontoauszug a
 
 Die automatische Verbuchung ist standardmäßig deaktiviert. Wählen Sie für `settle_on_statuses` nur Statuswerte, die den Geldeingang bestätigen. Bei echten Bestellungen kann der Hintergrundprozess fehlende Buchungen nachholen. Prüfen Sie vorhandene Einträge vor jeder manuellen Buchung.
 
-- [Zahlungsmethoden, Buch und Offline-Abrechnung](index.md)
-- [Erstattungsbetrag](refunds.md)
-- [Verwaltung von Aufträgen](../../admin/index.md)
-- [Anfragen im Store](../api.md)
+- [Zahlungsmethoden, Zahlungsjournal und Verbuchung](index.md)
+- [Erstattungen](refunds.md)
+- [Bestellverwaltung](../../admin/index.md)
+- [Anfragen im Shop](../api.md)

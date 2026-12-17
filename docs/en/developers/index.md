@@ -6,7 +6,7 @@ sidebar_position: 4
 
 # Developer guide
 
-Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. `getProducts` accepts IDs or a query, not a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
+Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. Pass IDs or a query to `getProducts` instead of a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -51,4 +51,4 @@ sCommerce.onWishlist = (data) => console.log(data);
 - [Delivery](./delivery-widgets.md)
 - [CSV import and export](../admin/import-export.md)
 
-Use the API integration guide for sApi and the separate sCommerce API package. Customer login/profile pages, external payment gateways and delivery providers are supplied by the project or their integration packages.
+The API integration guide covers sApi and the separate sCommerce API package. Your project or its extensions provide customer authentication, customer profiles, external payment gateways and delivery services.

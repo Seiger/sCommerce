@@ -1,43 +1,43 @@
 # Measured quantities
 
-Since 1.4.0, a product can be sold by weight, length, volume or count instead of by the piece: cable by the metre, paint by the litre, sand by the kilogram, ad impressions per thousand. Quantities stay integers. A measured quantity is a whole number of **base units**:
+Since 1.4.0, you can sell products by weight, length, volume or count. Examples include cable by the meter, paint by the liter, sand by the kilogram and ad impressions by the thousand. sCommerce stores each quantity as a whole number of **base units**.
 
 | Measure | Base unit | Price units | Price basis |
 |---|---|---|---|
 | `weight` | gram (`g`) | `kg`, `g` | 1, 10, 100 or 1000 price units, at most 1 kg |
-| `length` | millimetre (`mm`) | `m`, `cm`, `mm` | 1, 10, 100 or 1000 price units, at most 1 m |
-| `volume` | millilitre (`ml`) | `l`, `ml` | 1, 10, 100 or 1000 price units, at most 1 l |
+| `length` | millimeter (`mm`) | `m`, `cm`, `mm` | 1, 10, 100 or 1000 price units, at most 1 m |
+| `volume` | milliliter (`ml`) | `l`, `ml` | 1, 10, 100 or 1000 price units, at most 1 l |
 | `count` | item | — | per 1, 1,000 or 1,000,000 items |
 
-The price refers to `factor` base units: base units per price unit × price basis. `€1.20 / m` has factor 1000, `€2.49 / 100 g` has factor 100, `€2.50 / 1,000` impressions has factor 1000. A line total is `round_half_up(price × quantity ÷ factor)` in cents, computed in integers from the unrounded price (`price_regular` has five decimals). The unit price is never rounded to cents first.
+The `factor` is the number of base units covered by the price. Multiply the number of base units per price unit by the price basis. The factor is 1000 for `€1.20 / m`, 100 for `€2.49 / 100 g` and 1000 for `€2.50 / 1,000` impressions. The line total in cents is `round_half_up(price × quantity ÷ factor)`. sCommerce uses integer arithmetic and the unrounded price (`price_regular` has five decimal places). It never rounds the unit price to cents before calculating the line total.
 
-Piece products, old orders and themes that post integer quantities behave exactly as before. Run the sCommerce migrations to add the product columns.
+Products sold by the piece, existing orders and themes that submit integer quantities continue to work as before. Run the sCommerce migrations to add the product columns.
 
 ## Products
 
-The product form has a **Sold by** block with the measure, the price unit, the price basis, rounding, step, minimum and tolerance. Empty values use the site defaults. The stock field shows the base unit (**Quantity, mm**): stock of a measured product is in base units.
+Use **Sold by** on the product form to set the measure, price unit, price basis, rounding rule, step, minimum and tolerance. Empty fields inherit the site defaults. Enter stock in the base unit shown beside the quantity field, such as **Quantity, mm**.
 
 | Column on `s_products` | Meaning |
 |---|---|
 | `measure` | `0` piece, `1` weight, `2` length, `3` volume, `4` count |
 | `price_unit` | unit code the price refers to (`kg`, `m`, …); `NULL` = site default |
 | `price_per` | price basis in price units (`100` for a price per 100 g); `NULL` = site default |
-| `quantity_step` | orderable step in base units (`10` = cut to the centimetre); `NULL` = site default |
+| `quantity_step` | orderable step in base units (`10` = cut to the centimeter); `NULL` = site default |
 | `quantity_min` | minimum order in base units, at least one step; `NULL` = site default |
 | `quantity_tolerance` | allowed overrun of an actual quantity in basis points (`500` = 5 %); `NULL` = site default |
 | `quantity_rounding` | storefront rounding to the step: `up`, `nearest` or `down`; `NULL` = site setting of the price unit |
 
-Changing the measure of a product that has stock or appears in an order is refused, because it would change the meaning of the stored integers. Measured products cannot have a returnable container deposit. Physical attributes of a measured product describe **one price unit** (a cable's grams per metre). `count` products are normally services without shipping and stock; if they track stock, their maximum quantity is 2,000,000,000.
+You cannot change the measure of a product that has stock or appears in an order. Doing so would change the meaning of the stored integers. Measured products cannot carry a returnable container deposit. Physical attributes describe **one price unit**, for example the weight in grams of one meter of cable. Products sold by `count` are usually services without shipping or stock tracking. If you track stock for these products, the maximum quantity is 2,000,000,000.
 
-The CSV import and export have the columns `measure` (`piece`, `weight`, `length`, `volume`, `count`), `price_unit`, `price_per`, `quantity_step`, `quantity_min`, `quantity_tolerance` and `quantity_rounding`. Missing columns keep the product's values; invalid values fail the row.
+The CSV import and export have the columns `measure` (`piece`, `weight`, `length`, `volume`, `count`), `price_unit`, `price_per`, `quantity_step`, `quantity_min`, `quantity_tolerance` and `quantity_rounding`. Missing columns leave existing product values unchanged. An invalid value causes the row to fail.
 
 ## Settings
 
-The product settings tab has **Measured quantities**: per measure the default price unit, price basis, step, minimum, maximum (base units), tolerance and input decimals (`product.measures`), and **Rounding to the step per unit** (`product.quantity_rounding`). Defaults: `up` for length and volume (too short is useless), `nearest` for weight; a unit without a setting rounds up. Invalid values are not saved and the previous ones are kept. Changing the defaults never changes stored order lines.
+In the product settings, open **Measured quantities**. For each measure, set the default price unit, price basis, step, minimum, maximum (in base units), tolerance and number of decimal places for input (`product.measures`). Use **Rounding to the step per unit** (`product.quantity_rounding`) to set the rounding rule. The default is `up` for length and volume to avoid supplying too little, and `nearest` for weight. Units with no setting round up. Invalid entries leave previous values in place. Changing the defaults never alters saved order lines.
 
 ## Storefront
 
-`sCart::addProduct()` keeps its signature. For measured products, an `amount` field in the price unit (`2.53` metres, always with a `.` separator) takes precedence over `quantity` (base units). The quantity is raised to the minimum, rounded to the step with the product's rounding, capped at the maximum and at the available stock rounded **down** to a step. When the quantity changes, the response contains `quantityAdjusted: true` and the message says so. The default quantity is the minimum.
+The signature of `sCart::addProduct()` is unchanged. For measured products, `amount` in the price unit (`2.53` meters, always with a `.` decimal separator) takes precedence over `quantity` in base units. The minimum is the default. sCommerce raises smaller quantities to the minimum, rounds to the product’s step using its rounding rule and applies two limits. The quantity cannot exceed either the maximum or the available stock rounded **down** to a full step. If sCommerce adjusts the quantity, the response includes `quantityAdjusted: true` and a message explaining the change.
 
 ```blade
 {{-- Amount input in the price unit; piece products get the usual quantity input. --}}
@@ -57,7 +57,7 @@ Labels follow the language: units come from the language file (`kg` is `кг` in
 
 ## Order lines
 
-Measured lines carry these keys next to the usual ones; piece lines have none of them:
+Measured lines include the following values. Lines sold by the piece omit the measurement-specific fields.
 
 | Key | Example | Notes |
 |---|---|---|
@@ -72,15 +72,15 @@ Measured lines carry these keys next to the usual ones; piece lines have none of
 | `line_weight` | `475` | grams for the whole line, when known |
 | `actual_quantity`, `actual_quantity_at`, `actual_quantity_by`, `actual_quantity_source`, `actual_quantity_label` | `2553` | only when an actual quantity is set |
 
-Rules for consumers:
+When reading an order line, follow these rules.
 
 - The billable quantity is `actual_quantity ?? quantity`: `MeasuredQuantity::effective($line)`.
 - The rules of a stored line come from the line, never from the current product: `MeasuredQuantity::fromLine($line)`.
-- Never send labels as data. For accounting, use `MeasuredQuantity::forAccounting($quantity, $price, $rules)`: weight, length and volume are expressed in the largest unit (`0.330 kg × 24.90`, `2.530 m × 1.20`; UN/ECE Rec 20 `KGM`, `MTR`, `LTR`), and `count` in basis units (`1.234567 × 1,000,000 tokens @ 0.50`). Both are exact; the accounting line total equals the sCommerce line total. The accounting system must accept 3 quantity decimals, and up to 6 for `count`.
+- Use labels for display only. For accounting, call `MeasuredQuantity::forAccounting($quantity, $price, $rules)`. Weight, length and volume use the largest unit (`0.330 kg × 24.90`, `2.530 m × 1.20`, UN/ECE Rec 20 codes `KGM`, `MTR`, `LTR`). For `count`, quantities use the price basis (`1.234567 × 1,000,000 tokens @ 0.50`). In both cases the accounting line total exactly matches the sCommerce line total. The accounting system must accept 3 decimal places for quantities and up to 6 for `count`.
 - Payment providers that need integer quantities send a measured line as quantity 1 with the exact line total and a name such as `2.53 m × €1.20`.
 - Delivery integrations should prefer `line_weight` over `weight × quantity`.
 
-The manager order form shows measured quantities in the price unit and the manager's language. Rule and actual-quantity keys of existing lines are taken from the stored line on save; lines added in the manager take them from the product. Quantities are checked strictly (minimum, step, maximum) and never rounded. Repeat orders apply the current rules of the product and refuse a product whose measure has changed.
+The order form displays quantities in the price unit and the manager’s language. When you save, existing lines retain their measurement rules and actual quantity fields from the saved order. New lines use the product data. The manager checks the minimum, step and maximum without rounding. Repeat orders use current product rules and reject products whose measure has changed.
 
 ## Actual quantities
 
@@ -92,11 +92,11 @@ use Seiger\sCommerce\Services\OrderActualQuantity;
 $order = (new OrderActualQuantity())->set($order, '12:0', 2553, 'erp', 0, 'cut-REF-2026-0042');
 ```
 
-- Arguments: order, `line_key`, actual quantity in base units, source (`manager`, `erp` or `api`), actor id, an idempotency key and `overTolerance`.
-- The same key with the same value returns the order unchanged; with another value it is a conflict (409). The last 50 keys are kept in `meta.actual_quantity_ops`.
+- Arguments: order, `line_key`, actual quantity in base units, source (`manager`, `erp` or `api`), actor ID, an idempotency key and `overTolerance`.
+- Reusing the same key and value returns the unchanged order. A different value with the same key causes a conflict (409). The last 50 keys are stored in `meta.actual_quantity_ops`.
 - There is no step check: the actual quantity is a measurement. It must be at least 1 and at most the line maximum.
-- It may exceed the ordered quantity by the line's `quantity_tolerance`. More needs `overTolerance = true`, meaning the customer agreed; in the manager this needs the permission `scommerce_order_actual_over_tolerance`.
-- Cancelled and deleted orders, piece lines and lines already in a shipped or delivered shipment are refused (a correction after dispatch is a return or refund).
+- The actual quantity can exceed the ordered quantity within the line’s `quantity_tolerance`. A larger overrun requires customer consent, indicated by `overTolerance = true`. In the manager, this also requires `scommerce_order_actual_over_tolerance`.
+- The method rejects canceled or deleted orders, lines sold by the piece and lines in a shipment with status shipped or delivered. Correct an order after dispatch through a return or refund.
 - The line sum, retail excise, line weight, order cost and history are updated in one transaction, with one `sCommerce.OrderUpdated` in the event scope of the source. Locally committed stock follows the change.
 - Refusals throw `MeasuredQuantityException` with `messageKey` and an HTTP `status`; a stock shortage throws `StockShortageException`.
 
@@ -104,11 +104,11 @@ In the manager, measured lines have an **Actual** input on the order screen.
 
 ## Stock and shipments
 
-Stock, stock events, `StockWriter`, `StockProviderInterface` and shipments keep their signatures; for measured products their integers are base units. Stock reduction and shipment coverage use the billable quantity, so a longer cut needs a longer shipment and takes more stock. `StockCommitter::adjust($order)` applies changed, added and removed lines of a locally committed order to stock; it runs after manager edits and actual quantities. Provider-committed orders are left to the provider, which receives `sCommerce.OrderUpdated`.
+Stock operations, stock events, `StockWriter`, `StockProviderInterface` and shipment methods keep their existing signatures. Integer quantities for measured products represent base units. Stock deductions and shipment coverage use the billable quantity, so a longer cut requires more stock and a larger quantity to ship. For orders with local stock deductions, `StockCommitter::adjust($order)` adjusts stock for changed, added and removed lines after manager edits or actual quantity changes. If a provider deducted the stock, it receives `sCommerce.OrderUpdated` and handles the adjustment.
 
 ## Payments
 
-`sOrder::authorizationCeiling()` returns the cost plus, for every measured line with a tolerance, the line total times the tolerance. Methods that authorize and capture later may reserve up to this amount; existing methods are unchanged. After an actual quantity changes the cost, capture the new amount, collect the difference with the final payment link or refund an overpayment, as for any cost change.
+`sOrder::authorizationCeiling()` starts with the order cost. For each measured line with a tolerance, it adds the line total multiplied by that tolerance. Payment methods that authorize funds for later capture can reserve up to this amount. Existing methods remain unchanged. If the actual quantity changes the cost, capture the new amount, collect the difference via the final payment link or refund the overpayment.
 
 ## Detecting support
 

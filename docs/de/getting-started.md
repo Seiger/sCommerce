@@ -16,7 +16,7 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 
 ## Installation
 
-Führen Sie die Befehle im Stammverzeichnis einer bestehenden Evolution CMS-Installation aus. Prüfen Sie vor dem Überschreiben projektspezifischer Anpassungen die zu veröffentlichenden Dateien. Verwenden Sie `--force` nur nach dieser Prüfung.
+Führen Sie die Befehle in einer bestehenden Installation von Evolution CMS aus. Prüfen Sie die veröffentlichten Dateien, bevor Sie lokale Anpassungen überschreiben. Verwenden Sie `--force` nur bei Bedarf.
 
 ```bash
 cd core
@@ -27,7 +27,7 @@ php artisan migrate
 
 ## Handbuch für Administratoren
 
-Installieren Sie das Paket, führen Sie die Migrationen aus und öffnen Sie im Manager Module → Commerce. Legen Sie in den Einstellungen das Stammverzeichnis des Katalogs, die verfügbaren Währungen und die Hauptwährung fest. Erstellen Sie zuerst die Kategorien im Ressourcenbaum von Evolution CMS und dann die Produkte im Modul Commerce.
+Installieren Sie das Paket, führen Sie die Migrationen aus und öffnen Sie im Manager **Module → Commerce**. Legen Sie in den Einstellungen die Katalogwurzel, die verfügbaren Währungen und die Hauptwährung fest. Erstellen Sie die Kategorien als Ressourcen im Baum von Evolution CMS und die Produkte im Modul Commerce.
 
 Geben Sie den Produktnamen auf der Registerkarte für die jeweilige Sprache ein. Tragen Sie SKU, Alias, Verfügbarkeit, Preis und Währung ein. Wählen Sie die Hauptkategorie und bei Bedarf weitere Kategorien. Fügen Sie Bilder über sGallery hinzu, veröffentlichen Sie das Produkt und prüfen Sie die Produktseite im Shop.
 
@@ -52,7 +52,7 @@ if ($product->id) {
 $miniCart = sCart::getMiniCart();
 ```
 
-sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben. Anmeldung, Kundenprofil, externe Zahlungs- und Versanddienste werden vom Projekt oder Erweiterungen bereitgestellt.
+Die API-Anleitung beschreibt sApi und das separate Paket sCommerce API. Autorisierung, Kundenprofil, externe Zahlungsgateways und Versanddienstleister binden Sie im Projekt oder über Integrationspakete ein.
 
 - [Handbuch für Administratoren](./admin/index.md)
 - [Entwicklungsablauf](./developers/workflow.md)

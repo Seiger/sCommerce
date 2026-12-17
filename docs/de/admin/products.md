@@ -6,28 +6,28 @@ sidebar_position: 3
 
 # Produkttypen in sCommerce
 
-sCommerce bietet Unterstützung für verschiedene Produkttypen, die jeweils auf spezifische E-Commerce-Anforderungen zugeschnitten sind. Im Folgenden finden Sie eine detaillierte Liste der Warentypen und ihrer Merkmale:
+sCommerce unterstützt mehrere Produkttypen für unterschiedliche Verkaufsmodelle. Die folgenden Abschnitte beschreiben ihre Eigenschaften.
 
 ## Primäre und zusätzliche Kategorien
 
 Das Feld Kategorie bestimmt die Hauptkategorie. Unter Zusätzliche Kategorien stehen nur andere Kategorien zur Auswahl. Die Liste aktualisiert sich sofort, wenn Sie die Hauptkategorie ändern. Bei mehreren Domains hat jede Domain eine eigene Hauptkategorie.
 
-[CSV Einfuhr und Ausfuhr](./import-export.md)
+[CSV-Import und -Export](./import-export.md)
 
 ## Einfaches Produkt
-Ein einfaches Produkt ist der einfachste und am häufigsten verwendete Produkttyp. Es stellt ein eigenständiges Element ohne Änderungen oder Änderungen dar. Dieser Typ ist ideal für Produkte, die keine zusätzlichen Optionen oder Gruppierungen erfordern.
+Das einfache Produkt ist der häufigste Grundtyp. Es steht für einen einzelnen Artikel ohne Varianten oder Modifikationen und eignet sich für Produkte, die keine weiteren Optionen oder Gruppierungen benötigen.
 
-### Hauptmerkmale:
+### Hauptmerkmale
 - Unabhängiges Produkt ohne Variationen.
 - Geeignet für einfache Artikel.
 
 ---
 
 ## Gruppiertes Produkt
-Mit einem gruppierten Produkt können mehrere einfache Produkte als Gruppe präsentiert werden. Diese Art ist nützlich für den Verkauf von verwandten Produkten zusammen, während die Inventar getrennt.
+Ein gruppiertes Produkt fasst mehrere einfache Produkte zusammen. So können Sie zusammengehörige Artikel gemeinsam anbieten und deren Bestände getrennt führen.
 
-### Hauptmerkmale:
+### Hauptmerkmale
 - Sammlung von einfachen Produkten.
-- Das Inventar wird für jedes Produkt individuell verwaltet.
+- Der Bestand wird für jedes Produkt separat geführt.
 
 ---

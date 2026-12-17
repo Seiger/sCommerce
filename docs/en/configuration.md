@@ -1,6 +1,6 @@
 # Configuration
 
-sCommerce needs no configuration for legacy prices. Install sPricing and configure active price types to enable contextual prices. If sPricing is absent, existing product fields and flows continue unchanged.
+The basic catalog works without configuration. To enable dynamic pricing, install sPricing and create the active price types you need. Without sPricing, existing price fields and pricing rules continue to work as before.
 
 ## Stock
 
@@ -9,12 +9,12 @@ Since 1.4.0, orders can reduce product stock. The settings are on the product se
 | Setting | Values | Default |
 |---|---|---|
 | `product.inventory_commit` (**Reduce stock on orders**) | `none`: never; `order_created`: when the order is placed; `order_paid`: when the payment status becomes *Paid* | `none` |
-| `product.inventory_release_on_cancel` (**Return stock on cancellation**) | `1`: a cancelled or deleted order returns what it took; `0`: stock stays reduced | `1` |
+| `product.inventory_release_on_cancel` (**Return stock on cancellation**) | `1`: restore deducted quantities when an order is canceled or deleted; `0`: stock stays reduced | `1` |
 
-- Each order reduces stock once. All its lines change or none: when a product has less stock than the order needs, nothing changes and the order is retried later. Stock never becomes negative.
-- Lines that do not track inventory (virtual and service products) and orders of trusted test users never change stock.
-- When a manager edits the products of an order that reduced stock, stock follows the edit (changed, added and removed lines). A returned order gets back exactly the quantities it holds at that time. An order that leaves the cancelled status reduces stock again.
-- `s_orders.inventory_committed_at` marks orders whose stock is reduced; `meta.inventory` keeps the reduced quantities.
-- The reduction runs after the order is saved, independently of event listeners. The hidden sTask worker **Stock reconciliation** retries failed reductions and returns every 15 minutes.
-- When an ERP is the stock source and imports quantities that already exclude open orders, keep `none`; otherwise open orders are subtracted twice. A bound stock provider can also reduce and return stock in the ERP itself; see [Stock events](developers/events.md#stock-events).
-- The settings tab shows a warning when the reduction is on while product quantities are turned off, or when the migrations have not run.
+- sCommerce deducts stock once per order, for all lines together. If any product has insufficient stock, no quantities change and sCommerce retries later. Stock never goes below zero.
+- Products without inventory tracking, such as virtual products and services, and orders from trusted test users never affect stock.
+- If a manager changes, adds or removes lines after stock has been deducted, sCommerce adjusts the quantities accordingly. Releasing stock restores exactly the quantities currently held for the order. Reopening a canceled order deducts stock again.
+- `s_orders.inventory_committed_at` identifies orders for which stock has been deducted. `meta.inventory` stores the quantities deducted.
+- Stock is deducted after the order is saved, independently of event listeners. Every 15 minutes, the hidden sTask worker **Stock reconciliation** retries failed deductions and releases.
+- If your ERP supplies quantities that already exclude open orders, keep `none` to avoid deducting those orders twice. A registered stock provider can also deduct and restore stock directly in the ERP. See [Stock events](developers/events.md#stock-events).
+- The settings tab shows a warning if stock deduction is enabled while quantity tracking is disabled, or if the migrations have not run.

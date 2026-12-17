@@ -6,9 +6,9 @@ sidebar_position: 1
 
 ## Ein Feld erstellen
 
-Im Manager öffnen Sie **Handel → Attribute**. Fügen Sie ein Attribut hinzu, wählen Sie den benutzerdefinierten Eingabetyp und geben Sie einen eindeutigen Schlüssel wie `custom_field` ein. Geben Sie Titel, Beschreibung und Hilfetext ein. Das Attribut der Produktkategorie zuweisen.
+Öffnen Sie im Manager **Commerce → Attribute**. Fügen Sie ein Attribut hinzu, wählen Sie den benutzerdefinierten Eingabetyp und geben Sie einen eindeutigen Schlüssel wie `custom_field` ein. Tragen Sie Name, Beschreibung und Hilfetext ein. Ordnen Sie das Attribut der Produktkategorie zu.
 
-Beide Produktformen laden die Blade-Vorlage durch ihren Alias. Erstellen Sie für dieses Beispiel `assets/modules/scommerce/attribute/custom_field.blade.php`. Der Manager liefert `$attribute`. Verwenden Sie im Feldnamen seine numerische ID und markieren Sie das Formular als geändert, wenn der Benutzer ein Feld bearbeitet.
+Beide Produktformulare laden die Blade-Vorlage über den Alias. Erstellen Sie für dieses Beispiel `assets/modules/scommerce/attribute/custom_field.blade.php`. Der Manager übergibt `$attribute`. Verwenden Sie im Feldnamen die numerische ID des Attributs und markieren Sie das Formular nach der Bearbeitung des Feldes als geändert.
 
 ```blade
 <label>
@@ -20,7 +20,7 @@ Beide Produktformen laden die Blade-Vorlage durch ihren Alias. Erstellen Sie fü
 
 ## Mehrere Werte speichern
 
-Die Attribute Form speichert einen nicht leeren String nach dem Trimmen des Leerzeichens. Geben Sie stattdessen für eine Gruppe von Feldern einen Array ein. Der Manager speichert das Array als JSON. Verwenden Sie einen separaten Index für jede wiederholte Zeile.
+Das Attributformular entfernt führende und abschließende Leerzeichen und speichert die Zeichenfolge, sofern sie danach nicht leer ist. Übergeben Sie für eine Gruppe von Feldern ein Array. Der Manager speichert es als JSON. Verwenden Sie für jede wiederholte Zeile einen eigenen Index.
 
 ```blade
 @php($rows = json_decode($attribute->value ?? '[]', true) ?: [])
@@ -32,11 +32,11 @@ Die Attribute Form speichert einen nicht leeren String nach dem Trimmen des Leer
 @endforeach
 ```
 
-Verwenden Sie die gleiche Namenskonvention für Checkboxen und Listen. Ein ungechecktes Kontrollkästchen sendet keinen Wert. Validierung der eingereichten Werte im Projekt, bevor sie in Berechnungen oder Filtern verwendet werden.
+Halten Sie sich bei Kontrollkästchen und Listen an dasselbe Namensschema. Ein nicht aktiviertes Kontrollkästchen sendet keinen Wert. Prüfen Sie die übermittelten Daten im Projekt, bevor Sie sie für Berechnungen oder Filter verwenden.
 
 ## Lesen Sie das Produktattribut
 
-`$product->attribute('custom_field')` gibt das erste passende Attribut oder `null` zurück. Der benutzerdefinierte Typ stellt den gespeicherten String in `value` und `label` frei. Dekodieren Sie JSON nur für ein Feld, das ein Array speichert.
+`$product->attribute('custom_field')` gibt das erste passende Attribut oder `null` zurück. Beim benutzerdefinierten Typ enthalten `value` und `label` die gespeicherte Zeichenfolge. Dekodieren Sie JSON nur bei Feldern, in denen Sie ein Array speichern.
 
 ```php
 $field = $product->attribute('custom_field');

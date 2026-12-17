@@ -1,13 +1,13 @@
 # Zasady ustalania cen
 
-`sPriceResolver` zapewnia spójne pola wyświetlania dla wszystkich powierzchni sCommerce. Istniejące zdarzenia `sCommerce.ResolveProductPriceMode` i `sCommerce.ResolveProductPrice` pozostają obsługiwane dla obejścia projektu.
+`sPriceResolver` zwraca spójny zestaw pól do wyświetlania ceny w całym sCommerce. Zdarzenia `sCommerce.ResolveProductPriceMode` i `sCommerce.ResolveProductPrice` pozwalają zmienić sposób ustalania cen w projekcie.
 
-Priorytet: obowiązująca cena osobista lub skumulowana sPricing, a następnie cena promocyjna, a następnie cena podstawowa. Stara cena jest ceną, od której przyznano skuteczne dyskonto.
+W pierwszej kolejności obowiązuje cena indywidualna lub cena z rabatem naliczonym od łącznej wartości zakupów w sPricing, jeśli klientowi taka cena przysługuje. Kolejne w hierarchii są cena promocyjna i cena bazowa. Jako poprzednią cenę system wyświetla kwotę, od której faktycznie naliczył rabat.
 
 ## Zdarzenia
 
-Pełne kontrakty i przykłady: [Zdarzenia sCommerce](developers/events.md).
+Pełny opis i przykłady znajdziesz w rozdziale [Zdarzenia sCommerce](developers/events.md).
 
-- `sCommerce.CheckoutValidationRules` — Reguły składania zamówienia przez odniesienie (`data`, `rules`); dodanie, zastąpienie lub usunięcie zasad.
-- `sCommerce.ResolveProductPriceMode` – tryb cen produktu (`product`, `optionId`, `priceMode`); pierwszy ciąg niepusty wybiera `auto` lub `wholesale`.
-- `sCommerce.ResolveProductPrice` — Ceny produktów (`product`, `optionId`, `priceMode`, `currency`, `pricing`); pierwsza odpowiedź numeryczna lub tablica nadwyżkuje cenę. sPricing słucha tego wydarzenia.
+- `sCommerce.CheckoutValidationRules` — tablica reguł walidacji przy składaniu zamówienia, przekazywana przez referencję (`data`, `rules`). Możesz dodawać, zastępować i usuwać reguły.
+- `sCommerce.ResolveProductPriceMode` — tryb ustalania ceny produktu (`product`, `optionId`, `priceMode`). Pierwszy niepusty ciąg znaków określa tryb `auto` lub `wholesale`.
+- `sCommerce.ResolveProductPrice` — cena produktu (`product`, `optionId`, `priceMode`, `currency`, `pricing`). Pierwsza odpowiedź w postaci liczby lub tablicy nadpisuje cenę. To zdarzenie obsługuje sPricing.

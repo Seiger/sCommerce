@@ -6,32 +6,32 @@ sidebar_position: 3
 
 # Product Types in sCommerce
 
-sCommerce provides support for various product types, each designed to cater to specific
-e-commerce needs. Below is a detailed list of product types and their characteristics:
+Choose a product type based on how you sell the item and track its stock.
 
 ## Primary and additional categories
 
-Category is the primary category. Additional categories contains only other assignments; the primary category cannot be selected there again. Changing the primary selection updates this field immediately. In multisite mode each domain has its own primary category.
+The Category field sets the primary category. The Additional categories field excludes the primary category and updates as soon as you change it. In multisite mode, each domain has its own primary category.
 
 [CSV import and export](./import-export.md)
 
-## Simple Product
-A Simple Product is the most basic and commonly used product type. It represents a standalone
-item without any variations or modifications. This type is ideal for products that do not
-require additional options or groupings.
+## Simple product
 
-### Key Characteristics:
-- Independent product without variations.
-- Suitable for straightforward items.
+A simple product is a standalone item. Use it for products that need no extra options or grouping.
+
+### Key characteristics
+
+- The product has no variants.
+- You sell it as an individual item.
 
 ---
 
-## Grouped Product
-A Grouped Product allows multiple simple products to be presented as a group.
-This type is useful for selling related products together while keeping inventory separate.
+## Grouped product
 
-### Key Characteristics:
-- Collection of simple products.
-- Inventory managed individually for each product.
+A grouped product lets you offer related items together while tracking stock separately.
+
+### Key characteristics
+
+- The group contains several simple products.
+- You manage inventory for each product individually.
 
 ---

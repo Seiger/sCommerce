@@ -8,7 +8,7 @@ sidebar_position: 11
 
 ### getProduct
 
-Finden Sie ein Produkt von ID und Sprache.
+Ruft ein Produkt anhand von ID und Sprache ab.
 
 ```php
 $product = sCommerce::getProduct(1, 'uk');
@@ -16,7 +16,7 @@ $product = sCommerce::getProduct(1, 'uk');
 
 ### getProductByAlias
 
-Finden Sie ein Produkt durch Alias.
+Ruft ein Produkt anhand seines Alias ab.
 
 ```php
 $product = sCommerce::getProductByAlias('my-product-alias');
@@ -24,7 +24,7 @@ $product = sCommerce::getProductByAlias('my-product-alias');
 
 ### getCategoryProducts
 
-Produkte nach Seitengröße, Kategorie und Sprache auflisten.
+Liefert die Produkte einer bestimmten Kategorie.
 
 ```php
 $products = sCommerce::getCategoryProducts(5, 10, 'uk');
@@ -34,7 +34,7 @@ $products = sCommerce::getCategoryProducts(5, 10, 'uk');
 
 ### documentListing
 
-Lesen Sie die Produktliste aus dem Cache oder bauen Sie sie auf einem Cache Miss.
+Lädt die Produktliste aus dem Cache oder erstellt und speichert sie, wenn sie dort fehlt.
 
 ```php
 $listing = sCommerce::documentListing();
@@ -42,7 +42,7 @@ $listing = sCommerce::documentListing();
 
 ### moduleUrl
 
-`sCommerce::moduleUrl()` gibt den Managerpfad ohne CSRF-Token zurück. Verwenden Sie `\Seiger\sCommerce\Services\ManagerUrl::base(true)` für absolute Links in E-Mails. Der Webserver muss `<manager>/modules/<id>` auf `<manager>/index.php` führen.
+`sCommerce::moduleUrl()` gibt den Modulpfad ohne CSRF-Token zurück. Verwenden Sie `\Seiger\sCommerce\Services\ManagerUrl::base(true)` für absolute Links in E-Mails. Der Webserver muss Anfragen an `<manager>/modules/<id>` an `<manager>/index.php` weiterleiten.
 
 ```php
 $url = sCommerce::moduleUrl();
@@ -50,7 +50,7 @@ $url = sCommerce::moduleUrl();
 
 ### config
 
-Lesen Sie einen Konfigurationswert nach Schlüssel.
+Liest den Wert zum angegebenen Schlüssel aus der Konfigurationsdatei.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -61,19 +61,19 @@ $friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
 
 ### getTreeActiveCategories
 
-Erstellen Sie einen Kategoriebaum in der aktuellen Sprache. Mit **sLang** können Sie auch übersetzte Vorlagenvariablen anfordern.
+Ruft den Kategoriebaum mit seinen Unterkategorien rekursiv ab. Ist **sLang** installiert, gilt automatisch die aktuelle Sprache. Die Methode kann auch Template-Variablen (TVs) laden.
 
 ```php
 $category = sCommerce::getTreeActiveCategories(10, 5, ['menu_main', 'menu_footer']);
 ```
 
-- Das erste Argument ist die Kategorie ID.
-- Das zweite Argument ist die Tiefe (default `10`).
-- Das dritte Argument ist ein optionales Array von Variablennamen der Vorlage. Übersetzte Werte erfordern **sLang**.
+- Das erste Argument ist die Kategorie-ID.
+- Das optionale zweite Argument legt die Tiefe fest (Standardwert `10`).
+- Das dritte Argument ist ein optionales Array von TV-Namen. Übersetzte Werte erfordern **sLang**.
 
 ### getCurrencies
 
-Liste der verfügbaren Währungen.
+Liefert alle verfügbaren Währungen.
 
 ```php
 $currencies = sCommerce::getCurrencies();
@@ -81,7 +81,7 @@ $currencies = sCommerce::getCurrencies();
 
 ### tabRender
 
-Geben Sie einen Manager-Rechner.
+Rendert einen Reiter für den Manager.
 
 ```php
 $view = sCommerce::tabRender('mypage', 'template', $data, 'Title', 'icon', 'help');
@@ -108,7 +108,7 @@ class ProductController extends BaseController
 
 ### Konfiguration auslesen
 
-Das zweite Argument von `config()` ist ein Fallback-Wert. Es schreibt keine Einstellungen.
+Das zweite Argument von `config()` legt einen Ersatzwert fest. Der Aufruf ändert die Einstellungen nicht.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');

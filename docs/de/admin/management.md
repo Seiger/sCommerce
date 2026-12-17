@@ -4,51 +4,49 @@ title: Verwaltung
 sidebar_position: 10
 ---
 
-Nach der Installation des Moduls können Sie es sofort verwenden. Pfad zum Modul im Administrator-Panel **Verwaltung → Module → Commerce**.
+Direkt nach der Installation können Sie das Modul unter **Manager → Module → Commerce** öffnen.
 
-Sie können auch den schnellen Zugriff auf das Modul über das Hauptmenü der Admin-Panel beheben. Dies kann auf der Registerkarte Konfiguration erfolgen (nur für die Administratorrolle verfügbar).
+Als Administrator können Sie auf der Registerkarte **Einstellungen** einen Schnellzugriff auf das Modul im Hauptmenü des Managers anheften. Nur die Administratorrolle hat Zugriff auf diese Einstellungen.
 
-Wenn Sie in die Mitte des Store-Moduls wechseln, wird Ihnen eine Liste mit Tabs zur Verfügung gestellt.
+Beim Öffnen des Shopmoduls sehen Sie die verfügbaren Registerkarten.
 
-Jede Registerkarte hat ihre eigene Funktionalität und Zugriffsebene. Lassen Sie uns jede Registerkarte im Detail betrachten.
+Jede Registerkarte hat eigene Funktionen und Zugriffsrechte. Die folgenden Abschnitte beschreiben sie im Einzelnen.
 
 ## Produkte
 
-Die Registerkarte Produkte zeigt eine komplette Liste der Produkte und Dienstleistungen, die von Ihrem Shop bereitgestellt werden. Die Liste wird in Form eines Bildes des Produktes, dessen Name, der wiederum ein Hyperlink zur Produktseite zum Frontend ist, sowie in Form von zusätzlichen Informationen und Produktmanagement-Schaltflächen dargestellt.
+Unter **Produkte** finden Sie alle Produkte und Dienstleistungen Ihres Shops. Zu jedem Produkt sehen Sie ein Bild, den Namen mit Link zur Produktseite im Shop, weitere Informationen und Schaltflächen zur Verwaltung.
 
-Die Seite enthält auch ein Produkt Suchformular und Filter für eine schnelle Suche nach dem gewünschten Artikel. Für eine einfache Verwaltung können Sie Produkte nach allen Bereichen der Präsentationstabelle sortieren, wie sowohl vorwärts als auch umgekehrt. Die Felder für die Produktpräsentationstabelle sind auf der Registerkarte Einstellungen anpassbar.
+Mit dem Suchformular und den Filtern finden Sie einzelne Produkte. Sie können die Liste nach jeder Spalte auf- oder absteigend sortieren. Welche Spalten erscheinen, legen Sie unter **Einstellungen** fest.
 
-Wenn Ihr Shop mehr Produkte hat, als Sie auf der Seite angezeigt haben, werden andere Produkte automatisch auf eine andere Seite verschoben und die Pagination wird unten angezeigt. Beachten Sie, dass die Auswahl der virtuellen Produkte auf der Seite zur Produktliste des Backends die Anzeige der Anzahl der Frontend-Produkte nicht beeinflusst.
+Übersteigt die Zahl der Produkte die gewählte Seitengröße, verteilt sCommerce die Liste auf mehrere Seiten. Die Seitennavigation erscheint unten. Die Anzahl der Produkte pro Seite im Manager hat keinen Einfluss auf die Anzahl im Shop.
 
 ## Attribute
 
-Die Registerkarte Attribute zeigt eine vollständige Liste der für die Anpassung Ihrer Produkte verfügbaren Attribute an. Die Liste wird in Form eines Titels und zusätzlicher Informationen, sowie Steuerknöpfe dargestellt.
+Unter **Attribute** sehen Sie alle verfügbaren Produktattribute mit Namen, weiteren Informationen und Schaltflächen zur Verwaltung.
 
-Es gibt auch ein Attribut Suchformular auf der Seite. Zur einfachen Verwaltung können Sie Attribute nach allen Feldern der Präsentationstabelle sowohl vorwärts als auch rückwärts sortieren.
+Über das Suchformular finden Sie einzelne Attribute. Sie können die Liste nach jeder Spalte auf- oder absteigend sortieren.
 
-Wenn Ihr Shop mehr Attribute hat, als Sie auf der Seite anzeigen möchten, werden andere Attribute automatisch auf eine andere Seite verschoben und die Pagination wird unten angezeigt.
-
-
+Übersteigt die Zahl der Attribute die gewählte Seitengröße, verteilt sCommerce die Liste auf mehrere Seiten und zeigt unten die Seitennavigation an.
 
 ## Einstellungen
 
-Auf der Registerkarte Einstellungen verwalten Sie alle Einstellungen Ihres Stores. Beachten Sie, dass diese Registerkarte nur für Benutzer mit der Administratorrolle der Website verfügbar ist.
+Unter **Einstellungen** verwalten Sie alle Einstellungen des Shops. Nur Benutzer mit der Administratorrolle der Website haben Zugriff auf diese Registerkarte.
 
-In dieser Registerkarte können Sie steuern, wie der Store im Hauptmenü des Admin-Panels angezeigt wird, sowie andere Tabs im Store-Modul angezeigt werden. Und Sie haben auch eine on/off Option zusätzliche Funktionalität des Stores.
+Hier legen Sie fest, wie der Shop im Hauptmenü des Managers erscheint und welche weiteren Registerkarten das Modul anzeigt. Außerdem können Sie zusätzliche Shopfunktionen ein- und ausschalten.
 
-Sie können auch bestimmte Felder in einem Produkt oder einer Bestellung ausblenden oder anzeigen, sowie bestimmte Felder umbenennen, so dass der Storemanager eine klarere Vorstellung davon hat, welche Funktionalität ein bestimmtes Feld hat.
+In Produkten und Bestellungen können Sie bestimmte Felder ein- oder ausblenden und einzelne Felder umbenennen, um ihren Zweck für die Mitarbeiter des Shops deutlicher zu machen.
 
 ## Währungen
 
-Die Registerkarte Währungen bietet Werkzeuge für die Verwaltung der Wechselkurse zwischen den Währungen in Ihrem Shop verwendet. Im Gegensatz zu anderen Registerkarten ist die Liste der verfügbaren Währungen nicht direkt hier konfiguriert, sondern auf dem Reiter Einstellungen registriert. Dies ermöglicht es Administratoren zu definieren, welche Währungen im Store zur Verfügung stehen, während sie ihre Wechselkurse flexibel verwalten.
+Unter **Währungen** verwalten Sie die Wechselkurse zwischen den im Shop verwendeten Währungen. Welche Währungen zur Verfügung stehen, legen Administratoren separat unter **Einstellungen** fest.
 
-Alle Wechselkurswerte werden in einer Konfigurationsdatei bei `core/custom/config/seiger/settings/sCommerceCurrencies.php` gespeichert. Die Daten werden in Form eines Arrays gespeichert, wodurch ein schneller Zugriff und eine einfache Änderung bei Bedarf gewährleistet werden. Dieser Ansatz ermöglicht es dem System, Konsistenz zu wahren und gleichzeitig die Integration mit anderen Modulen oder benutzerdefinierten Funktionalitäten zu vereinfachen.
+Alle Wechselkurse stehen als Array in der Konfigurationsdatei `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Das erleichtert den Zugriff und die Aktualisierung. Andere Module und eigene Funktionen können so dieselben Werte verwenden.
 
-Die Registerkarte ist so konzipiert, dass Administratoren die Wechselkurse im Vergleich zur Basiswährung des Stores leicht aktualisieren können. Dadurch wird sichergestellt, dass alle Preise, die Kunden angezeigt werden, genau und konsistent sind, auch wenn es sich um mehrere Währungen handelt. Während die Automatisierung von Wechselkurs-Updates in Zukunft integriert werden kann, priorisiert das aktuelle Design die manuelle Steuerung für Präzision und Zuverlässigkeit.
+Administratoren aktualisieren die Kurse gegenüber der Hauptwährung des Shops derzeit manuell. So können sie die Kurse genau festlegen und die Kundenpreise über mehrere Währungen hinweg einheitlich halten. Eine automatische Aktualisierung lässt sich künftig ergänzen.
 
 ## Benutzerdefinierte Registerkarte
 
-Sie haben die Möglichkeit, die Funktionen des administrativen Teils des sCommerce-Moduls mit Hilfe des `sCommerceManagerAddTabEvent`-Events zu erweitern. Verwenden Sie dazu Ihre eigene Plugin-Datei oder erstellen Sie eine neue (z.B. `core/custom/packages/main/plugins/SeigerPlugin.php`) und fügen Sie den folgenden Inhalt hinzu.
+Mit dem Ereignis `sCommerceManagerAddTabEvent` können Sie den Verwaltungsbereich von sCommerce erweitern. Ergänzen Sie den folgenden Code in Ihrer Plugin-Datei oder legen Sie eine neue Datei an, etwa `core/custom/packages/main/plugins/SeigerPlugin.php`.
 
 ```php
 <?php
@@ -63,7 +61,7 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 
     switch ($params['currentTab'] ?? '') {
         case 'content' :
-            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'My Page', 'fa fa-keyboard', 'The text that is displayed when hovering');
+            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'Meine Seite', 'fa fa-keyboard', 'Text beim Überfahren mit der Maus');
             break;
     }
 
@@ -73,25 +71,25 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 ...
 ```
 
-Als Ergebnis sollte ein Array mit zwei Schlüsseln **Handler** und **Ansicht** zurückgegeben werden. Der Schlüssel **Handler** muss einen Verweis auf die Handler-Datei für Ihre benutzerdefinierte Seite enthalten. Siehe die Beispielhandler-Datei.
+Geben Sie ein Array mit den beiden Schlüsseln **handler** und **view** zurück. **handler** muss auf die Handler-Datei Ihrer eigenen Seite verweisen. Das folgende Beispiel zeigt eine solche Datei.
 
-Integrierte Ansichten akzeptieren GET. Alle Erweiterungsseiten und Schriftsätze erfordern POST mit `_token` im Request-Körper oder den `X-CSRF-TOKEN`-Header. Mit `sCommerce::tabRender()` öffnen Sie benutzerdefinierte Tabs. Überprüfen Sie die Berechtigungen im Handler und leiten Sie nach dem Speichern zu einer integrierten Ansicht um.
+Integrierte Ansichten lassen sich per GET öffnen. Alle Seiten von Erweiterungen und alle Schreibvorgänge erfordern POST mit `_token` im Anfragekörper oder dem Header `X-CSRF-TOKEN`. Verwenden Sie für eigene Registerkarten `sCommerce::tabRender()`. Prüfen Sie die Benutzerrechte im Handler und leiten Sie nach dem Speichern zu einer integrierten Ansicht weiter.
 
 ```php
 <?php
 
 use Seiger\sCommerce\Facades\sCommerce;
 
-switch (request()->input('get')) { // current tab id
+switch (request()->input('get')) { // ID der aktuellen Registerkarte
     case 'mypage':
         $sCommerceExternalHandlerHandled = true;
-        $tabs = ['products', 'attributes']; // tabs that should be displayed when this tab is shown
+        $tabs = ['products', 'attributes']; // Registerkarten, die zusammen mit dieser Registerkarte angezeigt werden
 
         ...
 
-        $data['items'] = $items; // data to be passed to the view
+        $data['items'] = $items; // Daten für die Ansicht
         break;
-    case 'mypageSave': // if the data needs to be saved
+    case 'mypageSave': // falls die Daten gespeichert werden sollen
         ...
 
         $back = request()->input('back', '&get=products');
@@ -99,13 +97,13 @@ switch (request()->input('get')) { // current tab id
 }
 ```
 
-Der Schlüssel **Ansicht** muss die Wiedergabe Ihrer Seite enthalten. Dies ist ganz einfach zu erreichen, wenn Sie die `sCommerce::tabRender()`-Methode verwenden. Die folgenden Daten werden als Argumente übergeben, wie im Beispiel:
+Der Schlüssel **view** muss die Ansicht Ihrer Seite enthalten. Verwenden Sie dazu `sCommerce::tabRender()` mit den im Beispiel gezeigten Argumenten.
 
 ```php
-'mypage', // The ID of the tab
-'Main::seigerplugin.mypageTab', // The template for the tab
-$params['dataInput'] ?? [], // The input data for the tab
-'My Page', // The name of the tab
-'fa fa-keyboard', // The icon for the tab
-'The text that is displayed when hovering' // The help text for the tab
+'mypage', // ID der Registerkarte
+'Main::seigerplugin.mypageTab', // Vorlage der Registerkarte
+$params['dataInput'] ?? [], // Eingabedaten der Registerkarte
+'Meine Seite', // Name der Registerkarte
+'fa fa-keyboard', // Symbol der Registerkarte
+'Text beim Überfahren mit der Maus' // Hilfetext der Registerkarte
 ```

@@ -4,16 +4,11 @@ title: Integration
 sidebar_position: 6
 ---
 
-Integrate sCommerce capabilities into your code using the examples below.
+Use these examples to integrate sCommerce into your project.
 
 ## Tree of subcategories
 
-In order to get the desired category together with subcategories, use the method for recursive
-construction of the category tree `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)`.
-
-This method will return the searched category along with the recursively constructed subcategories.
-Nesting depth depends on the `$dept` parameter (default 10). When the **sLang** package is installed,
-the current locale is applied automatically, and you can request TV values using the third argument.
+Call `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)` to retrieve a category and its subcategories recursively. The `$dept` parameter limits the depth to 10 by default. When **sLang** is installed, the method automatically uses the current locale and accepts a list of template variables (TVs) as its third argument.
 
 ```php
  Seiger\sCommerce\Models\sCategory {#1902 ▼
@@ -69,20 +64,19 @@ class CategoryController extends BaseController
 }
 ```
 
-#### Arguments the getTreeActiveCategories() method
+#### Arguments to getTreeActiveCategories()
 
-From the example above:
+The example uses the following arguments.
 
-`evo()->documentIdentifier` - The ID of the category for which you want to retrieve data. Number type integer.
+`evo()->documentIdentifier` — The category ID, an integer.
 
-`10` - Nesting depth to get subcategories. Number type integer. Default 10.
+`10` — The maximum depth of the subcategory tree, an integer that defaults to 10.
 
-`['menu_main', 'menu_footer']` *(optional)* – Array with TV names that should be appended to each category
-when **sLang** is installed. Defaults to an empty array.
+`['menu_main', 'menu_footer']` *(optional)* — An array of TV names to load for each category when **sLang** is installed. The default is an empty array.
 
 #### Applying the result of the getTreeActiveCategories() call
 
-See below for an example of using the result of the getTreeActiveCategories() method call in the Blade template.
+This Blade template displays the tree returned by getTreeActiveCategories().
 
 ```php
 ...
@@ -102,8 +96,7 @@ See below for an example of using the result of the getTreeActiveCategories() me
 
 ## Products by category
 
-To get all the products related to the current category, it is enough to call the related product models
-like this:
+Use the product relationship to retrieve all products assigned to the current category.
 
 ```php
 ...
@@ -116,8 +109,7 @@ $products = $category->products; // Products list
 
 ## Category and subcategory products
 
-To display all products of the root category and its associated subcategories,
-you need to use the `getCategoryProducts()` method.
+Call `getCategoryProducts()` to include products from the root category and its subcategories.
 
 #### Call the getCategoryProducts() method
 
@@ -220,7 +212,7 @@ class SCommerceProductController extends BaseController
 }
 ```
 
-#### Present attribute in the blade
+#### Display an attribute in Blade
 
 ```php
 <div class="item-brand">
@@ -237,22 +229,22 @@ Since 1.4.0, every new order line (storefront cart, quick order, manager editor 
 | Key | Type | Meaning |
 |---|---|---|
 | `line_key` | string | `"{productId}:{optionId}"`, for example `"5:3"`; lines of a split cart entry add the part key: `"5:0:lot-11"` |
-| `product_id` | int | product id (same as `id`) |
-| `option_id` | int | cart option id; `0` = none |
+| `product_id` | int | product ID (same as `id`) |
+| `option_id` | int | cart option ID, `0` = none |
 | `sku` | string | effective SKU; equals `product_sku` unless a `sCommerce.ResolveLineIdentity` listener sets a variant SKU |
 | `product_sku` | string | the product's own SKU |
 | `gtin` | string or null | product GTIN |
 | `unit_price_net`, `tax_rate` | float or null | tax placeholders, filled only by `sCommerce.ResolveOrderTaxes` listeners |
-| `requires_shipping` | bool | the line is shipped |
+| `requires_shipping` | bool | the line requires shipping |
 | `tracks_inventory` | bool | the line counts against inventory |
 | `retail_excise_rate`, `retail_excise_amount` | float | only on lines with a retail excise: its rate and the amount included in the line total, for the receipt |
 | `deposit_unit`, `exchange_quantity`, `deposit_quantity`, `deposit_amount`, `deposit_returnable`, `deposit_terms`, `deposit_returned_quantity` | mixed | only on lines with a returnable container deposit, see [Returnable container deposits](payments/index.md#returnable-container-deposits) |
-| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mixed | only on lines of products sold by weight, length, volume or count; `quantity` is then in base units (grams, millimetres, millilitres, items). See [Measured quantities](measured-quantities.md#order-lines) |
+| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mixed | only on lines of products sold by weight, length, volume or count; `quantity` is then in base units (grams, millimeters, milliliters, items). See [Measured quantities](measured-quantities.md#order-lines) |
 | `part_key`, `part_label`, `allocation` | string, string, array | only on lines of a cart entry split by a `sCommerce.SplitCartLine` listener, for example by stock lots: the part key, its label and the listener's allocation. See [Split cart lines](events.md#split-cart-lines) |
 
 Tax listeners may also add `tax_code`, `unit_price_gross`, `tax_amount` and `prices_include_tax`. See [Events](events.md#order-lines-fulfilment-and-taxes).
 
-Two cart lines of the same product with different options are now distinguishable by `option_id` and `line_key`. The meaning of an option id is defined by the project, for example by its price listeners; it does not identify a row of `s_product_modifications`.
+Two cart lines of the same product with different options are now distinguishable by `option_id` and `line_key`. The project defines what the option ID means, for example in a pricing listener. It does not identify a row in `s_product_modifications`.
 
 Orders created before 1.4.0 do not have these keys. Consumers must fall back to:
 

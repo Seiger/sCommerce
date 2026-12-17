@@ -4,51 +4,49 @@ title: Gestion
 sidebar_position: 10
 ---
 
-Après l'installation du module, vous pouvez l'utiliser immédiatement. Chemin vers le module dans le panneau administrateur **Administration → Modules → Commerce**.
+Dès l’installation, vous pouvez utiliser le module sous **Administration → Modules → Commerce**.
 
-Vous pouvez également fixer un accès rapide au module via le menu principal du panneau Admin. Cela peut être fait sur l'onglet configuration (seulement disponible pour le rôle d'administrateur).
+Pour épingler un raccourci dans le menu principal du panneau d’administration, utilisez l’onglet de configuration, réservé aux administrateurs.
 
-Lorsque vous passez au milieu du module de stockage, une liste d'onglets sera présentée à votre attention.
+À l’ouverture du module, la boutique affiche une série d’onglets.
 
-Chaque onglet a sa propre fonctionnalité et son propre niveau d'accès. Considérons chaque onglet plus en détail.
+Chaque onglet décrit ci-dessous possède ses propres fonctions et son niveau d’accès.
 
 ## Produits
 
-L'onglet Produits affiche une liste complète des produits et services fournis par votre magasin. La liste est présentée sous la forme d'une image du produit, son nom, qui à son tour est un hyperlien vers la page produit vers la façade, ainsi que des informations supplémentaires et des boutons de gestion de produit.
+L’onglet **Produits** répertorie tous les produits et services de la boutique. Chaque ligne affiche une image, le nom du produit avec un lien vers sa page en boutique, des informations complémentaires et des boutons de gestion.
 
-La page comprend également un formulaire de recherche de produit et des filtres pour une recherche rapide de l'article requis. Pour faciliter la gestion, vous pouvez trier les produits par tous les champs de la table de présentation comme dans l'avant et l'envers. Les champs de la table de présentation du produit sont personnalisables dans l'onglet Paramètres.
+Le formulaire de recherche et les filtres permettent de retrouver rapidement un produit. Vous pouvez trier chaque colonne du tableau par ordre croissant ou décroissant. Choisissez les colonnes à afficher dans l’onglet **Paramètres**.
 
-Si votre magasin a plus de produits que vous avez choisi d'afficher sur la page, d'autres produits se déplaceront automatiquement vers une autre page, et la pagination apparaîtra en bas. Notez que le choix de produits virtuels sur la page de liste de produits backend n'affecte pas l'affichage du nombre de produits frontend.
+Si le nombre de produits dépasse la limite par page, la liste se répartit automatiquement sur plusieurs pages et les commandes de pagination apparaissent en bas. Le nombre de produits par page dans le gestionnaire n’affecte pas celui de la boutique.
 
 ## Attributs
 
-L'onglet Attributs affiche une liste complète d'attributs disponibles pour personnaliser vos produits. La liste est présentée sous la forme d'un titre et d'informations supplémentaires, ainsi que de boutons de contrôle.
+L’onglet **Attributs** répertorie tous les attributs disponibles pour configurer les produits. Chaque ligne affiche le nom de l’attribut, des informations complémentaires et les boutons de gestion.
 
-Il y a aussi un formulaire de recherche d'attributs sur la page. Pour faciliter la gestion, vous pouvez trier les attributs par tous les champs de la table de présentation à la fois vers l'avant et vers l'envers.
+La page propose un formulaire de recherche des attributs. Vous pouvez trier chaque colonne du tableau par ordre croissant ou décroissant.
 
-Si votre magasin a plus d'attributs que vous choisissez d'afficher sur la page, d'autres attributs se déplaceront automatiquement vers une autre page et la pagination apparaîtra en bas.
-
-
+Si le nombre d’attributs dépasse la limite par page, la liste se répartit automatiquement sur plusieurs pages et les commandes de pagination apparaissent en bas.
 
 ## Paramètres
 
-Dans l'onglet Paramètres, vous gérez tous les paramètres de votre magasin. Notez que cet onglet n'est disponible qu'aux utilisateurs ayant le rôle d'administrateur du site.
+L’onglet **Paramètres** regroupe tous les réglages de la boutique. Il est réservé aux administrateurs du site.
 
-Dans cet onglet, vous pouvez contrôler comment le magasin est affiché dans le menu principal du panneau d'administration ainsi que d'autres onglets affichés dans le module de magasin. Et vous avez aussi une option de marche/arrêt de fonctionnalité supplémentaire du magasin.
+Vous pouvez y définir l’affichage de la boutique dans le menu principal de l’administration, choisir les onglets visibles dans le module et activer ou désactiver des fonctionnalités supplémentaires.
 
-Vous pouvez également cacher ou afficher certains champs dans un produit ou une commande, ainsi renommer certains champs afin que le gestionnaire de magasin ait une idée plus claire de la fonctionnalité d'un champ particulier.
+Vous pouvez aussi afficher ou masquer certains champs des produits et des commandes et en renommer d’autres pour clarifier leur rôle auprès du gestionnaire.
 
 ## Devises
 
-L'onglet Devises fournit des outils pour gérer les taux de change entre les devises utilisées dans votre magasin. Contrairement à d'autres onglets, la liste des devises disponibles n'est pas configurée directement ici, mais elle est enregistrée sur l'onglet Paramètres. Cela permet aux administrateurs de définir quelles devises sont disponibles pour être utilisées dans le magasin tout en maintenant la flexibilité dans la gestion de leurs taux de change.
+L’onglet **Devises** sert à gérer les taux de change entre les devises de la boutique. Les administrateurs définissent la liste des devises disponibles dans l’onglet **Paramètres**, indépendamment de la gestion des taux.
 
-Toutes les valeurs de taux de change sont stockées dans un fichier de configuration situé à `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Les données sont enregistrées sous forme de tableau, assurant un accès rapide et une modification facile au besoin. Cette approche permet au système de maintenir la cohérence tout en simplifiant l'intégration avec d'autres modules ou fonctionnalités personnalisées.
+Tous les taux de change sont enregistrés sous forme de tableau dans le fichier de configuration `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Les autres modules et les fonctions personnalisées peuvent ainsi consulter et modifier rapidement les mêmes données.
 
-L'onglet est conçu pour aider les administrateurs à mettre à jour facilement les taux de change par rapport à la monnaie de base du magasin. Cela garantit que tous les prix affichés aux clients sont exacts et cohérents, même lorsqu'il s'agit de plusieurs devises. Bien que l'automatisation des mises à jour des taux de change puisse être intégrée à l'avenir, la conception actuelle priorise le contrôle manuel pour la précision et la fiabilité.
+Les administrateurs actualisent les taux par rapport à la devise de base de la boutique pour conserver des prix cohérents et exacts dans toutes les devises. Une automatisation reste envisageable à l’avenir. Pour l’instant, la mise à jour est manuelle afin de maîtriser la précision et la fiabilité des taux.
 
 ## Onglet personnalisé
 
-Vous avez la possibilité d'élargir les capacités de la partie administrative du module sCommerce en utilisant l'événement `sCommerceManagerAddTabEvent`. Pour ce faire, utilisez votre propre fichier de plugin, ou créez un nouveau (par exemple `core/custom/packages/main/plugins/SeigerPlugin.php`) et ajoutez le contenu suivant.
+Pour ajouter un onglet à l’administration de sCommerce, utilisez l’événement `sCommerceManagerAddTabEvent`. Ajoutez le code suivant dans un fichier de plugin existant ou créez-en un, par exemple `core/custom/packages/main/plugins/SeigerPlugin.php`.
 
 ```php
 <?php
@@ -63,7 +61,7 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 
     switch ($params['currentTab'] ?? '') {
         case 'content' :
-            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'My Page', 'fa fa-keyboard', 'The text that is displayed when hovering');
+            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'Ma page', 'fa fa-keyboard', 'Texte affiché au survol');
             break;
     }
 
@@ -73,25 +71,25 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 ...
 ```
 
-Par conséquent, un tableau avec deux touches **gestionnaire** et **vue** doit être retourné. La clé **gestionnaire** doit contenir une référence au fichier du gestionnaire pour votre page personnalisée. Voir le fichier de gestionnaire d'exemples.
+Le plugin doit renvoyer un tableau avec les clés **handler** et **view**. La clé **handler** doit référencer le fichier qui traite les requêtes de la page personnalisée. Voici un exemple de ce fichier.
 
-Les vues intégrées acceptent GET. Toutes les pages d'extension et d'écriture nécessitent POST avec `_token` dans le corps de la requête ou l'en-tête `X-CSRF-TOKEN`. Utilisez `sCommerce::tabRender()` pour ouvrir les onglets personnalisés. Vérifiez les permissions dans le gestionnaire et rediriger vers une vue intégrée après l'enregistrement.
+Les vues intégrées s’ouvrent par GET. Toutes les pages tierces et les opérations d’écriture exigent une requête POST avec `_token` dans le corps ou l’en-tête `X-CSRF-TOKEN`. Pour les onglets personnalisés, utilisez `sCommerce::tabRender()`. Le code de traitement doit vérifier les droits de l’utilisateur. Après l’enregistrement, redirigez-le vers une vue intégrée.
 
 ```php
 <?php
 
 use Seiger\sCommerce\Facades\sCommerce;
 
-switch (request()->input('get')) { // current tab id
+switch (request()->input('get')) { // identifiant de l’onglet actif
     case 'mypage':
         $sCommerceExternalHandlerHandled = true;
-        $tabs = ['products', 'attributes']; // tabs that should be displayed when this tab is shown
+        $tabs = ['products', 'attributes']; // onglets à afficher avec cet onglet
 
         ...
 
-        $data['items'] = $items; // data to be passed to the view
+        $data['items'] = $items; // données à transmettre à la vue
         break;
-    case 'mypageSave': // if the data needs to be saved
+    case 'mypageSave': // si les données doivent être enregistrées
         ...
 
         $back = request()->input('back', '&get=products');
@@ -99,13 +97,13 @@ switch (request()->input('get')) { // current tab id
 }
 ```
 
-La clé **vue** doit contenir le rendu de votre page. C'est assez facile à réaliser si vous utilisez la méthode `sCommerce::tabRender()`. Les données suivantes sont passées comme arguments, comme dans l'exemple:
+La clé **view** doit contenir le rendu de la page. Utilisez la méthode `sCommerce::tabRender()` en lui passant les arguments indiqués dans l’exemple suivant.
 
 ```php
-'mypage', // The ID of the tab
-'Main::seigerplugin.mypageTab', // The template for the tab
-$params['dataInput'] ?? [], // The input data for the tab
-'My Page', // The name of the tab
-'fa fa-keyboard', // The icon for the tab
-'The text that is displayed when hovering' // The help text for the tab
+'mypage', // Identifiant de l’onglet
+'Main::seigerplugin.mypageTab', // Modèle de l’onglet
+$params['dataInput'] ?? [], // Données d’entrée de l’onglet
+'Ma page', // Nom de l’onglet
+'fa fa-keyboard', // Icône de l’onglet
+'Texte affiché au survol' // Texte d’aide de l’onglet
 ```

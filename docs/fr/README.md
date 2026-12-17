@@ -7,7 +7,7 @@ sidebar_position: 1
 
 # sCommerce pour Evolution CMS
 
-sCommerce fournit un catalogue, un panier, la validation de commande et la gestion des commandes pour Evolution CMS. Les onglets dépendent de la configuration et des intégrations installées.
+sCommerce fournit un catalogue de produits, un panier et des outils de passage et de gestion des commandes pour Evolution CMS. L’interface et les onglets disponibles dépendent des paramètres de la boutique et des intégrations installées.
 
 ## Captures d’écran
 
@@ -21,12 +21,12 @@ sCommerce fournit un catalogue, un panier, la validation de commande et la gesti
 
 - Panier, passage de commande, achat en un clic, liste de souhaits et favoris.
 - Produits simples et groupés ; attributs, plages de prix, galeries, avis et notes.
-- Catégories principales et supplémentaires, positions, filtres et tri.
-- Commandes, statuts, actions groupées, export, répétition et enregistrement des paiements.
+- Catégorie principale, catégories supplémentaires, position des produits dans chaque catégorie, filtrage et tri.
+- Commandes, statuts, actions groupées, export et renouvellement des commandes, suivi des paiements.
 - Paiement en espèces ou par virement, livraison par coursier et retrait sur place. Les extensions permettent d’ajouter d’autres prestataires.
-- Import/export CSV des traductions, champs SEO, galeries, attributs et catégories multisites.
-- Flux XML Google Merchant ; tâches de fond et cache via sTask.
-- Statistiques du tableau de bord et historique des produits et avis.
+- Import et export CSV des produits avec leurs traductions, champs SEO, galeries, attributs et catégories par domaine.
+- Flux XML Google Merchant ; tâches en arrière-plan et cache du catalogue via sTask.
+- Statistiques du tableau de bord et historique des indicateurs relatifs aux produits et aux avis.
 - Devises multiples, taux décimaux manuels et tarification contextuelle optionnelle via sPricing.
 
 ## Intégrations
@@ -39,7 +39,7 @@ sCommerce fournit un catalogue, un panier, la validation de commande et la gesti
 - [sSeo](https://github.com/Seiger/sSeo)
 - sPricing
 
-Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentification, profil client et prestataires de paiement/livraison relèvent du projet ou des extensions.
+Le guide d’intégration de l’API présente sApi et le paquet distinct sCommerce API. Le projet ou les paquets d’intégration ajoutent l’authentification et le profil du client, les passerelles de paiement externes et les prestataires de livraison.
 
 ## Prérequis
 
@@ -50,7 +50,7 @@ Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentifi
 
 ## Installation
 
-Exécutez ces commandes à la racine du projet Evolution CMS installé. Vérifiez les fichiers à publier avant de remplacer les personnalisations du projet. N’utilisez `--force` qu’après cette vérification.
+Exécutez ces commandes dans le projet Evolution CMS installé. Vérifiez les fichiers publiés avant de remplacer les personnalisations locales. N’utilisez `--force` qu’en cas de nécessité.
 
 ```bash
 cd core
@@ -64,9 +64,9 @@ php artisan migrate
 - [Premiers pas](./getting-started.md)
 - [Guide d’administration](./admin/index.md)
 - [Guide du développeur](./developers/index.md)
-- [Événements de validation de la vérification](developers/events.md#scommercecheckoutvalidationrules)
+- [Événements de validation de la commande](developers/events.md#scommercecheckoutvalidationrules)
 - [API / sApi](./developers/api.md)
-- [CSV importation et exportation](./admin/import-export.md)
-- [Poids et dimensions du produit](./attributes/physical-properties.md)
+- [Importation et exportation CSV](./admin/import-export.md)
+- [Stockage du poids et des dimensions dans les attributs](./attributes/physical-properties.md)
 
 Licence : GPL-3.0-or-later. Développé et maintenu par [Seiger IT](https://seigerit.com/).

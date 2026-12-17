@@ -1,12 +1,12 @@
-# Zwrot, skonfigurowane konta i zewnętrzne zapisy
+# Zwroty, skonfigurowane konta i wpisy zewnętrzne
 
-> Wersja 1.5.0 jest planowana i nieopublikowana. Patrz [Polityka wydania API](../../developer-guide.md).
+> Wersja 1.5.0 jest w planach. Jeszcze się nie ukazała. Zobacz [zasady oznaczania wersji API](../../developer-guide.md).
 
-Od 1.5.0, płatność rejestrowa jest właścicielem skonfigurowanej instancji płatności niezależnie od bieżącego `payment_info.method` zamówienia. Każdy wiersz menedżera wykorzystuje możliwości przechwytywania/refundowania/anulowania tej instancji i flagę częściowego przejęcia.
+Od wersji 1.5.0 każdy wpis płatności ma własną skonfigurowaną instancję metody, niezależnie od bieżącej wartości `payment_info.method` zamówienia. Dostępne operacje i obsługę częściowego pobrania środków system ustala osobno dla każdego wpisu.
 
 ## Powiązanie pierwotnej płatności
 
-Kod zaufanego dostawcy dostarcza oba pola tożsamości z rzeczywistego obiektu metody:
+Zaufany kod operatora przekazuje oba pola z rzeczywistego obiektu metody płatności.
 
 ```php
 $result = $flow->record($order, new LedgerEntry(
@@ -17,35 +17,35 @@ $result = $flow->record($order, new LedgerEntry(
 ));
 ```
 
-Metody `recordAuthorized()`, `recordFailed()`, `recordCaptured()` i `recordRefunded()` przyjmują nazwane parametry `methodKey` i `methodId`. Nowe powiązanie wymaga obu wartości z tego samego wpisu konfiguracji. Nigdy nie pobieraj ich od klienta. Wpis `_ledger` w metadanych nie tworzy ani nie zmienia powiązania.
+Skrócone metody `recordAuthorized()`, `recordFailed()`, `recordCaptured()` i `recordRefunded()` przyjmują te same opcjonalne parametry nazwane `methodKey` i `methodId`. Nowe powiązanie wymaga obu wartości wskazujących ten sam rekord konfiguracji. Nigdy nie pobieraj ich z żądania klienta. Dowolna wartość `_ledger` w metadanych nie może utworzyć ani zastąpić powiązania.
 
-Powiadomienia mogą pomijać oba pola, aby zachować wcześniejsze powiązanie. Zwroty dziedziczą je po płatności nawet po usunięciu metody. Brak, zastąpienie lub niejednoznaczność instancji blokuje automatyczne operacje u operatora, ale nadal można księgować zdarzenia. Nowy wpis o tym samym kluczu nie przejmuje starych płatności. Dla innego konta sprzedawcy utwórz osobny wpis. Używaj stałej przestrzeni nazw konta i środowiska do 32 znaków oraz rzeczywistego ID operacji jako `providerRef`.
+Wywołanie zwrotne może pominąć oba pola, zachowując istniejące powiązanie. Zwrot dziedziczy parę pierwotnej płatności nawet po usunięciu metody. Operacje finansowe nadal można rejestrować, ale brak, zastąpienie lub niejednoznaczność instancji blokuje automatyczne działania. Ponowne utworzenie tego samego klucza z nowym identyfikatorem nie przekierowuje starej płatności. Dla innego konta sprzedawcy utwórz nowy rekord ustawień. Nie zmieniaj przeznaczenia starego identyfikatora. Operator musi używać stałej przestrzeni nazw konta i środowiska o długości do 32 znaków oraz rzeczywistego identyfikatora operacji finansowej jako `providerRef`.
 
-Dla starszej płatności bez powiązania musi istnieć dokładnie jeden wpis operatora, wliczając nieaktywne. Pierwsza dozwolona operacja utrwala powiązanie. W razie wątpliwości ponownie zarejestruj pierwotną operację ze sprawdzonymi wartościami bez zmiany kwot i historii. Operatorzy z przestrzenią nazw wymagają jawnego powiązania. Ponowienia i odzyskiwanie używają pierwotnego konta nawet po zmianie metody w zamówieniu.
+Dla starszej płatności bez pary system rozpoznaje metodę tylko wtedy, gdy istnieje dokładnie jeden rekord konfiguracji operatora, wliczając rekordy nieaktywne. Pierwsza dozwolona operacja utrwala zweryfikowaną instancję. Niejednoznaczne wpisy wymagają uzgodnienia z zaufanym źródłem. Ponownie zarejestruj tę samą pierwotną operację ze sprawdzoną parą. System nie odgaduje ani masowo nie nadpisuje kwot i historii. Operator z przestrzenią nazw wymaga jawnego powiązania. Zapis operacji zachowuje parę, dzięki czemu ponowienia i uzgadnianie korzystają z tego samego konta nawet po zmianie metody w zamówieniu.
 
 ## Możliwości i uprawnienia
 
-Każda operacja w panelu wymaga `exec_module`. Pozostałe uprawnienia sprawdzaj osobno.
+Każda operacja płatnicza w panelu wymaga `exec_module`. Możliwości można łączyć niezależnie.
 
-| Metoda | Operacja | Uprawnienie |
+| Metoda | Operacje płatnicze i ewidencja | Wymagane uprawnienie |
 | --- | --- | --- |
-| Interfejsy wbudowane | Pobranie, zwrot lub anulowanie przez pierwotną instancję | Odpowiednio `scommerce_payment_capture`, `scommerce_payment_refund`, `scommerce_payment_cancel` |
-| `OfflineSettlementPaymentMethodInterface` | Wpłata i zwrot na poziomie zamówienia, limit osobno dla każdej instancji | `scommerce_payment_record` |
-| `DelegatedPaymentOperationsInterface` | Własny trwały rejestr bez powtórnego wykonania przez sCommerce. Zwrot wymaga zgłoszenia rezerwacji | Uprawnienie do danej operacji |
-| Metoda niedostępna, nieobsługiwana lub niejednoznaczna | Bez automatycznej operacji. Zapis zewnętrzny wymaga znanego limitu | Oba uprawnienia z kolejnego wiersza |
-| Zewnętrzny zapis w PHP | Księgowanie i audyt bez wywołania operatora | `scommerce_payment_refund` **i** `scommerce_payment_external_refund` |
+| Wbudowane interfejsy pobrania, zwrotu i anulowania | Tylko obsługiwane operacje przez instancję pierwotnej płatności | Odpowiednio `scommerce_payment_capture`, `scommerce_payment_refund`, `scommerce_payment_cancel` |
+| `OfflineSettlementPaymentMethodInterface` | Rejestracja wpłaty i zwrotu na poziomie zamówienia. Limit zwrotu uwzględnia tylko tę skonfigurowaną instancję | `scommerce_payment_record` |
+| `DelegatedPaymentOperationsInterface` | Własny trwały magazyn operacji, bez drugiego magazynu wykonującego operacje w sCommerce. Nowe zwroty wymagają też opisanego niżej odczytu lokalnych rezerwacji | Odpowiednie uprawnienie do pobrania, zwrotu lub anulowania |
+| Automatyczna metoda nieobsługiwana, niedostępna lub niejednoznaczna | Bez automatycznego wywołania operatora. Zewnętrzne API PHP może zapisać potwierdzoną operację, jeśli da się określić jej limit | Uprawnienia do zwrotu i zapisu zewnętrznego |
+| Zapis zewnętrzny w PHP dla kwalifikującej się pierwotnej płatności | Wyłącznie atomowy zapis w ewidencji i audyt, bez zwrotu, pobrania, anulowania ani odpytywania operatora | `scommerce_payment_refund` **i** `scommerce_payment_external_refund` |
 
-Migracja `2026_12_10_000000_add_external_refund_permission.php` nadaje nowe prawo tylko roli administratora 1. Innym rolom nadaj je jawnie. Integracja musi zapewnić autoryzowaną sesję CMS. API ustala na jej podstawie tożsamość osoby wykonującej operację. Nie ma do tego przycisku ani akcji HTTP.
+Migracja `2026_12_10_000000_add_external_refund_permission.php` automatycznie przyznaje nowe uprawnienie tylko roli administratora o identyfikatorze 1. Uruchom migracje pakietu i w razie potrzeby jawnie przyznaj to uprawnienie innym upoważnionym rolom. API ustala autora na podstawie użytkownika zalogowanego w panelu CMS. Nie można podać innego identyfikatora autora. Nie ma nowego przycisku w panelu ani akcji HTTP do zapisu zewnętrznego. Integracja serwerowa sama zapewnia autoryzowany kontekst CMS.
 
-Limit uwzględnia pierwotną wpłatę, zwroty potwierdzone i oczekujące, aktywne rezerwacje i saldo netto zamówienia. Karta podarunkowa i płatnicza zachowują odrębne konta i limity. Dozwolone zwroty pozostają dostępne po zamknięciu.
+Limit zależy od kwoty pierwotnej płatności pomniejszonej o zwroty wykonane i oczekujące oraz aktywne rezerwacje systemowe. Uwzględnia też rzeczywiste saldo zamówienia. Przy płatności kartą podarunkową i bankową system nie łączy danych dostępowych ani kwot zwrotów różnych kont. Po zamknięciu zamówienia nadal można wykonać zwroty dozwolone przez bieżące zasady pobierania należności.
 
 ## Delegowane magazyny danych
 
-Zaimplementuj też `PaymentRefundReservationInterface::reservedRefundMinor($payment, $exceptKey = null)`. Zwróć w całkowitych jednostkach podrzędnych trwałe rezerwacje lokalne **nieujęte w rejestrze** dla tej płatności. Pomiń już zapisane zwroty, także oczekujące. Odczyt jest lokalny, bez zapisu i połączeń sieciowych. Brak interfejsu, kwota ujemna lub błąd blokują nowe zwroty i zewnętrzne wpisy zależne od salda.
+Oprócz interfejsu delegowania zaimplementuj `PaymentRefundReservationInterface::reservedRefundMinor($payment, $exceptKey = null)`. Metoda zwraca jako liczbę całkowitą w najmniejszych jednostkach waluty kwotę zarezerwowaną lokalnie dla danej pierwotnej płatności i **jeszcze nieuwzględnioną w rejestrze**. Pomiń kwoty już zapisanych wpisów pending i refunded. Odczyt jest wyłącznie lokalny, bez połączeń sieciowych i zmian danych. Brak interfejsu, ujemny wynik lub błąd odczytu blokują nowe zwroty i wpisy zewnętrzne zależne od tego salda.
 
-Eliminuj duplikaty i ponownie sprawdzaj oraz rezerwuj kwotę pod tą samą blokadą wiersza zamówienia. Wyjaśnij niepewny wynik przed kolejnym wywołaniem operatora. Zapisz `operation_key` z `$request->idempotencyKey` oraz `reason` w metadanych zwrotu. Ponowienie zwraca potwierdzony wynik. Zmiana kwoty lub powodu powoduje konflikt. Własny proces wznawia operacje oczekujące. Wbudowane uzgadnianie ich nie wykonuje.
+Implementacja delegowana musi usuwać duplikaty na podstawie klucza ponowienia, ponownie sprawdzać i rezerwować kwotę pod tą samą blokadą rekordu zamówienia oraz wyjaśniać nieznane wyniki przed wywołaniem operatora. Wstępna kontrola pakietu nie zastępuje kontroli we własnej transakcji magazynu. W metadanych zwrotu zapisz `operation_key` z `$request->idempotencyKey` oraz `reason` z żądania. Powtórzenie zakończonej operacji zwróci potwierdzony wynik bez kolejnego wywołania płatności. Zmiana kwoty lub przyczyny spowoduje konflikt. Wpisy pending obsługuje dalej ten sam proces delegowany. Uzgadnianie przeprowadza jego własny proces roboczy. Wbudowane uzgadnianie nie wykonuje operacji delegowanych.
 
-## Zapis już zakończonej refundacji zewnętrznej
+## Rejestracja wykonanego zwrotu zewnętrznego
 
 ```php
 $outcome = (new OrderPaymentAction())->recordExternalRefund(
@@ -54,12 +54,12 @@ $outcome = (new OrderPaymentAction())->recordExternalRefund(
     retryKey: 'erp/refund/return-123',
     amount: 20.00,
     refundRef: 'actual-provider-refund-id',
-    reason: 'Confirmed refund in provider dashboard; return 123',
+    reason: 'Zwrot środków potwierdzony w panelu operatora, zwrot towaru nr 123',
 );
 ```
 
-Serwerowe API PHP ufa potwierdzeniu uprawnionego wywołującego i nie kontaktuje się z operatorem. Użyj stałego klucza ponowienia i rzeczywistego ID zwrotu z webhooka. Nie używaj ID płatności, ID zdarzenia ani nowego numeru lokalnego. Gdy brak stałego ID zwrotu, adapter i obsługa powiadomień muszą wyznaczać ten sam identyfikator operacji.
+API działa po stronie serwera w PHP i nie udostępnia publicznej trasy. Użyj stałego klucza ponowienia i dokładnego identyfikatora operacji zwrotu z webhooka. Nie używaj identyfikatora pierwotnej płatności, zdarzenia ani nowego identyfikatora lokalnego. API ufa potwierdzeniu uprawnionego wywołującego i nie sprawdza wykonania operacji u operatora. Jeśli operator nie ma stałego identyfikatora zwrotu, adapter musi najpierw ustalić wspólny z obsługą wywołania zwrotnego identyfikator tej operacji finansowej.
 
-Blokada zamówienia obejmuje sprawdzenie limitu, zaksięgowanie i audyt `external_refund` z wykonawcą, powodem, ID zwrotu oraz wierszami płatności i zwrotu. Błąd audytu wycofuje wpis. Ponowienie zwraca ten sam wynik. Zmiana kwoty, identyfikatora lub powodu powoduje konflikt. Webhook z `(provider, refundRef)` jest liczony tylko raz niezależnie od kolejności. Rezerwacja oczekującego zwrotu jest rozliczana raz. Uzgadnianie nie wywołuje operatora.
+Blokada zamówienia obejmuje sprawdzenie limitu, wpis do rejestru i zakończony wpis audytowy `external_refund` z autorem, przyczyną, identyfikatorem zwrotu oraz wpisami źródłowym i wynikowym. System nie próbuje kontaktować się z operatorem. Ponowienie z tym samym kluczem zwraca zapisany wynik. Zmiana kwoty, identyfikatora lub przyczyny powoduje konflikt. Webhook przed zapisem lub po nim odnosi się do tej samej operacji `(provider, refundRef)` i nie powiela zwrotu. Potwierdzenie oczekującego zwrotu rozlicza jego rezerwację tylko raz. Błąd zapisu audytu wycofuje wpis finansowy. Audyt zewnętrzny nigdy nie trafia do uzgadniania z operatorem.
 
-System korzysta z istniejących tabel bez automatycznego uzupełniania historii. Sprawdź powiązanie kont, ponowienia i uprawnienia dla każdej płatności we własnych integracjach i szablonach. Operatora przetestuj osobno.
+System korzysta z dotychczasowych tabel rejestru i operacji. Nie ma migracji historycznych powiązań. Zewnętrzne integracje z wieloma kontami muszą przekazywać parę, metody delegowane muszą implementować kontrakt rezerwacji i ponowień, a własne szablony muszą odczytywać dostępne operacje każdego wpisu. Wymagania te nie potwierdzają zachowania zewnętrznych operatorów w środowisku produkcyjnym.

@@ -4,15 +4,11 @@ title: Currencies
 sidebar_position: 8
 ---
 
-The list of available currencies of this store, as well as their exchange rate,
-is configured in the Settings tab.
+Select the currencies your store accepts in Settings and configure their exchange rates.
 
 ## Available currencies
 
-The list of available currencies is presented according to the ISO 4217 standard.
-
-To view the entire list of available currencies in your controller, simply call
-the `sCommerce::getCurrencies()` method. This will return the entire list available for ISO 4217.
+Call `sCommerce::getCurrencies()` in your controller to retrieve the full ISO 4217 currency directory.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -40,23 +36,20 @@ Illuminate\Support\Collection {#1351 ▼
 }
 ```
 
-Currency data includes:
-- currency name
-- alphanumeric currency code
-- digital currency code
-- an international symbol
-- the number of decimal places
-- countries of distribution
+Each entry includes the following details.
+
+- Currency name
+- Alphabetic code
+- Numeric code
+- Currency symbol
+- Number of decimal places
+- Countries where the currency is used
 
 ## Product price and currency
 
-You have the opportunity to set the price of the product depending on the selected currency.
-The currency for all product prices is selected for the Price field.
-If you use more than one currency in your store, you must make sure that one of
-the currencies available for the site is added to the user session, the list of which is configured
-in the **Admin Panel -> Modules -> Commerce -> Settings** tab.
+The currency you select in the Price field applies to all prices for that product.
 
-You can use your site's base controller to set the currency for the user by default.
+If the store supports multiple currencies, store one of the currencies enabled under **Admin Panel → Modules → Commerce → Settings** in the user’s session. Your site’s base controller can set the default.
 
 ```php
 if (!isset($_SESSION['currency'])) {
@@ -64,30 +57,23 @@ if (!isset($_SESSION['currency'])) {
 }
 ```
 
-If this is not done, then the default currency of the user will be the currency selected as
-**Main currency** in the store configuration.
+If you do not set a default for the user, sCommerce falls back to the store’s **Main currency**.
 
-If there is a need to show the product price regardless of the user's currency selection,
-then use the following function:
+To display a product price in a specific currency regardless of the customer’s choice, pass the currency code to the method below.
 
 ```php
 echo $product->priceTo('EUR');
 ```
 
-The `priceTo('XXX')` method will display the product price converted to the selected currency
-in the form of a string formatted according to the sCommerce configuration.
-
-If you want to get only an unformatted number with the price in the selected currency,
-then use the `priceToNumber('XXX')` method.
+`priceTo('XXX')` converts the price to the requested currency and returns a string formatted according to the sCommerce settings. For an unformatted number, use `priceToNumber('XXX')`.
 
 ## Exchange rates
 
-Choose the available currencies and main currency in Settings. The Currencies tab appears when more than one currency is enabled. A → B is a separate conversion multiplier: 50.55 and 0.012345 are valid rates. Configure the reverse pair explicitly; rates are not fetched automatically. Values are stored in `core/custom/config/seiger/settings/sCommerceCurrencies.php`. A missing pair defaults to 1; an explicitly configured zero is not a reliable 1:1 fallback. Product display precision is configured separately from exchange-rate precision.
-
+Choose the available currencies and main currency in Settings. The Currencies tab appears when more than one currency is enabled. Each direction has its own conversion rate. For example, A → B can use a multiplier of 50.55 or 0.012345. Set the reverse rate separately. sCommerce does not fetch rates automatically. Values are stored in `core/custom/config/seiger/settings/sCommerceCurrencies.php`. A missing pair defaults to 1. Entering zero explicitly does not guarantee a 1:1 conversion. Set the number of decimal places for displayed prices independently of the precision of the exchange rate.
 
 ## Storefront currency switcher
 
-Enable the currencies in Commerce settings and configure the conversion rates for the pairs you use. An absent rate defaults to `1`. `getCurrencies()` returns the currency directory; the switcher must use the shop’s `basic.available_currencies` list.
+Enable the currencies in Commerce settings and configure the conversion rates for the pairs you use. Missing rates default to `1`. The `getCurrencies()` method returns the entire directory. Use the store’s `basic.available_currencies` list for the switcher.
 
 Add this POST route to your project’s route file loaded by its service provider. `/shop/currency` is a project route; sCommerce does not register it. The `web` middleware provides the form’s CSRF protection. Store the choice in `$_SESSION`, which sCommerce reads:
 
@@ -133,4 +119,4 @@ Add the switcher to your Blade template:
 
 The route validates the selected code against the shop’s enabled currencies, stores it for the current session and redirects back. sCommerce reads the session first, then the `currency` cookie, and otherwise uses `basic.main_currency`. This example does not create a persistent cookie.
 
-Keep the redirect: `currentCurrency()` caches the currency for the current request. The following request displays prices and recalculates cart totals in the selected currency. For an AJAX implementation, reload the page after a successful write instead of rendering prices in the same request. Place currency switching before checkout; it does not change the currency of an existing order.
+Keep the redirect because `currentCurrency()` caches the currency for the current request. The following request displays prices and recalculates cart totals in the selected currency. For an AJAX implementation, reload the page after a successful write instead of rendering prices in the same request. Offer the switcher before checkout. It cannot change the currency of an existing order.

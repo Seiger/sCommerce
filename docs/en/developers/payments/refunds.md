@@ -2,7 +2,7 @@
 
 > Version 1.5.0 is planned and unreleased. See the [API release policy](../../developer-guide.md).
 
-Since 1.5.0, a ledger payment owns its configured payment instance independently of the order's current `payment_info.method`. Each manager row uses that instance's capture/refund/cancel capabilities and partial-capture flag.
+In the planned 1.5.0 release, each payment entry is linked to a specific configured payment method instance, independently of the order’s current `payment_info.method`. The manager determines the available actions and partial capture support separately for each entry.
 
 ## Bind the original payment
 
@@ -19,31 +19,31 @@ $result = $flow->record($order, new LedgerEntry(
 
 The `recordAuthorized()`, `recordFailed()`, `recordCaptured()` and `recordRefunded()` shortcuts accept the same optional named `methodKey`/`methodId` parameters. For a new binding, both are required and must identify one configured row. Never take them from client input. `_ledger` in arbitrary caller metadata cannot create or replace a binding.
 
-Callbacks may omit the tuple to retain an existing binding. Refund rows inherit the parent's tuple, including after a method is removed. Money facts remain recordable; absent, replaced or ambiguous instances disable automatic provider actions. Deleting and recreating the same key with a new row id cannot redirect an old payment. Use a new configured row for another merchant account; do not repurpose an old account's row id. Providers must use a stable account/environment namespace (up to 32 characters) and the actual movement id as `providerRef`.
+Callbacks may omit the pair to keep an existing binding. Refunds inherit the original payment’s pair even after the method is removed. You can still record confirmed transactions, but a missing, replaced or ambiguous instance blocks automatic provider actions. Recreating a key under a new ID cannot redirect an old payment. Create a new configuration row for a different merchant account. Never reuse the old ID. Use a stable namespace for each account and environment (up to 32 characters) and the actual transaction ID as `providerRef`.
 
-Legacy rows without a tuple resolve only when exactly one configured provider row exists, including inactive rows. The first admitted operation freezes that verified instance. Ambiguous rows require trusted reconciliation: re-record the exact original fact with a verified tuple; no amount/history is inferred or mass-rewritten. Namespaced providers require explicit binding. Operation receipts retain the tuple so retries and recovery use the same account after an order method switch.
+For a legacy entry without a binding, exactly one configuration row must match the provider. Inactive rows count too. The first permitted operation stores the verified instance. If several rows match, reconcile the entry in trusted code by recording the same original transaction with the verified pair. sCommerce neither guesses amounts nor rewrites historical entries in bulk. Namespaced providers require an explicit binding. The operation record keeps both identifiers so retries and reconciliation use the same account even if the order’s payment method changes.
 
 ## Capabilities and permissions
 
-All manager actions require `exec_module`; capability combinations remain independent.
+All payment actions in the manager require `exec_module`. Each capability can be enabled independently.
 
 | Method | Provider operations / accounting | Required right |
 | --- | --- | --- |
 | Native capture/refund/cancel interfaces | Only supported operations, through the parent payment's instance | `scommerce_payment_capture`, `scommerce_payment_refund`, `scommerce_payment_cancel` respectively |
-| `OfflineSettlementPaymentMethodInterface` | Order-level receive/return records; return cap includes only that exact configured instance | `scommerce_payment_record` |
-| `DelegatedPaymentOperationsInterface` | Own durable operation store; no second executable sCommerce operation store. New refunds also require local reservation reporting described below | The corresponding capture/refund/cancel right |
-| Unsupported, missing or ambiguous automatic method | No automatic provider action; external PHP recording may register a confirmed fact if its limits can be determined | Refund + external-record rights |
-| External PHP record, any admitted parent | No provider refund/capture/cancel or provider lookup; atomic accounting/audit only | `scommerce_payment_refund` **and** `scommerce_payment_external_refund` |
+| `OfflineSettlementPaymentMethodInterface` | Record receipts or returns against the order. The refund limit counts only amounts for this configured instance. | `scommerce_payment_record` |
+| `DelegatedPaymentOperationsInterface` | The integration stores operations durably. sCommerce does not create a second executable operation. New refunds also require the local reservation check described below. | The corresponding capture, refund or cancel permission |
+| Unsupported, missing or ambiguous automatic method | No automatic call to the provider. The PHP API can record a confirmed refund if the refund limit is known. | Both refund and external recording permissions |
+| External PHP recording for an eligible original payment | Record the refund and audit entry atomically without requesting a refund, capture, cancellation or lookup from the provider. | `scommerce_payment_refund` **and** `scommerce_payment_external_refund` |
 
-The new external right is granted automatically only to administrator role 1 by `2026_12_10_000000_add_external_refund_permission.php`. Run package migrations and explicitly grant it to other authorized roles when required. The API derives the actor id from the authenticated CMS manager; callers cannot supply another audit actor. No new manager button or HTTP action exposes external recording. Server integrations must establish the authorized CMS context themselves.
+The `2026_12_10_000000_add_external_refund_permission.php` migration grants the new permission automatically only to the administrator role (ID 1). Run the package migrations and explicitly grant access to other authorized roles as needed. The API takes the actor ID from the authenticated CMS manager. Callers cannot supply a different ID. There is no manager button or HTTP endpoint for external recording. The server integration must establish an authorized CMS session.
 
-Refund limits combine the parent amount minus confirmed/pending returns, active native reservations and the net order balance. Gift-card/card payments do not pool account credentials or refundable amounts. Closing an order still allows eligible refunds under the existing collection policy.
+The refund limit accounts for the original payment amount, less completed and pending refunds and active reservations in sCommerce. It also accounts for the actual order balance. If the customer paid with a gift card and a bank card, each account retains its own credentials and refundable amount. Closing an order still allows eligible refunds under the current collection policy.
 
 ## Delegated stores
 
-Implement `PaymentRefundReservationInterface::reservedRefundMinor($payment, $exceptKey = null)` alongside the delegated interface. Return integer minor units of durable **unledgered** local reservations for that parent; exclude amounts already represented by pending/refunded ledger rows. This is a local read only, without network calls or writes. A missing interface, negative amount or failed report blocks new refunds and external records that depend on that balance.
+Implement `PaymentRefundReservationInterface::reservedRefundMinor($payment, $exceptKey = null)` alongside the delegated interface. Return an integer in minor currency units for the amount reserved locally against this payment and **not yet recorded in the ledger**. Exclude amounts already represented by pending or refunded entries. Read local data only, without network calls or writes. A missing interface, negative value or read failure blocks new refunds and external entries that depend on this balance.
 
-The delegated implementation must deduplicate its retry key, recheck and reserve under the same order row lock, and recover uncertain results before provider I/O. The package preflight does not replace the delegated store's transactional validation. Record `operation_key` from `$request->idempotencyKey` and `reason` from the request in refund metadata. A completed retry can then return the confirmed ledger fact without another provider operation; a changed amount/reason conflicts. Pending rows resume through the same delegated pipeline. Its worker owns recovery; native reconciliation never executes delegated operations.
+The delegated implementation must deduplicate requests by retry key, recheck and reserve the amount under the same order row lock and reconcile uncertain outcomes before contacting the provider. The delegated store must perform its own transactional checks even after sCommerce has checked the request. In the refund metadata, set `operation_key` to `$request->idempotencyKey` and copy `reason` from the request. Retrying a completed operation then returns the confirmed entry without another provider call. A different amount or reason causes a conflict. Pending operations continue through the same delegated process. Its own worker handles reconciliation. The built-in worker never executes delegated operations.
 
 ## Record an already completed external refund
 
@@ -58,8 +58,8 @@ $outcome = (new OrderPaymentAction())->recordExternalRefund(
 );
 ```
 
-This is a server-side PHP API, not a public route. Use a stable retry key and the exact refund movement id used by the webhook, not the parent payment id, an event id or a newly generated local reference. The API trusts the authorized caller's confirmation; it does not verify completion with the provider. A provider without a stable refund id needs an adapter-defined canonical movement id shared with its callback before this API can be used safely.
+Only server-side PHP code can call this API. Use a stable retry key and the exact refund transaction ID used by the webhook. The original payment ID, webhook event ID and newly generated local IDs are invalid substitutes. The API trusts the authorized caller’s confirmation and does not check with the provider. If the provider supplies no stable refund ID, the adapter and callback must first agree on a single canonical transaction ID.
 
-The order lock covers cap validation, the ledger fact and a completed `external_refund` audit receipt (actor, reason, provider refund id, parent row and ledger row). No provider attempts are made. Repeating the key returns the saved result; changing its amount/reference/reason conflicts. A webhook before or after the record refers to the same `(provider, refundRef)` fact and cannot count it twice. Confirming an existing pending refund consumes its own reservation once. Failed audit persistence rolls back the money fact. External audit rows never enter provider reconciliation.
+While holding the order lock, sCommerce checks the refund limit, writes the ledger entry and completes the `external_refund` audit record with the actor, reason, refund ID, original payment and resulting entry. It makes no provider calls. A retry with the same key returns the saved result. Changing the amount, refund ID or reason causes a conflict. Whether the webhook arrives before or after the API call, both refer to the same `(provider, refundRef)` pair, so the refund counts once. Confirming an existing pending refund consumes its reservation once. If the audit write fails, the ledger entry rolls back. External audit records never enter provider reconciliation.
 
-The core uses existing ledger/operation tables; there is no historical backfill migration. Third-party producers with multiple accounts must supply the tuple, delegated methods must implement the reservation/replay contract, and project overrides must read per-row capabilities. These integration obligations do not certify live third-party PSP behavior.
+sCommerce uses the existing ledger and operation tables. No migration fills in historical bindings. Integrations with multiple accounts must supply both identifiers. Delegated methods must support reservations and retries. Custom templates must read each payment’s capabilities separately. These requirements do not establish how a third-party provider behaves in production.

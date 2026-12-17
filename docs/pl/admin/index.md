@@ -4,7 +4,7 @@ title: Poradnik administratora
 sidebar_position: 3
 ---
 
-# Poradnik administratora
+# Zarządzanie sklepem
 
 sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówień w Evolution CMS. Interfejs i zakładki zależą od konfiguracji oraz zainstalowanych integracji.
 
@@ -14,16 +14,16 @@ sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówi
 ## Dostępne funkcje
 
 - Koszyk, składanie zamówień, zakupy jednym kliknięciem, lista życzeń i ulubione produkty.
-- Produkty proste i grupowane; atrybuty, zakresy cen, galerie, opinie i oceny.
-- Kategorie główne i dodatkowe, pozycje produktów, filtrowanie i sortowanie.
-- Zamówienia, statusy, działania zbiorcze, eksport, ponawianie i ewidencja płatności.
+- Produkty proste i zgrupowane, atrybuty, przedziały cenowe, galerie, opinie i oceny.
+- Kategoria główna i kategorie dodatkowe, pozycje produktów w kategoriach, filtrowanie i sortowanie.
+- Obsługa, eksport i powtarzanie zamówień, statusy, operacje zbiorcze i ewidencja płatności.
 - Gotówka i przelew bankowy, dostawa kurierska i odbiór osobisty. Rozszerzenia pozwalają dodać innych dostawców.
-- Import/eksport CSV z tłumaczeniami, polami SEO, galeriami, atrybutami i kategoriami wielu domen.
-- Kanały XML Google Merchant; zadania w tle i pamięć podręczna przez sTask.
-- Statystyki panelu i historyczne metryki produktów oraz opinii.
-- Wiele walut, ręczne kursy ułamkowe i opcjonalne ceny kontekstowe przez sPricing.
+- Import i eksport produktów w formacie CSV wraz z tłumaczeniami, polami SEO, galeriami, atrybutami i kategoriami z różnych domen.
+- Kanały XML Google Merchant, zadania w tle i obsługa pamięci podręcznej katalogu przez sTask.
+- Statystyki w panelu oraz dane historyczne o produktach i opiniach.
+- Obsługa wielu walut i ręczne wprowadzanie kursów z częścią ułamkową. Opcjonalna integracja z sPricing pozwala ustalać ceny zależnie od kontekstu.
 
-## Podstawowe i dodatkowe kategorie
+## Kategoria główna i kategorie dodatkowe
 
 Pole Kategoria określa kategorię główną. Pole Dodatkowe kategorie zawiera tylko pozostałe przypisania. Nie można ponownie wybrać w nim kategorii głównej. Zmiana kategorii głównej od razu aktualizuje to pole. W trybie wielu witryn każda domena ma własną kategorię główną.
 
@@ -35,14 +35,14 @@ W ustawieniach wybierz dostępne waluty i walutę główną. Karta Waluty pojawi
 
 ## Import i eksport CSV
 
-W sekcji Integracje → Import/eksport CSV wyeksportuj aktualny plik jako wzór. Średnik oddziela kolumny, a || elementy listy kategorii. Dla jednej witryny category zawiera ID kategorii głównej. W categories podaj pozostałe ID bez kategorii głównych wszystkich domen. Dla wielu domen w category stosuj format domain:id, np. default:2||shop:234. Import nadal obsługuje `parent_<domain>`. Osobną kolumnę parent usunięto. Zarówno import strumieniowy, jak i import przez tabelę tymczasową zachowują przypisania do domen i pozycje kategorii. W starych plikach przenieś listę kategorii do categories, a ID kategorii głównej do category.
+Wybierz Integracje → Import/eksport CSV i wyeksportuj aktualny plik jako szablon. Kolumny oddziel średnikiem, a elementy listy kategorii znakami ||. Dla jednej witryny kolumna Kategoria (category) zawiera identyfikator kategorii głównej. Dla wielu domen wpisz w niej pary domain:id, np. default:2||shop:234. W obu przypadkach w kolumnie Kategorie dodatkowe (categories) podaj pozostałe identyfikatory z pominięciem kategorii głównych wszystkich domen. Import nadal obsługuje `parent_<domain>`. Osobną kolumnę parent usunięto. Zarówno zwykły import, jak i import przez tabelę tymczasową zachowują powiązania z domenami i pozycje produktów w kategoriach. W starszych plikach przenieś listę kategorii do categories, a identyfikator kategorii głównej do category.
 
 ## Poradniki
 
-- [Poradnik administratora](./management.md)
-- [Podstawowe i dodatkowe kategorie](./products.md)
+- [Zarządzanie sklepem](./management.md)
+- [Kategoria główna i kategorie dodatkowe](./products.md)
 - [Import i eksport CSV](./import-export.md)
 - [Kursy walutowe](../developers/currencies.md)
-- [Płatność](../developers/payments/methods.md)
+- [Płatności](../developers/payments/methods.md)
 
-Integrację sApi i osobny pakiet sCommerce API opisuje przewodnik API. Logowanie, profil klienta oraz zewnętrzne płatności i dostawy zapewnia projekt lub rozszerzenia.
+Przewodnik po integracji API opisuje sApi i osobny pakiet sCommerce API. Obsługę autoryzacji i profilu klienta, zewnętrznych bramek płatniczych oraz usług dostawy dodaj w projekcie lub za pomocą pakietów integracyjnych.

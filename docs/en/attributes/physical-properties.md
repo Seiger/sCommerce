@@ -6,8 +6,8 @@ its unit. Enter a non-negative whole number. An empty field means zero.
 | Attribute | Unit | Example |
 | --- | --- | --- |
 | `weight` | grams | 1000 for 1 kg |
-| `width`, `height`, `length` | millimetres | 255 for 25.5 cm |
-| `volume` | millilitres | 500 for 0.5 l |
+| `width`, `height`, `length` | millimeters | 255 for 25.5 cm |
+| `volume` | milliliters | 500 for 0.5 l |
 
 ## Read and write measurements
 
@@ -20,7 +20,7 @@ $weight = $product->attribute('weight');
 ```
 
 `physicalValues()` returns all five measurements. Missing values default to zero.
-An unreadable value raises an exception. For display, `attribute('weight')`
+An invalid value raises an exception. For display, `attribute('weight')`
 provides the stored value in `value` and a formatted label such as `1kg` in `label`.
 Accessing `$product->weight` directly does not read the attribute.
 

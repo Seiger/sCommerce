@@ -2,10 +2,9 @@
 
 `sPriceResolver` is the single source for `price`, `oldPrice`, `priceAsFloat` and `oldPriceAsFloat` in product models, storefront, cart and checkout.
 
-When sPricing is available, it receives the current-user context. If it is not installed or cannot return an applicable price, sCommerce keeps the historical `price_special` / `price_regular` rule. Existing stores therefore remain compatible.
+When sPricing is available, the resolver passes it the current user’s context. If sPricing is missing or returns no applicable price, sCommerce falls back to the original `price_special` / `price_regular` rule for compatibility with existing stores.
 
 Cached product or page data stay user-neutral. The resolver applies the current user's price during the request, preventing a shared cache from leaking one customer's price to another.
-
 
 ## Restore manager tabs safely
 
@@ -26,34 +25,33 @@ Built-in views use GET. Third-party pages and writes require POST with `_token` 
 | `scommerce_deliveries_manage` | Delivery settings, prices and method registration |
 | `scommerce_currencies_manage` | Currency exchange rates |
 
-Run the package migrations (`php artisan migrate` in the CMS core) before enabling this version. The new migration grants these six permissions only to administrator role 1. Assign the required permissions to other roles explicitly, then sign out and back into the manager to refresh session permissions. No fallback grants all module users write access.
+After updating the package files, run the package migrations (`php artisan migrate` in the CMS core directory). Only the administrator role (ID 1) receives these six permissions automatically. Assign the required permissions to other roles explicitly, then sign out of the manager and back in to refresh the session. Module access alone does not grant write permissions.
 
-`exec_module` and a validated manager session are required for every built-in action. Existing order/catalog/review views stay readable by module users; save, create, duplicate and delete controls follow their action grant. Configuration tabs and credential forms require the corresponding management permission. Order deletion and global settings still require `settings`. Existing capture/refund/cancel/record permissions govern financial actions. Manual payment-status overrides in the order form require `scommerce_payment_record`, plus refund/capture permissions for affected refund/authorization states and cancel permission when clearing or failing payment; checking both old and new states prevents erasing protected evidence.
+Every built-in action requires `exec_module` and a verified manager session. Module users can still view saved orders, the catalog and reviews. The save, create, duplicate and delete buttons reflect the permissions for each action. Configuration tabs and credential forms require the corresponding management permission. Deleting orders and changing global settings still require `settings`. Financial actions use the existing capture, refund, cancel and record permissions. Changing payment status manually requires `scommerce_payment_record`. Changes affecting refunds or authorizations also require the corresponding refund or capture permission. Clearing or rejecting a payment requires cancel permission. sCommerce checks both the previous and the new status to prevent the loss of protected payment data.
 
-Mutations require a physical POST and a matching CSRF token in the body or `X-CSRF-TOKEN` header. A query-only token is insufficient. Update custom delete/duplicate links to POST and add body tokens to custom forms. The built-in UI already does this. Payment connection checks also use POST. Reading the payment/delivery list no longer registers methods: use **Register available methods** to run explicit authorized registration.
+Send changes as actual POST requests with the CSRF token in the request body or the `X-CSRF-TOKEN` header. A token in the query string alone is insufficient. Convert custom delete and duplicate links to POST and include the token in custom form bodies. The built-in interface already does this. Payment connection checks also use POST. Viewing the payment or delivery list no longer registers methods. Click **Register available methods** to run registration as a separate action with its own permission check.
 
-The default product gallery policy additionally requires `scommerce_catalog_edit` for writes, alongside the existing CMS document/file permissions. Custom gallery policies retain their own responsibility. CMS ModuleAccess remains required; external manager tabs/handlers must enforce their own permissions and CSRF. No site database or installed project is migrated by editing the package checkout.
-
+The default product gallery policy requires `scommerce_catalog_edit` for writes in addition to the existing CMS document and file permissions. Custom gallery policies must enforce their own checks. CMS ModuleAccess controls access to the module. Third-party manager tabs and handlers must check both permissions and CSRF tokens. Editing the package checkout does not run site migrations or update installed copies.
 
 ## Saving manager reviews
 
-`ReviewActionController` checks POST, CSRF and `scommerce_reviews_edit`, then passes the request body to `ReviewWriter`. Allowed fields: `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Unknown keys and future database columns do not become writable automatically. Payload `user`, `lang`, `created_at`, `updated_at` and `id` are ignored; a validated `i` selects the target. A missing positive ID returns 404 instead of creating another review.
+`ReviewActionController` checks the POST method, CSRF token and `scommerce_reviews_edit` permission before passing the request body to `ReviewWriter`. Only the following fields are writable — `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons` and `image`. Unknown keys and new database columns do not become writable automatically. The handler ignores `user`, `lang`, `created_at`, `updated_at` and `id` in the payload. A validated `i` identifies the target review. If a positive ID does not exist, the request returns 404 without creating a review.
 
-Rating is an integer 1–5 and publication is 0/1. Name, title, pros and cons are UTF-8 strings up to 255 characters; the message retains the MEDIUMTEXT limit. `product=0` supports a review without a product; positive IDs must exist. `parent=0` is a standalone review. Ancestors must be acyclic, share the product and locale, and not exceed 100 levels. A review with replies cannot be deleted or moved separately; update the reply links first.
+The rating must be an integer from 1 to 5 and visibility must be 0 or 1. The author name, title, pros and cons each accept up to 255 UTF-8 characters. The review body retains the MEDIUMTEXT limit. Use `product=0` for a review without a product. A positive product ID must exist. Use `parent=0` for a standalone review. A review can have at most 100 ancestors. They must belong to the same product and language, and the chain must contain no cycles. Before deleting or moving a review separately from its replies, reassign the replies.
 
-New reviews use `user=0`, server timestamps and locale `base`; a new reply inherits its validated parent's locale. Existing authors, locales and creation dates are retained. The form date is read-only. `image` may keep its current value or become empty; arbitrary new paths and URLs are refused. Clearing the reference does not delete the file.
+New reviews use `user=0`, server timestamps and the `base` locale. New replies inherit the validated parent’s language. Existing reviews retain their author, language and creation date. The form displays the date as read-only. You can keep the existing `image` value or clear it. New paths and URLs are rejected. Clearing the reference leaves the file intact.
 
-Validation precedes writes. Review save/delete and its vote contribution run in one transaction with product/review locks. Text edits and repeated saves do not add votes. Model, listener or aggregate failures roll back both parts. Visible cache data is invalidated after commit in the normal CMS bootstrap. No new migration or Composer dependency is required; custom manager forms must follow the same field contract.
+Validation runs before any write. A single transaction locks the affected products and reviews, saves or deletes the review and updates its contribution to the vote totals. Editing text or saving the same review again does not add votes. If the model, a listener or the aggregate update fails, both changes roll back. During normal CMS operation, the cache reflects the change after commit. No new migration or Composer dependency is required. Custom manager forms must follow the same list of allowed fields.
 
 ## Product search and relevance scores
 
 `sProduct::search()` binds search phrases and words in both `points` and WHERE expressions. Search fields are fixed: SKU, title, long title, intro and content of the selected translation. Query grammar quotes column identifiers, including hyphenated table prefixes. User values never become SQL syntax.
 
-A full normalized phrase match contributes 10 points per field; each matching word adds 1 point per field. `focused` requires the phrase in one field; `all_words` requires all words, potentially across fields; `blurred` and unknown mode values match any word. Repeated words retain their weights. Pagination follows ranking.
+A match for the entire normalized phrase scores 10 points per field. Each matching word adds 1 point per field, including repeated words. `focused` requires the phrase in one field. `all_words` requires all words, which may appear in different fields. `blurred` and unknown modes accept any matching word. Pagination applies after ranking.
 
 `%` and `_` retain their existing LIKE wildcard meaning. An absent `search` adds no score; a present empty or markup-only value adds empty-phrase scores without word filtering. Nonempty short words remain supported by the model. Case/accent comparisons depend on database collation.
 
-Manager and storefront APIs share this scope while retaining their own publication policy and secondary sorting. A project controller can apply different length gates or AJAX conditions. Dedicated regression matrix: `tests/standalone/scommerce-product-search.php`; commands and limits are in `tests/standalone/README.product-search.md`.
+The manager and the public API use this scope but keep their own visibility rules and secondary sort order. Site controllers can impose different minimum lengths or AJAX conditions. Run `tests/standalone/scommerce-product-search.php` for the regression matrix. See `tests/standalone/README.product-search.md` for instructions and coverage limits.
 
 ## Attribute search
 
@@ -71,17 +69,17 @@ Existing config normalization and indexed-header parsers retain their behavior; 
 
 ## Checkout retries
 
-During transition, `process-order` and `quick-order` accept an optional `Idempotency-Key` header or `idempotency_key` form/JSON field. Run the checkout-submissions migration before enabling keys. One random key identifies one purchase; reuse it for retries and use a new key for a new intent. Unkeyed callers retain legacy behavior without durable duplicate protection. `callApi` accepts the key as its fifth argument; `createCheckoutKey()` generates a UUID.
+During the transition, `process-order` and `quick-order` accept an optional `Idempotency-Key` header or `idempotency_key` field in the form or JSON body. Run the checkout submissions migration before enabling keys. Generate one random key per purchase. Reuse it for retries and generate a new one for the next purchase. Requests without a key keep the previous behavior and lack persistent protection against duplicates. Pass the key as the fifth argument to `callApi`. Use `createCheckoutKey()` to generate a UUID.
 
-Keyed execution reserves a unique session/actor/site receipt in the database and links the order in its save transaction. Replays return the saved result and current customer-safe order without another gateway invocation or notifications. Pending/ambiguous attempts require reconciliation; they never expire or restart automatically. A provider failure replays the same failure and saved order. CSRF still applies. Notification/event delivery remains best effort. Keys refer to the original attempt even if session data changes.
+A request with a key reserves a unique database record scoped to the session, user and site. sCommerce links the order to this record in the same transaction that saves the order. Retries return the saved result and the current customer-visible order data without calling the gateway or sending notifications again. Incomplete attempts and attempts with an uncertain outcome require reconciliation. They do not restart automatically. If the provider failed, the retry returns the same error and saved order. CSRF protection still applies. Event and notification delivery remains best effort. The key always refers to the original attempt, even if session data changes.
 
 Deployment, key lifecycle, HTTP status handling and PHP 8.4/8.5/8.6/concurrency test boundaries: `tests/standalone/README.checkout-submissions.md`.
 
 ## Delivery input
 
-Partial delivery updates use the currently selected method's rules even when a later request omits the method. A method switch clears its previous address and quote. Only explicitly validated scalar/null address leaves persist; array containers do not whitelist unknown children. Scoped wildcards and explicit legacy root address fields are supported, while inactive method branches and root-wide delivery wildcards are excluded. Quotes, tracking, shipment IDs, status and provider state remain server-owned independently of extension rules.
+Partial address updates use the selected delivery method’s rules even when the request omits the method name. Switching methods clears the previous address and quote. Only explicitly validated scalar or null address values are stored. Validating an array does not authorize unknown child fields. Rules can use scoped wildcards and explicitly declared legacy address fields at the root. Inactive method branches and wildcards covering the entire delivery object are excluded. The server controls the price, tracking data, shipment ID, status and provider state regardless of additional rules.
 
-Final checkout validates delivery after authoritative cart refresh and recalculates its cost before saving. Pickup accepts a legacy address string or the shipped widget's configured location index. The manager escapes labels/values and displays nested legacy values as escaped text. No migration is required. Method-specific address formats and custom quote logic remain the provider's responsibility.
+Before creating an order, sCommerce refreshes the cart on the server, validates delivery and recalculates its cost before saving. Pickup accepts a legacy address string or the index of a configured location from the built-in widget. The manager escapes field names and values and displays nested legacy data as text. No migration is required. The provider remains responsible for its address format and pricing rules.
 
 Fixtures, PHP 8.4/8.5/8.6 commands, compatibility rules and verification limits: `tests/standalone/README.delivery-input.md`.
 
@@ -103,20 +101,18 @@ Standard and quick checkout return the existing `sCommerce::order.success` key t
 
 ## Payment-instance filters in Orders
 
-Orders options, selection and SQL use the complete payment `key` from `getIdentifier()` (name plus identifier for BasePaymentMethod), so instances sharing a name remain separate. Provider settings cannot override `key` in `getPayments()` or `getPayment()`. New URLs use `payment_method[]=card_A&payment_method[]=card_B` to preserve opaque values; legacy scalar keys and built-in CSV URLs such as `payment_method=cash,bank_invoice` still work. A base name does not select arbitrary instances. Changing/resetting the menu preserves other filters and resets pagination. Stored keys keep their existing format; no migration is needed. Tests and limits: `tests/standalone/README.order-payment-filter.md`.
-
+The filter options, selected values and SQL query on the Orders tab use the complete payment `key` from `getIdentifier()` (name plus identifier for BasePaymentMethod), so instances sharing a name remain separate. Provider settings cannot override `key` in `getPayments()` or `getPayment()`. New URLs use `payment_method[]=card_A&payment_method[]=card_B` to preserve opaque values; legacy scalar keys and built-in CSV URLs such as `payment_method=cash,bank_invoice` still work. A base name does not select arbitrary instances. Changing/resetting the menu preserves other filters and resets pagination. Stored keys keep their existing format; no migration is needed. Tests and limits: `tests/standalone/README.order-payment-filter.md`.
 
 ## Manager product thumbnails
 
 Both Top products dashboard branches and the products list use `ManagerProductImage::url()`. Local covers and remote raster images retain sGallery resizing and placeholders. HTTP(S) SVG URLs remain external img sources, including their query parameters, to avoid the malformed site-prefixed URL reproduced with sGallery 1.5.2. Blade escapes the URL attribute. No migration is required. Root/subdirectory, real gallery/GD and PHP 8.4/8.5/8.6 checks and limits: `tests/standalone/README.manager-product-images.md`.
 
-
 ## API release markers
 
 The last tagged release checked on 10 December 2026 is **1.4.2** (`242cf995`). Version **1.5.0 is planned and unreleased**. A remaining `@since 1.5.0` identifies an API declaration absent from all 38 checked release tags. References to 1.5.0 behavior in this documentation describe the development version.
 
-`@since` records the first release containing the API declaration, rather than its latest implementation change. For example, typed order/payment events and webhook interfaces first shipped in **1.3.15**; stock, shipments, measured quantities, checkout context and cart-line splitting shipped in **1.4.0**; the optional gallery policy adapter shipped in **1.4.2**. Later fixes do not change those introduction versions.
+`@since` records the first release containing the API declaration. Later implementation changes do not reset that version. For example, typed order/payment events and webhook interfaces first shipped in **1.3.15**; stock, shipments, measured quantities, checkout context and cart-line splitting shipped in **1.4.0**; the optional gallery policy adapter shipped in **1.4.2**.
 
 The team schedules removal three minor releases after deprecation is announced. `@todo [remove@1.5] Remove in sCommerce v1.5` is an agreed removal target. Explicit `@deprecated` versions and removal targets are preserved. The first appearance of an annotation in Git does not establish the agreed deprecation announcement date.
 
-CSV uploads require **sTask 2.3.3 or newer**, which contains `TaskUploadStorage` and the upload receipt integration; 2.3.2 does not contain this service. Composer enforces `^2.3.3`. The gallery file/builder APIs exist in **sGallery 1.5.0**; gallery policy registration is guarded when its optional access service is unavailable. Declaration-level tag/commit evidence, corrected versions and the remaining planned markers are recorded in [version-history.json](https://github.com/Seiger/sCommerce/blob/1.x/docs/version-history.json).
+CSV uploads require **sTask 2.3.3 or newer**, which contains `TaskUploadStorage` and the upload receipt integration; 2.3.2 does not contain this service. Composer enforces `^2.3.3`. The gallery file/builder APIs exist in **sGallery 1.5.0**; sCommerce skips gallery policy registration if the optional access service is unavailable. Declaration-level tag/commit evidence, corrected versions and the remaining planned markers are recorded in [version-history.json](https://github.com/Seiger/sCommerce/blob/1.x/docs/version-history.json).

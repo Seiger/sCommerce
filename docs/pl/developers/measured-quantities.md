@@ -2,7 +2,7 @@
 
 Od wersji 1.4.0 produkty można sprzedawać według masy, długości, objętości lub liczby jednostek. Przykładami są kabel na metry, farba na litry, piasek na kilogramy i reklama rozliczana za tysiąc wyświetleń. Ilość pozostaje liczbą całkowitą wyrażoną w **jednostkach bazowych**.
 
-| Miara | Jednostka bazowa | Jednostki ceny | Podstawa ceny |
+| Sposób sprzedaży | Jednostka bazowa | Jednostki ceny | Podstawa ceny |
 |---|---|---|---|
 | `weight` | gram (`g`) | `kg`, `g` | 1, 10, 100 lub 1000 jednostek ceny, maksymalnie 1 kg |
 | `length` | milimetr (`mm`) | `m`, `cm`, `mm` | 1, 10, 100 lub 1000 jednostek ceny, maksymalnie 1 m |
@@ -15,21 +15,21 @@ Produkty sprzedawane na sztuki, wcześniejsze zamówienia i szablony wysyłając
 
 ## Produkty
 
-W formularzu produktu sekcja **Jednostka sprzedaży** pozwala ustawić miarę, jednostkę i podstawę ceny, zaokrąglanie, krok, minimum i tolerancję. Puste pola dziedziczą ustawienia witryny. Stan magazynowy podaje się w jednostkach bazowych widocznych przy polu ilości (np. **Ilość, mm**).
+W formularzu produktu w sekcji **Sposób sprzedaży** ustaw sposób sprzedaży, jednostkę i podstawę ceny, zaokrąglanie, krok, minimum i tolerancję. Dla pustych pól obowiązują domyślne ustawienia witryny. Stan magazynowy produktu na miarę podaj w jednostkach bazowych wskazanych przy polu ilości (np. **Ilość, mm**).
 
-| Kolumna na `s_products` | Znaczenie |
+| Kolumna w `s_products` | Znaczenie |
 |---|---|
-| `measure` | `0` szt., waga `1`, długość `2`, objętość `3`, liczba `4` |
-| `price_unit` | kod jednostkowy, do którego odnosi się cena (`kg`, `m`, ...); `NULL` = wartość domyślna na miejscu |
-| `price_per` | cena bazowa w jednostkach cenowych (`100` za cenę za 100 g); `NULL` = wartość domyślna |
-| `quantity_step` | krok zamówienia w jednostkach bazowych (`10` = cięcie do centymetra); `NULL` = wartość domyślna |
-| `quantity_min` | Minimalne zamówienie w jednostkach bazowych, co najmniej jeden krok; `NULL` = wartość domyślna strony |
-| `quantity_tolerance` | dozwolone przekroczenie rzeczywistej ilości w punktach bazowych (`500` = 5 %); `NULL` = wartość domyślna witryny |
-| `quantity_rounding` | zaokrąglanie do kroku w sklepie, `up`, `nearest` lub `down`. `NULL` oznacza ustawienie witryny dla jednostki ceny |
+| `measure` | `0` — na sztuki, `1` — masa, `2` — długość, `3` — objętość, `4` — liczba jednostek |
+| `price_unit` | Kod jednostki, której dotyczy cena (`kg`, `m` itd.). `NULL` oznacza domyślne ustawienie witryny |
+| `price_per` | Podstawa ceny w jednostkach ceny (`100` dla ceny za 100 g). `NULL` oznacza domyślne ustawienie witryny |
+| `quantity_step` | Krok zamówienia w jednostkach bazowych (`10` oznacza cięcie z dokładnością do centymetra). `NULL` oznacza domyślne ustawienie witryny |
+| `quantity_min` | Minimalna ilość w jednostkach bazowych, co najmniej jeden krok. `NULL` oznacza domyślne ustawienie witryny |
+| `quantity_tolerance` | Dopuszczalne przekroczenie zamówionej ilości przy rzeczywistym pomiarze, w punktach bazowych (`500` oznacza 5%). `NULL` oznacza domyślne ustawienie witryny |
+| `quantity_rounding` | Zaokrąglanie do kroku w sklepie — `up`, `nearest` lub `down`. `NULL` oznacza ustawienie witryny dla jednostki ceny |
 
-Nie można zmienić miary produktu, który jest na stanie lub występuje w zamówieniu. Zmieniłoby to znaczenie zapisanych liczb. Do produktów mierzonych nie można doliczać kaucji za opakowanie zwrotne. Atrybuty fizyczne opisują **jedną jednostkę ceny** (np. gramy na metr kabla). Produkty `count` to zwykle usługi bez wysyłki i ewidencji stanów. Gdy ewidencja jest włączona, maksymalna ilość wynosi 2 000 000 000.
+Nie można zmienić sposobu sprzedaży produktu, który jest na stanie lub występuje w zamówieniu. Zmieniłoby to znaczenie zapisanych liczb całkowitych. Do produktów na miarę nie można doliczać kaucji za opakowanie zwrotne. Atrybuty fizyczne opisują **jedną jednostkę ceny** (np. gramy na metr kabla). Produkty `count` to zwykle usługi bez wysyłki i ewidencji stanów. Gdy ewidencja jest włączona, maksymalna ilość wynosi 2 000 000 000.
 
-Import i eksport CSV mają kolumny `measure` (`piece`, `weight`, `length`, `volume`, `count`), `price_unit`, `price_per`, `quantity_step`, `quantity_min`, `quantity_tolerance` i `quantity_rounding`. Brakujące kolumny zachowują wartości produktu; błędne wartości nie powodzą wiersza.
+Import i eksport CSV obsługują kolumny `measure` (`piece`, `weight`, `length`, `volume`, `count`), `price_unit`, `price_per`, `quantity_step`, `quantity_min`, `quantity_tolerance` i `quantity_rounding`. Jeśli kolumny brakuje, produkt zachowuje dotychczasową wartość. Niedozwolona wartość powoduje błąd danego wiersza.
 
 ## Ustawienia
 
@@ -40,51 +40,51 @@ W ustawieniach produktu w sekcji **Ilości mierzone** dla każdej miary określ 
 Sygnatura `sCart::addProduct()` pozostaje bez zmian. Dla produktów mierzonych pole `amount` w jednostce ceny (`2.53` m, zawsze z separatorem `.`) ma pierwszeństwo przed `quantity` w jednostkach bazowych. System podnosi ilość do minimum, zaokrągla ją do kroku według reguł produktu i ogranicza do maksimum oraz dostępnego stanu zaokrąglonego **w dół** do kroku. Jeśli ilość się zmieni, odpowiedź zawiera `quantityAdjusted: true` i odpowiedni komunikat. Domyślna ilość to minimum.
 
 ```blade
-{{-- Amount input in the price unit; piece products get the usual quantity input. --}}
+{{-- Wartość w jednostce ceny. Dla produktów na sztuki pojawia się zwykłe pole ilości. --}}
 <div>
     {!! sCommerce::quantityInput($product) !!}
-    <button type="button" data-sc-buy="{{$product->id}}">Buy</button>
+    <button type="button" data-sc-buy="{{$product->id}}">Kup</button>
 </div>
 <span>{{ sCommerce::unitPrice($product) }}</span> {{-- €2.49 / 100 g --}}
 
-{{-- In the cart: --}}
+{{-- W koszyku --}}
 {!! sCommerce::quantityInput($product, ['data-sc-quantity' => $product->id, 'value' => $amount]) !!}
 ```
 
-`quantityInput()` renderuje `<input type="number" name="amount">` z `min`, `step` i `max` w jednostce cenowej oraz `data-sc-measure`, `data-sc-factor` (jednostki bazowe za jednostkę ceny), `data-sc-step`, `data-sc-min` (jednostki bazowe), `data-sc-decimals` i `data-sc-unit`. Dostarczony skrypt wysyła `amount` takich wejść; szybkie zamówienia (`data-sc-fast-buy`) przesyłają go z innymi wejściami.
+`quantityInput()` generuje `<input type="number" name="amount">` z atrybutami `min`, `step` i `max` w jednostce ceny oraz `data-sc-measure`, `data-sc-factor` (liczba jednostek bazowych w jednostce ceny), `data-sc-step`, `data-sc-min` (w jednostkach bazowych), `data-sc-decimals` i `data-sc-unit`. Wbudowany skrypt przesyła `amount` z takich pól. Szybkie zamówienia (`data-sc-fast-buy`) przesyłają tę wartość wraz z pozostałymi polami.
 
-Etykiety podążają za językiem: jednostki pochodzą z pliku językowego (`kg` jest `кг` po ukraińsku), podobnie jak dziesiętne i tysiące separatorów (`2,53 м`). Użyj `MeasuredQuantity::label($quantity, $rules, $locale)` i `MeasuredQuantity::unitPriceLabel($formattedPrice, $rules, $locale)`.
+Etykiety zależą od języka. Plik językowy określa oznaczenia jednostek (np. `kg` po ukraińsku to `кг`) oraz separatory dziesiętne i tysięcy (`2,53 м`). Używaj `MeasuredQuantity::label($quantity, $rules, $locale)` i `MeasuredQuantity::unitPriceLabel($formattedPrice, $rules, $locale)`.
 
 ## Pozycje zamówienia
 
-Pozycje mierzone zawierają poniższe dodatkowe pola. W pozycjach sprzedawanych na sztuki te pola nie występują.
+Pozycje produktów na miarę oprócz standardowych pól zawierają poniższe dane. Pozycje produktów na sztuki nie mają dodatkowych pól pomiarowych.
 
 | Klucz | Przykład | Uwagi |
 |---|---|---|
 | `quantity` | `2530` | liczba całkowita, jednostki bazowe |
 | `measure` | `"length"` | `weight`, `length`, `volume` lub `count` |
 | `base_unit` | `"mm"` | `g`, `mm`, `ml` lub `unit` |
-| `price_unit` | `"m"` | jednostkowa cena dotyczy |
+| `price_unit` | `"m"` | Jednostka, której dotyczy cena |
 | `price_per` | `1` | podstawa ceny (`100` dla `€2.49 / 100 g`) |
-| `factor` | `1000` | jednostki bazowe cena odnosi się do, moc dziesięciu |
-| `quantity_rounding`, `quantity_step`, `quantity_min`, `quantity_tolerance` | `"up"`, `10`, `1000`, `500` | zasady kasowania |
-| `quantity_label`, `unit_price_label` | `"2.53 m"`, `"€1.20 / m"` | wyświetla tylko w języku zamówień |
-| `line_weight` | `475` | gramy dla całej linii, gdy jest znana |
-| `actual_quantity`, `actual_quantity_at`, `actual_quantity_by`, `actual_quantity_source`, `actual_quantity_label` | `2553` | tylko wtedy, gdy ustalona jest rzeczywista ilość |
+| `factor` | `1000` | Liczba jednostek bazowych, której dotyczy cena, wyrażona jako potęga dziesięciu |
+| `quantity_rounding`, `quantity_step`, `quantity_min`, `quantity_tolerance` | `"up"`, `10`, `1000`, `500` | Reguły obowiązujące w chwili składania zamówienia |
+| `quantity_label`, `unit_price_label` | `"2.53 m"`, `"€1.20 / m"` | Tylko do wyświetlania, w języku zamówienia |
+| `line_weight` | `475` | Masa całej pozycji w gramach, jeśli jest znana |
+| `actual_quantity`, `actual_quantity_at`, `actual_quantity_by`, `actual_quantity_source`, `actual_quantity_label` | `2553` | Tylko po podaniu rzeczywistej ilości |
 
-Zasady dotyczące konsumentów:
+Przy odczycie danych pozycji stosuj poniższe zasady.
 
-- Ilość płatna to `actual_quantity ?? quantity`: `MeasuredQuantity::effective($line)`.
-- Zasady zapisywanej linii pochodzą z linii, nigdy z bieżącego produktu: `MeasuredQuantity::fromLine($line)`.
-- Nigdy nie wysyłaj etykiet jako danych. Do celów rachunkowości zastosowanie `MeasuredQuantity::forAccounting($quantity, $price, $rules)`: waga, długość i objętość są wyrażone w największej jednostce (`0.330 kg × 24.90`, `2.530 m × 1.20`; UN/ECE Rec 20 `KGM`, `MTR`, `LTR`) i `count` w jednostkach bazowych (`1.234567 × 1,000,000 tokens @ 0.50`). Oba są dokładne; suma linii księgowej równa się sumie linii sCommerce. System księgowy musi akceptować liczbę 3 po przecinku, a dla `count` do 6.
-- Dostawcy usług płatniczych, którzy potrzebują ilości całkowitych, wysyłają zmierzoną linię jako ilość 1 o dokładnej sumie linii i nazwie takiej jak `2.53 m × €1.20`.
-- Integracje dostaw powinny preferować `line_weight` ponad `weight × quantity`.
+- Ilość do rozliczenia wyznacza wyrażenie `actual_quantity ?? quantity`. Możesz ją pobrać przez `MeasuredQuantity::effective($line)`.
+- Reguły zapisanej pozycji odczytuj zawsze z niej samej przez `MeasuredQuantity::fromLine($line)`. Nie pobieraj ich z bieżących danych produktu.
+- Nigdy nie przekazuj etykiet jako danych. Do rozliczeń użyj `MeasuredQuantity::forAccounting($quantity, $price, $rules)`. Masa, długość i objętość są wyrażone w największej jednostce (`0.330 kg × 24.90`, `2.530 m × 1.20`, kody UN/ECE Rec 20 `KGM`, `MTR`, `LTR`), a `count` w jednostkach podstawy ceny (`1.234567 × 1,000,000 tokens @ 0.50`). Oba warianty są dokładne. Kwota pozycji w systemie księgowym jest równa kwocie w sCommerce. System księgowy musi obsługiwać 3 miejsca po przecinku w ilości i do 6 dla `count`.
+- Jeśli operator płatności wymaga ilości całkowitych, przekaż pozycję produktu na miarę z ilością 1, dokładną kwotą pozycji i nazwą w rodzaju `2.53 m × €1.20`.
+- W integracjach dostawy używaj w pierwszej kolejności `line_weight` zamiast `weight × quantity`.
 
-W panelu administracyjnym formularz zamówienia wyświetla ilości mierzone w jednostce ceny i w języku użytkownika. Przy zapisie istniejące pozycje zachowują reguły i klucze ilości z zamówienia. Nowe pozycje pobierają je z produktu. System sprawdza minimum, krok i maksimum bez zaokrąglania. Przy ponownym zamówieniu stosuje aktualne reguły produktu i odrzuca produkty, których miara się zmieniła.
+Formularz zamówienia w panelu pokazuje mierzone ilości w jednostce ceny i w języku pracownika. Przy zapisie system pobiera reguły i pola rzeczywistej ilości istniejących pozycji z ich zapisanych danych, a dla pozycji dodanych w panelu — z produktu. Ściśle sprawdza minimum, krok i maksimum i nigdy nie zaokrągla ilości. Przy powtarzaniu zamówienia stosuje bieżące reguły produktu i odrzuca produkt, którego sposób sprzedaży się zmienił.
 
 ## Rzeczywiste ilości
 
-Towary cięte lub ważone często różnią się od zamówionej ilości: 2530 mm, 2553 mm cięcia. `Seiger\sCommerce\Services\OrderActualQuantity::set()` rejestruje rzeczywistą ilość mierzonej linii:
+Po cięciu lub ważeniu ilość często różni się od zamówionej. Przykładowo klient zamówił 2530 mm, a odcięto 2553 mm. Metoda `Seiger\sCommerce\Services\OrderActualQuantity::set()` zapisuje rzeczywistą ilość w pozycji produktu na miarę.
 
 ```php
 use Seiger\sCommerce\Services\OrderActualQuantity;
@@ -92,15 +92,15 @@ use Seiger\sCommerce\Services\OrderActualQuantity;
 $order = (new OrderActualQuantity())->set($order, '12:0', 2553, 'erp', 0, 'cut-REF-2026-0042');
 ```
 
-- Argumenty: zamówienie, `line_key`, rzeczywista ilość w jednostkach bazowych, źródło (`manager`, `erp` lub `api`), identyfikator aktora, klucz idempotencyjny oraz `overTolerance`.
+- Przekaż kolejno zamówienie, `line_key`, rzeczywistą ilość w jednostkach bazowych, źródło (`manager`, `erp` lub `api`), identyfikator wykonawcy, klucz idempotentności i `overTolerance`.
 - Ponowne użycie tego samego klucza z tą samą wartością zwraca zamówienie bez zmian. Inna wartość powoduje konflikt (409). System zachowuje 50 ostatnich kluczy w `meta.actual_quantity_ops`.
 - Krok nie obowiązuje przy pomiarze. Rzeczywista ilość musi wynosić co najmniej 1 i nie może przekroczyć maksimum dla pozycji.
 - Ilość może przekraczać zamówioną w granicach `quantity_tolerance` dla pozycji. Większe przekroczenie wymaga `overTolerance = true`, co oznacza zgodę klienta. W panelu potrzebne jest do tego uprawnienie `scommerce_order_actual_over_tolerance`.
-- Nie można zmieniać zamówień anulowanych i usuniętych, pozycji sprzedawanych na sztuki ani pozycji w wysłanej lub doręczonej przesyłce. Po wysyłce zastosuj zwrot towaru lub środków.
+- System odrzuca zmiany w zamówieniach anulowanych lub usuniętych, w pozycjach produktów na sztuki i w pozycjach już ujętych w przesyłce o statusie shipped lub delivered. Po wysyłce korekta wymaga zwrotu towaru lub środków.
 - System aktualizuje wartość pozycji, akcyzę detaliczną, masę pozycji, koszt zamówienia i historię w jednej transakcji. Emituje jedno zdarzenie `sCommerce.OrderUpdated` w zakresie zdarzeń źródła i koryguje stan magazynowy, jeśli towar odjęto lokalnie.
 - Odrzucenie zmiany powoduje wyjątek `MeasuredQuantityException` z polami `messageKey` i `status` HTTP. W przypadku braku towaru system zgłasza `StockShortageException`.
 
-W menedżerze, zmierzone linie mają wejście **Rzeczywisty** na ekranie zamówienia.
+W panelu administracyjnym na stronie zamówienia pozycje produktów na miarę mają pole **Rzeczywista**.
 
 ## Zapasy i przesyłki
 
@@ -108,7 +108,7 @@ Sygnatury operacji magazynowych, zdarzeń, `StockWriter`, `StockProviderInterfac
 
 ## Płatności
 
-`sOrder::authorizationCeiling()` zwraca koszt zamówienia powiększony o sumę iloczynów wartości każdej pozycji mierzonej i jej tolerancji. Metody z autoryzacją i późniejszym pobraniem środków mogą zablokować tę kwotę. Dotychczasowe metody działają bez zmian. Gdy pomiar zmieni koszt, pobierz nową kwotę, wyślij link do dopłaty lub zwróć nadpłatę tak jak przy innych zmianach kosztu.
+`sOrder::authorizationCeiling()` zwraca wartość zamówienia powiększoną o sumę iloczynów wartości każdej mierzonej pozycji i jej tolerancji. Metody z autoryzacją i późniejszym pobraniem środków mogą zarezerwować kwotę do tego limitu. Dotychczasowe metody działają bez zmian. Gdy pomiar zmieni wartość zamówienia, pobierz nową kwotę, wyślij link do płatności końcowej na różnicę lub zwróć nadpłatę, tak jak przy innych zmianach wartości.
 
 ## Wykrywanie obsługi
 

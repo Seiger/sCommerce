@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Premiers pas
 
-sCommerce fournit un catalogue, un panier, la validation de commande et la gestion des commandes pour Evolution CMS. Les onglets dépendent de la configuration et des intégrations installées.
+sCommerce fournit un catalogue de produits, un panier et des outils de passage et de gestion des commandes pour Evolution CMS. L’interface et les onglets disponibles dépendent des paramètres de la boutique et des intégrations installées.
 
 ## Exigences
 
@@ -16,7 +16,7 @@ sCommerce fournit un catalogue, un panier, la validation de commande et la gesti
 
 ## Installation
 
-Exécutez ces commandes à la racine du projet Evolution CMS installé. Vérifiez les fichiers à publier avant de remplacer les personnalisations du projet. N’utilisez `--force` qu’après cette vérification.
+Exécutez ces commandes dans le projet Evolution CMS installé. Vérifiez les fichiers publiés avant de remplacer les personnalisations locales. N’utilisez `--force` qu’en cas de nécessité.
 
 ```bash
 cd core
@@ -31,9 +31,9 @@ Installez le paquet, exécutez les migrations et ouvrez Modules → Commerce dan
 
 Saisissez le nom du produit dans l’onglet de contenu de la langue correspondante. Indiquez la référence SKU, l’alias, la disponibilité, le prix et la devise. Sélectionnez une catégorie principale et, si nécessaire, des catégories supplémentaires. Ajoutez les images via sGallery, publiez le produit et vérifiez sa page dans la boutique.
 
-## Catégories primaires et autres catégories
+## Catégorie principale et catégories supplémentaires
 
-Le champ Catégorie définit la catégorie principale. Le champ Catégories supplémentaires exclut la catégorie principale et se met à jour dès qu’elle change. En mode multisite, chaque domaine a sa propre catégorie principale.
+Le champ Catégorie définit la catégorie principale. Le champ Catégories supplémentaires exclut la catégorie principale et se met à jour dès qu’elle change. En mode multidomaine, chaque domaine a sa propre catégorie principale.
 
 ## Guide du développeur
 
@@ -52,7 +52,7 @@ if ($product->id) {
 $miniCart = sCart::getMiniCart();
 ```
 
-Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentification, profil client et prestataires de paiement/livraison relèvent du projet ou des extensions.
+Le guide d’intégration de l’API présente sApi et le paquet distinct sCommerce API. Le projet ou les paquets d’intégration ajoutent l’authentification et le profil du client, les passerelles de paiement externes et les prestataires de livraison.
 
 - [Guide d’administration](./admin/index.md)
 - [Processus de développement](./developers/workflow.md)

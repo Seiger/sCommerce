@@ -1,18 +1,18 @@
 ---
 id: methods
-title: Méthodes de paiement intégrées
+title: Modes de paiement intégrés
 sidebar_position: 2
 ---
 
 # Espèces et virements bancaires
 
-Dans le gestionnaire, ouvrez les paramètres de paiement, activez la méthode et entrez son titre et ses instructions. Modifier les méthodes de paiement nécessite `scommerce_payments_manage`. Pour plusieurs comptes, donnez à chaque instance configurée un identifiant distinct.
+Dans le gestionnaire, ouvrez les paramètres de paiement, activez le mode et saisissez son nom et les instructions. La modification exige l’autorisation `scommerce_payments_manage`. Si vous disposez de plusieurs comptes, attribuez un identifiant distinct à chaque instance configurée.
 
 Les deux méthodes acceptent la commande sans contacter la banque. Si `processPayment()` réussit, le traitement de la commande peut se poursuivre. N’enregistrez le paiement qu’après réception des fonds. Aucune de ces méthodes ne traite les notifications des prestataires.
 
 ## Espèces
 
-Utilisez `CashPayment` lorsqu'un messager ou un caissier perçoit l'argent. Entrez les instructions de retrait ou de livraison dans `info`. La méthode renvoie une chaîne vide de `payButton()`. Afficher les instructions pendant la commande si le client en a besoin.
+Utilisez `CashPayment` lorsque le livreur ou le caissier encaisse les espèces. Saisissez les conditions de retrait ou de livraison dans `info`. La méthode `payButton()` renvoie une chaîne vide. Si nécessaire, affichez les instructions pendant le passage de commande.
 
 ## Paiement par virement
 
@@ -31,7 +31,7 @@ Entrez les coordonnées bancaires dans les paramètres de `BankInvoicePayment`. 
 
 Vérifiez les droits d’accès avant d’afficher les détails de la commande. Sur la page de remerciement, appelez `sCommerce::payButton($lookup)`. La méthode vérifie la commande enregistrée, le compte choisi et le solde dû. Elle renvoie une chaîne vide si le paiement est indisponible. Excluez cette page des caches partagés.
 
-Le premier modèle disponible gagne. Copiez le modèle de fournisseur sur le premier chemin pour le personnaliser.
+sCommerce utilise le premier modèle disponible. Pour le personnaliser dans votre projet, copiez le modèle du paquet au premier emplacement.
 
 1. `views/payment/bank_invoice.blade.php`
 2. `core/custom/packages/seiger/views/sCommercePro/Payment/bank_invoice.blade.php`
@@ -46,7 +46,7 @@ Le modèle reçoit les champs ci-dessus ainsi que `title`, `order_id`, `cost`, `
 <p>{{ $info }}</p>
 ```
 
-Si les détails manquent, vérifiez l'accès, l'instance de paiement et le solde d'abord. Ensuite, vérifiez les chemins de gabarit et le log de rendu. L'affichage des instructions ne génère pas de PDF ni ne confirme un transfert.
+Si les coordonnées bancaires manquent, vérifiez d’abord l’accès, l’instance du mode de paiement et le solde dû. Vérifiez ensuite les chemins des modèles et le journal des erreurs de rendu. Afficher les instructions ne génère aucun PDF et ne confirme pas le virement.
 
 ## Enregistrer un encaissement
 
@@ -55,6 +55,6 @@ Comparez le montant, la devise et le numéro de commande au justificatif ou au r
 Le règlement automatique est désactivé par défaut. Pour `settle_on_statuses`, choisissez uniquement des états qui confirment l’encaissement. Pour une commande en production, la tâche de fond peut enregistrer un règlement manquant. Vérifiez les écritures existantes avant toute saisie manuelle.
 
 - [Modes de paiement, registre et règlement hors ligne](index.md)
-- [Montant des restitutions](refunds.md)
+- [Remboursements](refunds.md)
 - [Gestion des commandes](../../admin/index.md)
-- [Demande de stockage](../api.md)
+- [Requêtes de la boutique](../api.md)

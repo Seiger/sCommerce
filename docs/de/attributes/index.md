@@ -3,9 +3,9 @@ id: attributes
 title: Attribute
 sidebar_position: 5
 ---
-Attribute ermöglichen es Ihnen, die Fähigkeiten Ihrer Produkte zu erweitern.
+Mit Attributen ergänzen Sie Ihre Produkte um weitere Eigenschaften.
 
-Während der Attribute-Konfiguration (Common path **Verwaltung → Module → Commerce → Attribute**) beim Hinzufügen oder Bearbeiten steht Ihnen die Attribute-Konfigurationsseite zur Verfügung.
+Unter **Manager → Module → Commerce → Attribute** öffnen Sie beim Hinzufügen oder Bearbeiten eines Attributs dessen Konfigurationsseite.
 
 ## Verknüpfungen
 
@@ -13,47 +13,47 @@ Während der Attribute-Konfiguration (Common path **Verwaltung → Module → Co
 
 ## Sichtbarkeit
 
-Das Sichtfeld steuert die Verfügbarkeit dieses Attributs in sCommerce. Ist das Kontrollkästchen deaktiviert, wird die Anzeige dieses Attributs überall außer der Seite mit der Allgemeinen Liste der Attribute deaktiviert.
+Mit **Sichtbarkeit** steuern Sie, wo das Attribut in sCommerce verfügbar ist. Deaktivieren Sie das Kontrollkästchen, erscheint es nur noch in der allgemeinen Attributliste.
 
 ## Als Filter
 
-Die Checkbox Als Filter steuert die Verfügbarkeit dieses Attributes als Produktfilter des sCommerce-Produktkatalogs am Frontend. Wenn das Kontrollkästchen aktiviert ist, kann dieses Attribut verwendet werden, um Produkte im Katalog zu filtern.
+Aktivieren Sie **Als Filter**, damit Kunden im Produktkatalog des Shops nach diesem Attribut filtern können.
 
-Für einen Filter stehen begrenzte Eingabetypen zur Verfügung.
+Nur bestimmte Eingabetypen lassen sich als Filter verwenden.
 
 ## Position
 
-Das Feld Position ist für die Sortierung der Liste der Attribute bei der Bearbeitung eines Produkts verantwortlich. Dieses Feld kann auch für die Sortierung bei der Ausgabe der Produkteigenschaften an das Frontend oder für die Bildung einer Filterliste verwendet werden.
+**Position** bestimmt die Reihenfolge der Attribute im Produkteditor. Mit diesem Feld können Sie auch die Produkteigenschaften im Shop und die Filterliste sortieren.
 
 ## Schlüssel
 
-Das Schlüsselfeld ist der eindeutige Schlüssel für den Attributnamen. Wenn das Attribut als Filter verwendet wird, wird der Schlüssel in der URL der Produktfilterseite angezeigt.
+Das Feld **Schlüssel** enthält die eindeutige Kennung des Attributs. Bei Verwendung als Filter erscheint sie in der URL der Filterseite.
 
-Der Schlüssel muss einen einzigartigen Wert haben. Es werden nur Kleinbuchstaben, Zahlen und Striche unterstützt.
+Jeder Schlüssel muss eindeutig sein. Zulässig sind nur lateinische Kleinbuchstaben, Ziffern und Bindestriche.
 
 ## Kategorien
 
-Einschränkungen für diesen Attribut werden im Feld Kategorien ausgefüllt. Dieser Attribut wird für alle Produkte angezeigt, die in der Kategorie mit diesem Attribut enthalten sind.
+Im Feld **Kategorien** schränken Sie das Attribut auf bestimmte Kategorien ein. Es erscheint bei allen Produkten dieser Kategorien.
 
-Wenn die ausgewählte Kategorie Anhänge enthält, wird der Attribut für alle Produkte in den Kategorien für Kinder verfügbar sein.
+Auch für alle Produkte in den Unterkategorien der ausgewählten Kategorie ist das Attribut verfügbar.
 
 ## Art der Eingabe
 
-Im Eingabefeld Typ ist die Art der Dateneingabe, die für dieses Attribut verfügbar ist, konfiguriert.
+Unter **Art der Eingabe** legen Sie fest, wie der Wert des Attributs eingegeben wird.
 
-Wenn der Typ Benutzerdefinierte ausgewählt ist, müssen Sie zusätzlich den [Ansicht für das Feld](custom.md) konfigurieren.
+Wählen Sie **Benutzerdefiniert**, müssen Sie zusätzlich die [Ansicht für das Feld](custom.md) konfigurieren.
 
 ## Hilfetext
 
-Im Textfeld Hilfe können Sie einen Text schreiben, der beim Ausfüllen des Attributs beim Bearbeiten des Produkts als Hinweis dient.
+Tragen Sie unter **Hilfetext** einen Hinweis ein, der beim Ausfüllen des Attributs im Produkteditor erscheint.
 
 ## Attributname
 
-Im Feld Attributname müssen Sie den Namen des Attributs schreiben. Dieser Name wird in der Attributliste im Admin-Panel angezeigt und kann auch auf dem Frontend angezeigt werden, wenn der Wert dieses Attributs angezeigt wird.
+Geben Sie im Feld **Attributname** den Namen des Attributs ein. Er erscheint in der Attributliste im Manager und kann im Shop zusammen mit dem Attributwert angezeigt werden.
 
 ## Beschreibung
 
-Im Feld Beschreibung können Sie einen Text schreiben, der beim Anzeigen des Wertes dieses Attributs auf dem Frontend angezeigt werden kann.
+Unter **Beschreibung** können Sie einen Text für die Anzeige zusammen mit dem Attributwert im Shop hinterlegen.
 
 ## TYPE_ATTR_*
 

@@ -1,10 +1,10 @@
 # Delivery Widgets
 
-Delivery widgets provide a flexible way to customize the checkout form fields for different delivery methods in sCommerce. Each delivery method can have its own Blade template that renders the necessary form fields.
+Each delivery method can use its own Blade template to display the fields it needs at checkout.
 
 ## Overview
 
-Starting from version 1.x, sCommerce supports customizable delivery widgets through Blade templates. This allows you to:
+Since version 1.x, sCommerce has supported custom Blade widgets for the following tasks.
 
 - Customize checkout forms for each delivery method
 - Create project-specific delivery implementations
@@ -13,24 +13,24 @@ Starting from version 1.x, sCommerce supports customizable delivery widgets thro
 
 ## Template Resolution
 
-Templates are resolved in the following priority order:
+sCommerce checks the following directories in order.
 
-1. **Project views** (highest priority)
+1. **Project templates** (highest priority)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Custom package views**
+2. **sCommercePro templates**
    ```
-   core/custom/packages/seiger/scommerce/views/delivery/{delivery-name}.blade.php
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
    ```
 
-3. **Vendor default** (lowest priority)
+3. **Default sCommerce templates** (lowest priority)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-This allows you to override any delivery template by simply copying it to a higher-priority location.
+To override a delivery template, copy it to the project’s template directory.
 
 ## Available Variables
 
@@ -50,12 +50,12 @@ Array with current checkout data:
 - Other checkout-related information
 
 ### `$settings`
-Array with delivery method settings configured in admin panel:
+This array contains the delivery settings from the manager.
 - Custom settings vary by delivery method
 - Example for courier: `$settings['cities']`, `$settings['info']`
 - Example for pickup: `$settings['locations']`
 
-## Creating Custom Delivery Widget
+## Create a custom delivery widget
 
 ### Step 1: Create Delivery Class
 
@@ -142,7 +142,7 @@ Create a Blade template for your delivery widget:
 
 ### Step 3: Register Delivery Method
 
-The delivery method will be automatically registered when added to the database with the correct class name.
+sCommerce registers the delivery method automatically when you add it to the database with the correct class name.
 
 ## Examples
 
@@ -151,9 +151,9 @@ The delivery method will be automatically registered when added to the database 
 Default template location: `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`
 
 Features:
-- City input with quick city selection
+- City field with quick selection
 - Street, building, apartment fields
-- Receiver selection (self or other person)
+- Choice of recipient (the customer or someone else)
 
 To customize, copy to: `views/delivery/courier.blade.php`
 
@@ -169,30 +169,31 @@ To customize, copy to: `views/delivery/pickup.blade.php`
 
 ### Nova Poshta Integration Example
 
-Example location: `core/custom/packages/seiger/scommerce/views/delivery/nova-poshta.blade.php`
+Example location: `core/custom/packages/seiger/views/sCommercePro/Delivery/nova_post.blade.php`
 
 Features:
 - City autocomplete via Nova Poshta API
-- Warehouse selection based on city
+- Pickup branch selection based on the city
 - Recipient information fields
 - JavaScript integration example
 
 ## Field Naming Convention
 
-Always use the following naming pattern for input fields:
+Use this pattern for input names.
 
 ```html
 name="delivery[{{$delivery['name']}}][field_name]"
 ```
 
-This ensures proper data structure for:
-- Validation processing
-- Order data storage
-- Multi-delivery support
+This structure lets sCommerce perform the following tasks.
+
+- Validate the submitted values.
+- Store the data in the order.
+- Support multiple delivery methods.
 
 ## Using Widgets in Checkout
 
-In your checkout view, simply output the widget:
+Render the widget in your checkout view.
 
 ```blade
 @foreach($deliveries as $delivery)
@@ -212,13 +213,13 @@ In your checkout view, simply output the widget:
 @endforeach
 ```
 
-The `$delivery['widget']` contains the pre-rendered HTML from the delivery method's template.
+`$delivery['widget']` already contains the HTML rendered by the delivery template.
 
 ## Advanced Usage
 
 ### Adding JavaScript
 
-Use `@push('scripts')` directive to add JavaScript for your widget:
+Use the `@push('scripts')` directive to include the widget’s JavaScript.
 
 ```blade
 <div id="delivery-{{$delivery['name']}}">
@@ -275,9 +276,9 @@ DeliveryServiceWidget.init({
 
 1. **Always validate input** - Define validation rules in `getValidationRules()`
 2. **Use translation keys** - Make widgets multilingual with `__('key')`
-3. **Preserve user data** - Use `old()` helper for form repopulation
+3. **Preserve user input** — Use `old()` to restore submitted values.
 4. **Handle errors gracefully** - Check keys in `$settings` before using them
-5. **Keep widgets focused** - One widget = one delivery method
+5. **Keep widgets focused** — Use one widget per delivery method.
 6. **Document your code** - Add comments explaining complex logic
 7. **Test across browsers** - Ensure compatibility with target browsers
 
@@ -285,9 +286,9 @@ DeliveryServiceWidget.init({
 
 ### Widget not displaying
 
-1. Check if template file exists in one of the search paths
-2. Verify delivery method class implements `DeliveryMethodInterface`
-3. Check Laravel logs for rendering errors: `storage/logs/scommerce.log`
+1. Check that the template exists in one of the search paths.
+2. Verify that the delivery class implements `DeliveryMethodInterface`.
+3. Check `storage/logs/scommerce.log` for rendering errors.
 
 ### Validation errors
 
@@ -303,14 +304,14 @@ DeliveryServiceWidget.init({
 
 ## Migration from Hardcoded Forms
 
-If you have existing hardcoded delivery forms in `checkout.blade.php`:
+If your delivery form is embedded in `checkout.blade.php`, migrate it as follows.
 
 1. Create widget template: `views/delivery/{name}.blade.php`
 2. Copy form HTML from checkout to the widget template
 3. Replace hardcoded values with template variables
 4. Update input names to use `delivery[{{$delivery['name']}}][field]` format
-5. Test checkout process thoroughly
-6. Remove old hardcoded form from checkout.blade.php
+5. Test the entire checkout process.
+6. Remove the original form from checkout.blade.php.
 
 ## See Also
 

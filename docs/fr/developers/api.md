@@ -6,23 +6,23 @@ sidebar_position: 7
 
 ## Paquet sCommerce API
 
-sCommerce n'enregistre plus les fournisseurs d'itinéraires `sApi`. Les paramètres d'échange de données pour les catégories, les produits, les ordres, les paiements, les états et les taux de change sont fournis par le paquet `seiger/scommerce-api` distinct.
+sCommerce n’enregistre plus lui-même les fournisseurs de routes `sApi`. Le paquet distinct `seiger/scommerce-api` fournit les points d’accès pour échanger les catégories, produits, commandes, paiements, statuts et taux de change.
 
-Installez `seiger/sapi` et `seiger/scommerce-api` dans le projet lorsque l'intégration API est nécessaire. Le paquet `scommerce-api` possède les métadonnées `extra.sapi.route_providers`, de sorte qu'il peut exposer les paramètres de `/api/v1/*` sans conflit avec le paquet de stockage.
+Si le projet nécessite une intégration par API, installez `seiger/sapi` et `seiger/scommerce-api`. Le paquet `scommerce-api` gère les métadonnées `extra.sapi.route_providers` et peut ainsi exposer les points d’accès `/api/v1/*` sans conflit avec le paquet de la boutique.
 
-## CSRF pour les requêtes de la vitrine
+## Requêtes liées à la session de la boutique
 
 Les requêtes POST vers `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
 `process-order`, `pay-order/{method?}`, `quick-order`, `wishlist`, `vat-display`
 et `container-exchange` exigent le jeton CSRF courant de la session Evo.
-Cela concerne les visiteurs et les clients connectés, avec ou sans suffixe URL.
-Les routes d'intégration séparées `/api/v1/*` conservent leur propre authentification.
+Cette règle s’applique aux invités et aux clients connectés, avec ou sans suffixe d’URL conviviale.
+Ces routes de la boutique sont liées à la session. Les routes d’intégration distinctes `/api/v1/*` ont leur propre mécanisme d’autorisation.
 
-Envoyez `csrf_token()` dans `_token` du corps formulaire/JSON ou dans l'en-tête
+Envoyez `csrf_token()` dans le champ `_token` du formulaire ou du corps JSON, ou dans l’en-tête
 `X-CSRF-TOKEN`, avec le cookie de session. Le jeton du corps est prioritaire.
 Les paramètres URL, un cookie contenant seulement un jeton et `X-Requested-With`
 ne suffisent pas. Un jeton absent ou invalide renvoie un JSON HTTP `403` avec
-`success: false` et `error_code: csrf_token_mismatch` avant l'exécution du traitement.
+`success: false` et `error_code: csrf_token_mismatch` avant l’exécution du traitement.
 Rechargez la page après un changement de jeton ; ne rejouez pas automatiquement
 les opérations refusées.
 
@@ -55,9 +55,9 @@ authentifie le callback.
 
 ### Langue des requêtes de la boutique
 
-Avec **sLang**, la langue provient du préfixe URL (`/en/...`), mais les routes `scommerce/*` n'ont pas de préfixe. Ces itinéraires prennent donc la langue de la page qui a envoyé la demande : d'abord à partir de l'en-tête `X-sCommerce-Locale`, sinon à partir du préfixe de langue d'un même hôte `Referer`. La valeur doit être l'un des langages front-end de sLang ; tout le reste est ignoré et la langue par défaut est utilisée. La commande `lang`, titres de produit dans les réponses de panier et généré des liens puis suivre cette langue.
+Avec **sLang**, le préfixe de l’URL (`/en/...`) détermine la langue de la page. Les routes `scommerce/*` n’ont pas de préfixe. sCommerce vérifie d’abord l’en-tête `X-sCommerce-Locale`. S’il est vide ou si la langue indiquée ne figure pas parmi les langues de la boutique, sCommerce vérifie le préfixe dans `Referer` sur le même hôte. À défaut de langue correspondante, la langue par défaut s’applique. Ce choix détermine le champ `lang` de la commande, les noms des produits dans la réponse du panier et les liens générés.
 
-Les navigateurs envoient un `Referer` d'origine identique avec le chemin par défaut. Si votre site définit un `Referrer-Policy` qui supprime le chemin (`no-referrer`, `origin`, `strict-origin`), envoyez l'en-tête des scripts personnalisés rendus par Blade:
+Pour les requêtes de même origine, le navigateur transmet généralement le chemin dans `Referer`. Si `Referrer-Policy` masque le chemin (`no-referrer`, `origin`, `strict-origin`), ajoutez l’en-tête dans votre script Blade personnalisé.
 
 ```blade
 <script>
@@ -65,33 +65,33 @@ Les navigateurs envoient un `Referer` d'origine identique avec le chemin par dé
 </script>
 ```
 
-Sans sLang, l'en-tête est ignoré.
+Sans sLang, l’en-tête est ignoré.
 
 ## Téléversements CSV
 
-L'import CSV exige sTask 2.3.3 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.
-`storage/stask/uploads` est deprecated pour les téléversements, mais reste autorisé
+L’import CSV exige sTask 2.3.3 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.
+Le répertoire `storage/stask/uploads` est obsolète pour les nouveaux téléversements, mais reste autorisé
 pour les anciens fichiers explicitement enregistrés. Les autres workers migrent séparément.
-Transmettez l'`upload_id` de la réponse de téléversement à l'action `import`.
+Transmettez l’`upload_id` de la réponse de téléversement à l’action `import`.
 Il appartient au gestionnaire connecté, au worker et à une seule tâche. Un chemin
-ou `filename` n'autorise pas l'import. Le lancement et le téléversement exigent
-une session manager et le droit `stask`. Téléversez à nouveau les fichiers anciens
-non enregistrés ou adoptez-les avec du code serveur fiable via `TaskUploadStorage::register()`.
+ou `filename` n’autorise pas l’import. Le lancement et le téléversement exigent
+une session du gestionnaire et le droit `stask`. Téléversez à nouveau les anciens fichiers
+non enregistrés ou enregistrez-les dans du code serveur de confiance via `TaskUploadStorage::register()`.
 
 ```php
 $task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
 ```
 
-Les justificatifs expirent après sept jours. Utilisez un fichier CSV ordinaire dans
+L’enregistrement du téléversement est valable sept jours. Utilisez un fichier CSV ordinaire dans
 l’un des deux répertoires. Le worker refuse les liens symboliques et les fichiers
-modifiés. Il lit le flux ouvert vérifié. Mettez les deux paquets à jour ensemble.
+modifiés. Il lit le fichier via un flux ouvert et vérifié.
 
 sTask accepte les fichiers jusqu’à 100 Mio. Avant l’import dans sCommerce,
 divisez les fichiers de plus de 50 Mio ou de plus de 1 000 000 d’enregistrements
 hors en-tête. Les sauts de ligne entre guillemets font partie du même enregistrement.
 Les options sont vérifiées avant la mise en file puis à l’exécution.
 
-Mettez à jour sTask et sCommerce ensemble. Répétez l’en-tête dans chaque fichier. Il ne compte pas dans la limite des enregistrements.
+Mettez à jour sTask et sCommerce ensemble. Conservez l’en-tête dans chaque partie.
 
 - Pour les deux actions, utilisez un caractère ASCII imprimable ou une tabulation
   pour `delimiter` (par défaut `;`), un caractère ASCII visible pour `enclosure`
@@ -104,14 +104,14 @@ Mettez à jour sTask et sCommerce ensemble. Répétez l’en-tête dans chaque f
 
 ## Personnalisation dans le projet
 
-Les paramètres spécifiques au projet peuvent encore être enregistrés par `core/custom/composer.json` sous `extra.sapi.route_providers`. La découverte sApi donne la priorité aux descripteurs personnalisés par rapport aux descripteurs fournisseurs pour la même clé `{version}/{endpoint}`.
+Vous pouvez toujours enregistrer les points d’accès propres au projet via `core/custom/composer.json` dans la section `extra.sapi.route_providers`. Pour une même clé `{version}/{endpoint}`, sApi privilégie les descripteurs personnalisés lors de la détection des routes.
 
 ## Nouvelle tentative de paiement d’une commande enregistrée
 
 `POST /scommerce/pay-order/{method?}` exige le jeton CSRF de la session et la clé opaque `order` de la commande. Son ID numérique ne suffit pas. Si `user_id > 0`, le propriétaire doit être connecté à la boutique. Pour un invité, la clé donne accès à sa commande. Si la commande est introuvable, supprimée, ambiguë ou inaccessible, le serveur renvoie `404` avant tout appel au prestataire.
 
-L’instance enregistrée dans `payment_info.method` fait foi. Toute différence dans l’URL ou dans `payment_method` entraîne une réponse `409`. Le serveur prépare `order`, `payment`, `payment_method` et `checkout_context` à partir de la commande enregistrée. Le client ne peut remplacer ni `cost`, `products`, `currency`, `payment_info` ou `payment_request`, ni le propriétaire, les coordonnées ou le mode de test. Les champs arbitraires de la requête ne parviennent pas à `processPayment()`.
+Le mode de paiement provient de `payment_info.method`. Si l’URL ou le champ `payment_method` du corps de la requête désigne une autre instance configurée, le serveur renvoie `409`. La passerelle reçoit la commande enregistrée avec les valeurs de `order`, `payment`, `payment_method` et `checkout_context` établies côté serveur. Les tentatives de modification de `cost`, `products`, `currency`, `payment_info`, `payment_request`, du propriétaire, du téléphone, des métadonnées ou des indicateurs de test et de production n’affectent pas les données de paiement. Aucun champ arbitraire du client n’est transmis à `processPayment()`.
 
-Les paiements reçus, remboursés, contestés ou en attente de vérification ne déclenchent aucun nouvel encaissement. Une somme reçue ou réservée bloque un nouveau paiement intégral. Seules les méthodes implémentant `InstallmentPaymentMethodInterface` peuvent prélever le solde ou l’échéance exigible. Rapprochez les anciens paiements partiels et autorisations de montant inconnu. Le serveur renvoie `409` si rien n’est dû et `422` si l’échéancier est incompatible. Les codes d’erreur, y compris `503`, sont conservés. La réponse d’erreur exclut les associations internes et les URL.
+Les opérations payées, remboursées, contestées ou non confirmées ne déclenchent aucun nouveau paiement. Si des fonds sont déjà reçus ou réservés, le montant total n’est pas demandé à nouveau. Seuls les modes qui implémentent `InstallmentPaymentMethodInterface` autorisent les paiements partiels. Le registre détermine la prochaine échéance et le solde exact. Les anciens paiements partiels ou autorisations de montant inconnu nécessitent un rapprochement. Un solde indisponible donne `409` et un échéancier non pris en charge donne `422`. La réponse HTTP conserve le code de refus ou le code `503` de la passerelle. En cas d’échec, elle contient uniquement les champs d’erreur, sans association interne ni URL.
 
 La passerelle verrouille la ligne, vérifie à nouveau la commande et réutilise la tentative. Avant l’appel externe, enregistrez une réservation durable ou utilisez l’idempotence documentée par le prestataire. `payOrder()` ne place pas l’appel bancaire dans une transaction susceptible d’annuler la réservation. Les résultats hors ligne `true` et `false` sont convertis en tableaux.

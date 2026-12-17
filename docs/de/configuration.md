@@ -1,10 +1,10 @@
 # Konfiguration
 
-Für ältere Preise braucht sCommerce keine Konfiguration. Installieren Sie sPricing und aktive Preisarten für Kontextpreise. Ohne sPricing bleiben bestehende Felder und Abläufe unverändert.
+Für einen einfachen Produktkatalog benötigt sCommerce keine Konfiguration. Um dynamische Preise zu nutzen, installieren Sie sPricing und legen Sie die entsprechenden aktiven Preisarten an. Ohne sPricing funktionieren alle bisherigen Preisfelder und Abläufe weiter.
 
 ## Lagerbestand
 
-Seit 1.4.0 kann sCommerce bei Bestellungen den Bestand reduzieren. Die Optionen finden Sie in den Produkteinstellungen neben **Menge**.
+Seit 1.4.0 kann sCommerce bei Bestellungen den Bestand reduzieren. Die Optionen finden Sie in den Produkteinstellungen neben **Lagerbestand**.
 
 | Einstellung | Werte | Standard |
 |---|---|---|
@@ -17,4 +17,4 @@ Seit 1.4.0 kann sCommerce bei Bestellungen den Bestand reduzieren. Die Optionen 
 - `s_orders.inventory_committed_at` kennzeichnet Bestellungen mit abgebuchtem Bestand. `meta.inventory` enthält die abgebuchten Mengen.
 - Die Abbuchung erfolgt nach dem Speichern der Bestellung unabhängig von Ereignis-Listenern. Der ausgeblendete sTask-Prozess **Bestandsabgleich** wiederholt fehlgeschlagene Ab- und Rückbuchungen alle 15 Minuten.
 - Wenn das ERP bereits um offene Bestellungen bereinigte Bestände liefert, wählen Sie `none`, um doppelte Abzüge zu vermeiden. Ein eingebundener Bestandsanbieter kann Ab- und Rückbuchungen direkt im ERP durchführen. Siehe [Bestandsereignisse](developers/events.md#bestandsereignisse).
-- Die Einstellungen zeigen eine Warnung an, wenn die Abbuchung bei deaktivierter Mengenverwaltung aktiv ist oder Migrationen fehlen.
+- Eine Warnung erscheint, wenn die Bestandsabbuchung bei deaktivierter Bestandsführung eingeschaltet ist oder Migrationen fehlen.

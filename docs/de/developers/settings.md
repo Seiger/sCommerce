@@ -8,11 +8,11 @@ sidebar_position: 7
 
 `sCommerce::config('basic.catalog_root')`
 
-Die Katalogwurzel wird von `basic.catalog_root` in `core/custom/config/seiger/settings/sCommerce.php` gelesen. Die Einstellungen des Speichern-Managers schreiben den alten `scom_catalog_root`-Schlüssel nicht in `system_settings`.
+Diese Einstellung enthält die ID der Seite, die als Stammkategorie des sCommerce-Produktkatalogs dient. sCommerce liest den Wert aus `basic.catalog_root` in `core/custom/config/seiger/settings/sCommerce.php`. Beim Speichern der Einstellungen im Manager wird der veraltete Schlüssel `scom_catalog_root` nicht mehr in `system_settings` geschrieben.
 
 ### Den Katalog-Root setzen
 
-Geben Sie in **Commerce → Einstellungen** die ID einer aktiven Kategorie in **Katalogwurzel** ein und speichern Sie. Zuweisen Sie Produkte zu dieser Kategorie oder ihren Nachkommen. Das Ändern der Wurzel kann ändern, welche Produkte auf der Website erscheinen.
+Geben Sie unter **Commerce → Einstellungen** im Feld **Katalogwurzel** die ID einer aktiven Kategorie ein und speichern Sie die Änderung. Ordnen Sie Produkte dieser Kategorie oder ihren Unterkategorien zu. Eine Änderung der Katalogwurzel kann beeinflussen, welche Produkte auf der Website erscheinen.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
@@ -21,9 +21,9 @@ $products = sCommerce::getCategoryProducts(24, $catalogRoot);
 
 ## Einstellungen im Manager speichern
 
-`sCommerceController::updateFileConfigs()` und `updateCurrenciesConfigs()` behalten das bestehende PHP-Array-Konfigurationsformat in `core/custom/config/seiger/settings/sCommerce.php` und `sCommerceCurrencies.php`. Werte können verschachtelte Arrays, Strings, Booleans, Integers, Finite Floats oder null sein; Objekte, Ressourcen und Nesting tiefer als 32 Levels werden abgelehnt. Benutzerdefinierte Tasten in unterstützten Einstellungen Abschnitte bleiben wörtliche Daten. Unbezogene Request-Abschnitte werden ignoriert, und eine Request ohne anerkannte Einstellungen ersetzt die Datei nicht.
+`sCommerceController::updateFileConfigs()` und `updateCurrenciesConfigs()` speichern PHP-Arrays in `core/custom/config/seiger/settings/sCommerce.php` und `sCommerceCurrencies.php`. Zulässig sind verschachtelte Arrays, Zeichenfolgen, boolesche Werte, Ganzzahlen, endliche Gleitkommazahlen und null. Objekte, Ressourcen und mehr als 32 Verschachtelungsebenen werden abgelehnt. Eigene Schlüssel in unterstützten Abschnitten werden als Daten behandelt. Andere Abschnitte der Anfrage werden ignoriert. Eine Anfrage ohne erkannte Einstellungen ersetzt die Datei nicht.
 
-Jeder Speicher schreibt eine komplette temporäre Datei in das Einstellungsverzeichnis und benennt sie dann über das Ziel. Ein fehlgeschlagenes Schreiben oder Ersetzen wirft eine Ausnahme auf und behält die vorherige Datei. Der Benutzer PHP benötigt die Berechtigung, Dateien in diesem Verzeichnis zu erstellen und umzubenennen. Auf POSIX-Dateisystemen verwenden neue Dateien den Modus `0640`; bestehende strengere Lese-/Schreibberechtigungen werden beibehalten. Symlink-Ziele werden abgelehnt.
+Beim Speichern wird zunächst der gesamte Inhalt in eine temporäre Datei im Einstellungsverzeichnis geschrieben. Anschließend wird diese in die Zieldatei umbenannt. Schlägt das Schreiben oder Ersetzen fehl, wird eine Ausnahme ausgelöst und die bisherige Datei bleibt erhalten. Der PHP-Benutzer benötigt Rechte zum Anlegen und Umbenennen von Dateien in diesem Verzeichnis. Auf POSIX-Dateisystemen erhalten neue Dateien die Rechte `0640`. Bestehende strengere Lese- und Schreibrechte bleiben erhalten. Symbolische Links als Ziel werden abgelehnt.
 
 ### Einstellungen lesen
 

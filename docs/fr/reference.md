@@ -1,13 +1,13 @@
 # Référence des prix
 
-`sPriceResolver` fournit des champs d'affichage cohérents pour toutes les surfaces sCommerce. Les événements existants `sCommerce.ResolveProductPriceMode` et `sCommerce.ResolveProductPrice` restent pris en charge pour les dépassements de projet.
+`sPriceResolver` renvoie les mêmes champs d’affichage des prix dans toutes les interfaces de sCommerce. Les événements `sCommerce.ResolveProductPriceMode` et `sCommerce.ResolveProductPrice` permettent au projet de redéfinir les règles de tarification.
 
-Priorité: prix sPricing personnel ou cumulatif applicable, puis prix promotionnel, puis prix de base. L'ancien prix est le prix à partir duquel l'escompte effectif a été accordé.
+Le tarif personnalisé ou lié au cumul des achats fourni par sPricing est prioritaire s’il s’applique. Viennent ensuite le prix promotionnel, puis le prix de base. L’ancien prix affiché est celui sur lequel la remise a réellement été calculée.
 
 ## Événements
 
-Contrats complets et exemples: [Événements sCommerce](developers/events.md).
+Consultez les [événements de sCommerce](developers/events.md) pour le contrat complet et des exemples.
 
-- `sCommerce.CheckoutValidationRules` — Règles de départ par référence (`data`, `rules`); ajouter, remplacer ou supprimer les règles.
-- `sCommerce.ResolveProductPriceMode` — Mode de prix du produit (`product`, `optionId`, `priceMode`); la première chaîne non vide sélectionne `auto` ou `wholesale`.
-- `sCommerce.ResolveProductPrice` — Prix des produits (`product`, `optionId`, `priceMode`, `currency`, `pricing`); la première réponse numérique ou de tableau prime le prix. sPricing écoute cet événement.
+- `sCommerce.CheckoutValidationRules` transmet le tableau des règles de validation de la commande par référence (`data`, `rules`). Vous pouvez ajouter, remplacer et supprimer des règles.
+- `sCommerce.ResolveProductPriceMode` — Mode de prix du produit (`product`, `optionId`, `priceMode`) ; la première chaîne non vide sélectionne `auto` ou `wholesale`.
+- `sCommerce.ResolveProductPrice` détermine le prix du produit (`product`, `optionId`, `priceMode`, `currency`, `pricing`). Le premier nombre ou tableau renvoyé remplace le prix. sPricing écoute cet événement.

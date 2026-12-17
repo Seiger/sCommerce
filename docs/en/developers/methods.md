@@ -24,7 +24,7 @@ $product = sCommerce::getProductByAlias('my-product-alias');
 
 ### getCategoryProducts
 
-List products by page size, category and language.
+List products in the specified category.
 
 ```php
 $products = sCommerce::getCategoryProducts(5, 10, 'uk');
@@ -61,7 +61,7 @@ $friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
 
 ### getTreeActiveCategories
 
-Build a category tree in the current language. With **sLang**, you can also request translated template variables.
+Build a category tree recursively, including subcategories. With **sLang** installed, the method automatically uses the current language. It can also load template variables.
 
 ```php
 $category = sCommerce::getTreeActiveCategories(10, 5, ['menu_main', 'menu_footer']);

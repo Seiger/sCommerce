@@ -28,7 +28,7 @@ Le paquet gère `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` et `data-sc-
 ```html
 <div>
   <input type="number" value="1" min="1">
-  <button type="button" data-sc-buy="123">Buy</button>
+  <button type="button" data-sc-buy="123">Acheter</button>
 </div>
 ```
 
@@ -43,12 +43,12 @@ sCommerce.onWishlist = (data) => console.log(data);
 ## Guides
 
 - [Processus de développement](./workflow.md)
-- [Catalogue API](./integration.md)
+- [API du catalogue](./integration.md)
 - [API / sApi](./api.md)
 - [Événements](./events.md)
 - [Taux de change](./currencies.md)
 - [Paiement](./payments/index.md)
 - [Livraison](./delivery-widgets.md)
-- [CSV importation et exportation](../admin/import-export.md)
+- [Importation et exportation CSV](../admin/import-export.md)
 
-Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentification, profil client et prestataires de paiement/livraison relèvent du projet ou des extensions.
+Le guide d’intégration de l’API présente sApi et le paquet distinct sCommerce API. Le projet ou les paquets d’intégration ajoutent l’authentification et le profil du client, les passerelles de paiement externes et les prestataires de livraison.

@@ -2,11 +2,11 @@
 
 > Version 1.5.0 is planned and unreleased. See the [API release policy](../developer-guide.md).
 
-Delivery widgets provide a flexible way to customize the checkout form fields for different delivery methods in sCommerce. Each delivery method can have its own Blade template that renders the necessary form fields.
+Each delivery method can use its own Blade template to display the fields it needs at checkout.
 
 ## Overview
 
-Starting from version 1.x, sCommerce supports customizable delivery widgets through Blade templates. This allows you to:
+Since version 1.x, sCommerce has supported custom Blade widgets for the following tasks.
 
 - Customize checkout forms for each delivery method
 - Create project-specific delivery implementations
@@ -15,19 +15,24 @@ Starting from version 1.x, sCommerce supports customizable delivery widgets thro
 
 ## Template Resolution
 
-Templates are resolved in the following priority order:
+sCommerce checks the following directories in order.
 
-1. **Project views** (highest priority)
+1. **Project templates** (highest priority)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Vendor default** (lowest priority)
+2. **sCommercePro templates**
+   ```
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
+   ```
+
+3. **Default sCommerce templates** (lowest priority)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-This allows you to override any delivery template by simply copying it to your project's views directory.
+To override a delivery template, copy it to the project’s template directory.
 
 ## Available Variables
 
@@ -47,12 +52,12 @@ Array with current checkout data:
 - Other checkout-related information
 
 ### `$settings`
-Array with delivery method settings configured in admin panel:
+This array contains the delivery settings from the manager.
 - Custom settings vary by delivery method
 - Example for courier: `$settings['cities']`, `$settings['info']`
 - Example for pickup: `$settings['locations']`
 
-## Creating Custom Delivery Widget
+## Create a custom delivery widget
 
 ### Step 1: Create Delivery Class
 
@@ -85,7 +90,7 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function calculateCost(array $order): float
     {
-        return 50.00; // In getCostCurrency(): the currency of the method's settings row
+        return 50.00; // In the currency returned by getCostCurrency() for this method’s settings
     }
 
     public function defineFields(): array
@@ -139,7 +144,7 @@ Create a Blade template for your delivery widget:
 
 ### Step 3: Register Delivery Method
 
-The delivery method will be automatically registered when added to the database with the correct class name.
+sCommerce registers the delivery method automatically when you add it to the database with the correct class name.
 
 ## Examples
 
@@ -148,9 +153,9 @@ The delivery method will be automatically registered when added to the database 
 Default template location: `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`
 
 Features:
-- City input with quick city selection
+- City field with quick selection
 - Street, building, apartment fields
-- Receiver selection (self or other person)
+- Choice of recipient (the customer or someone else)
 
 To customize, copy to: `views/delivery/courier.blade.php`
 
@@ -166,20 +171,21 @@ To customize, copy to: `views/delivery/pickup.blade.php`
 
 ## Field Naming Convention
 
-Always use the following naming pattern for input fields:
+Use this pattern for input names.
 
 ```html
 name="delivery[{{$delivery['name']}}][field_name]"
 ```
 
-This ensures proper data structure for:
-- Validation processing
-- Order data storage
-- Multi-delivery support
+This structure lets sCommerce perform the following tasks.
+
+- Validate the submitted values.
+- Store the data in the order.
+- Support multiple delivery methods.
 
 ## Using Widgets in Checkout
 
-In your checkout view, simply output the widget:
+Render the widget in your checkout view.
 
 ```blade
 @foreach($deliveries as $delivery)
@@ -199,13 +205,13 @@ In your checkout view, simply output the widget:
 @endforeach
 ```
 
-The `$delivery['widget']` contains the pre-rendered HTML from the delivery method's template.
+`$delivery['widget']` already contains the HTML rendered by the delivery template.
 
 ## Advanced Usage
 
 ### Adding JavaScript
 
-Use `@push('scripts')` directive to add JavaScript for your widget:
+Use the `@push('scripts')` directive to include the widget’s JavaScript.
 
 ```blade
 <div id="delivery-{{$delivery['name']}}">
@@ -262,9 +268,9 @@ DeliveryServiceWidget.init({
 
 1. **Always validate input** - Define validation rules in `getValidationRules()`
 2. **Use translation keys** - Make widgets multilingual with `__('key')`
-3. **Preserve user data** - Use `old()` helper for form repopulation
+3. **Preserve user input** — Use `old()` to restore submitted values.
 4. **Handle errors gracefully** - Check if settings exist before using them
-5. **Keep widgets focused** - One widget = one delivery method
+5. **Keep widgets focused** — Use one widget per delivery method.
 6. **Document your code** - Add comments explaining complex logic
 7. **Test across browsers** - Ensure compatibility with target browsers
 
@@ -272,9 +278,9 @@ DeliveryServiceWidget.init({
 
 ### Widget not displaying
 
-1. Check if template file exists in one of the search paths
-2. Verify delivery method class implements `DeliveryMethodInterface`
-3. Check Laravel logs for rendering errors: `storage/logs/scommerce.log`
+1. Check that the template exists in one of the search paths.
+2. Verify that the delivery class implements `DeliveryMethodInterface`.
+3. Check `storage/logs/scommerce.log` for rendering errors.
 
 ### Validation errors
 
@@ -290,14 +296,14 @@ DeliveryServiceWidget.init({
 
 ## Migration from Hardcoded Forms
 
-If you have existing hardcoded delivery forms in `checkout.blade.php`:
+If your delivery form is embedded in `checkout.blade.php`, migrate it as follows.
 
 1. Create widget template: `views/delivery/{name}.blade.php`
 2. Copy form HTML from checkout to the widget template
 3. Replace hardcoded values with template variables
 4. Update input names to use `delivery[{{$delivery['name']}}][field]` format
-5. Test checkout process thoroughly
-6. Remove old hardcoded form from checkout.blade.php
+5. Test the entire checkout process.
+6. Remove the original form from checkout.blade.php.
 
 ## Shipments and tracking (API + events)
 
@@ -345,9 +351,9 @@ Rules:
 - Reaching `shipped`, `in_transit` or `delivered` without a date sets `shipped_at` to now; `delivered` also sets `delivered_at`.
 - **Items** refer to order lines by `line` (the index in `s_orders.products`) and/or `line_key`. `product_id` and `sku` are optional and checked against the line. Quantities are positive integers; the same line listed twice is summed. Lines with `requires_shipping = false` (services) cannot be shipped. `items = null` ships the whole order and cannot be combined with other active shipments of the order.
 - The shipped quantities of active shipments (all except `failed`, `returned` and `canceled`) cannot exceed the ordered quantities.
-- Lines of products sold by measure are shipped in base units (grams, millimetres, millilitres). When an actual quantity is set, it replaces the ordered quantity for coverage. Use the line's `line_weight` (grams for the whole line) instead of `weight × quantity`; see [Measured quantities](measured-quantities.md#order-lines).
+- Lines of products sold by measure are shipped in base units (grams, millimeters, milliliters). When an actual quantity is set, it replaces the ordered quantity for coverage. Use the line's `line_weight` (grams for the whole line) instead of `weight × quantity`; see [Measured quantities](measured-quantities.md#order-lines).
 - Canceling a sent parcel is a correction: its quantities are released, `metadata.voided_after` records the previous status, a warning is logged, and the order status is not moved back.
-- Errors: `InvalidArgumentException` for invalid data, `Seiger\sCommerce\Shipping\ShipmentConflictException` when the reference belongs to another order or the quantities exceed or overlap the order.
+- Invalid data raises `InvalidArgumentException`. A reference belonging to another order, quantities above the ordered amount or quantities overlapping another shipment for this order raise `Seiger\sCommerce\Shipping\ShipmentConflictException`.
 - Writes lock the order row. A concurrent insert of the same reference is detected and applied to the existing shipment.
 
 Open an [event scope](events.md#event-scope) with your own `source` and `integrationActor` so that your listeners can ignore the echo of your own writes.
@@ -374,12 +380,12 @@ Order templates and notification e-mails can show it without new code. Other `de
 
 Off by default. Turn on **Order status from shipments** in *Settings → Orders* (`shipping.sync_order_status = 1`) when sCommerce should set the order status:
 
-- **Delivered** when all shipped products are covered by delivered parcels; otherwise **Shipped** when they are covered by sent parcels (`shipped`, `in_transit` or `delivered`).
-- Only lines that require shipping count. An order of services only is never shipped or delivered by shipments.
-- **Partial shipments** (`shipping.partial_policy`): `on_complete` (default) waits for all parcels; `on_first` sets **Shipped** with the first sent parcel. **Delivered** always needs all quantities, so one delivered parcel never settles a cash-on-delivery order early.
+- sCommerce sets **Delivered** when delivered parcels cover the full quantity of every product that requires shipping. Otherwise, it sets **Shipped** once sent parcels cover those quantities (`shipped`, `in_transit` or `delivered`).
+- Only lines that require shipping count. Shipments cannot change a service-only order to shipped or delivered.
+- **Partial shipments** (`shipping.partial_policy`) control when the order becomes **Shipped**. The default, `on_complete`, waits for all parcels. With `on_first`, the first parcel sent is enough. **Delivered** always requires the full quantities. This prevents a single delivered parcel from triggering early settlement of a cash-on-delivery order.
 - The status never moves back and is never changed from **Completed** or a later status (canceled, on hold, returns, failed). The change is recorded in the order history by the system user and dispatches the usual order events, so offline settlement on **Delivered** works as for a manual status change.
 
-Leave it off when an ERP or another integration sets the order status; exactly one component should set it.
+Leave this option off if an ERP or another integration sets the order status. Only one component should control it.
 
 ### Events
 
@@ -387,7 +393,7 @@ Every change dispatches `sCommerce.ShipmentUpdated` after commit. See [Events](e
 
 ## Calculated checkout delivery quotes
 
-Since 1.5.0, `sCheckout::getDeliveries()` and `sCheckout::getDelivery($name)` include:
+In the planned 1.5.0 release, `sCheckout::getDeliveries()` and `sCheckout::getDelivery($name)` include the following fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -400,19 +406,19 @@ $delivery = sCheckout::getDelivery('courier');
 // $delivery['cost'] === 3.75; $delivery['currency'] === 'EUR';
 ```
 
-Display these fields together; do not convert a configured tariff again in the frontend. Provider amounts use optional `getCostCurrency()` (the method row's currency for `BaseDeliveryMethod`), or the main shop currency for older interface-only methods. Negative/non-finite amounts before or after conversion become zero. Provider exceptions propagate; an unavailable quote is not replaced with a free tariff.
+Display the amount and currency together. Converting the rate again on the storefront would apply the conversion twice. The optional `getCostCurrency()` method supplies the original currency. For `BaseDeliveryMethod`, this is the currency stored on the method record. Older methods that implement only the interface use the store’s main currency. Negative values, infinity and NaN count as zero whether they occur before or after conversion. Provider exceptions propagate to the caller. An unavailable quote does not qualify for free delivery.
 
-The list retains its widget HTML; the single response omits it. Other provider settings stay flat, but cannot override `name`, `title`, `description`, `widget`, `cost` or `currency`.
+The list includes the widget HTML. The single-method response omits it. Other provider settings remain at the top level and cannot override `name`, `title`, `description`, `widget`, `cost` or `currency`.
 
-Previews do not select a method or update checkout/session state. The selected method uses admitted current address fields. Another method starts with its own empty delivery branch, as a real method switch would; the old method's address is never reused. Missing fields allow a base quote when supported by the provider, while invalid present fields are rejected. Methods must support incomplete address previews without creating shipments. Non-shipping carts return zero without invoking carrier pricing.
+Previewing a quote leaves the selected method, checkout and session unchanged. The selected method uses the current validated address fields. A different method starts with its own empty delivery data, just as it would after a real switch. It never inherits the previous address. A provider may return a base rate for an incomplete address, but invalid submitted fields are rejected. Methods must support previews with incomplete addresses without creating shipments. If the cart requires no shipping, the quote is zero and sCommerce skips carrier pricing.
 
-After an address change, call `setOrderData()` and fetch the list or single quote again. These are checkout facade methods, not new HTTP routes. `set-order-data` still supplies the server-calculated delivery cost and root checkout currency. Final submission always refreshes the authoritative cart, validates the full address and recalculates delivery; a changed cart/currency can require the existing `cart_changed` retry instead of charging the stale preview.
+After changing the address, call `setOrderData()` and request the list or a single quote again. These are methods on the checkout facade. No new HTTP routes are required. The `set-order-data` response still includes the delivery cost calculated on the server and the checkout currency at the top level. At final submission, sCommerce refreshes the cart from server data, validates the full address and recalculates delivery. A change to the cart or currency may require a retry after `cart_changed` to avoid charging an outdated quote.
 
 For metadata-only lookups, use `sCheckout::getDeliveries(false)`: it omits `cost`/`currency` and makes no carrier pricing call. The manager order list, printing and CSV export use this mode. Shipment creation, courier field formats and tracking APIs are unchanged.
 
 ## Courier address contract
 
-Since 1.5.0, the shipped Courier widget and validator use the same address names under `delivery.courier`:
+In the planned 1.5.0 release, the built-in Courier widget and validator use the same field names under `delivery.courier`.
 
 | Fields | Accepted values |
 | --- | --- |
@@ -423,7 +429,7 @@ Since 1.5.0, the shipped Courier widget and validator use the same address names
 | `first_name`, `last_name`, `phone` | Required at final submit when `receiver=other`; otherwise optional. Names allow 255 characters, phone 32, including common display separators. |
 | `middle_name` | Optional Unicode text up to 255 characters. |
 
-The standard widget still asks for city/street with HTML `required`; the backend retains optional address fields for legacy integrations. Integrations may add stricter destination requirements through the checkout validation event. Multi-step updates allow selecting another receiver before filling missing contacts, but final checkout rejects incomplete explicit alternate-recipient data. The widget restores the selected receiver and submitted contacts; `self` does not show or require alternate contacts merely because it is a nonempty radio value.
+The built-in widget marks city and street as `required` in HTML. The server keeps those fields optional for older integrations. You can impose stricter address requirements through the checkout validation event. In a multi-step form, customers may select another recipient before entering their contact details. Final submission requires complete details for that recipient. The widget restores the selection and submitted contacts. Selecting `self` neither displays nor requires another recipient’s details.
 
 Scheduling values have these exact formats:
 
@@ -433,11 +439,11 @@ Scheduling values have these exact formats:
 | `time` | `HH:mm` | `YYYY-MM-DD HH:mm` |
 | `datetime` | `YYYY-MM-DDTHH:mm` | `YYYY-MM-DD HH:mm` |
 
-These are local wall-clock values: no timezone conversion, offset inference, automatic merging or storage reformatting is performed. Empty/null values are optional; invalid calendar dates, invalid times, free-form phrases and timezone offsets are rejected.
+These values represent local dates and times. sCommerce stores them without converting time zones, inferring offsets, combining fields or changing the format. Empty values and null are allowed. Invalid dates or times, free text and time zone offsets are rejected.
 
 The widget prefers explicit Courier fields, including empty/null values, then legacy `recipient_region`, `recipient_city`, `recipient_street`, `recipient_build`, `recipient_room`, `recipient_zip`, then `user.address`. Legacy keys retain their names in stored orders. Profile `country/state/city/street/build/room/zip` fields remain supported. Courier city pricing follows the same canonical/legacy/profile precedence; explicitly clearing the delivery city suppresses the profile fallback.
 
-All actual widget input names have validation rules, including country/state/postal code, receiver and phone. Setter validation messages use matching bracketed input names such as `delivery[courier][time]` and `user[address][zip]`. Accepted address values pass through the existing protected delivery projection, session and final order write. Rejected input leaves the checkout unchanged. Existing orders are not rewritten, and project widget overrides need their own update to restore the new fields and receiver state.
+Every input in the built-in widget has a validation rule, including country, state, postal code, recipient and phone. Validation messages from the setter use the corresponding bracketed field names, such as `delivery[courier][time]` and `user[address][zip]`. Accepted fields pass through the existing delivery filter into the session and the saved order. Rejected values leave checkout unchanged. Existing orders are unchanged. If your project overrides the widget, update the override to restore the new fields and the selected recipient.
 
 ## See Also
 

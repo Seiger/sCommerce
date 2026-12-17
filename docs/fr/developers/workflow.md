@@ -15,7 +15,7 @@ sidebar_position: 1
 
 ## Installation
 
-Exécutez ces commandes à la racine du projet Evolution CMS installé. Vérifiez les fichiers à publier avant de remplacer les personnalisations du projet. N’utilisez `--force` qu’après cette vérification.
+Exécutez ces commandes dans le projet Evolution CMS installé. Vérifiez les fichiers publiés avant de remplacer les personnalisations locales. N’utilisez `--force` qu’en cas de nécessité.
 
 ```bash
 cd core
@@ -34,12 +34,12 @@ use Illuminate\Support\Str;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 
-$categoryId = 123; // An existing category resource in this project.
+$categoryId = 123; // Ressource de catégorie existante dans le projet.
 $locale = evo()->getLocale();
 $product = DB::transaction(function () use ($categoryId, $locale) {
     $product = new sProduct();
     $product->uuid = (string) Str::uuid();
-    $product->alias = 'example-product'; // Use a unique alias.
+    $product->alias = 'example-product'; // Utilisez un alias unique.
     $product->sku = 'EXAMPLE-001';
     $product->published = 1;
     $product->availability = sProduct::AVAILABILITY_IN_STOCK;
@@ -51,8 +51,8 @@ $product = DB::transaction(function () use ($categoryId, $locale) {
     $text = new sProductTranslate();
     $text->product = $product->id;
     $text->lang = $locale;
-    $text->pagetitle = 'Example product';
-    $text->content = '<p>Product description.</p>';
+    $text->pagetitle = 'Produit d’exemple';
+    $text->content = '<p>Description du produit.</p>';
     $text->save();
 
     $scope = evo()->getConfig('check_sMultisite', false)
@@ -89,10 +89,10 @@ sCommerce.onWishlist = (data) => console.log(data);
 
 ## Guides
 
-- [Catégories primaires et autres catégories](../admin/products.md)
-- [CSV importation et exportation](../admin/import-export.md)
+- [Catégorie principale et catégories supplémentaires](../admin/products.md)
+- [Importation et exportation CSV](../admin/import-export.md)
 - [Événements](./events.md)
 - [Paiement](./payments/index.md)
 - [API / sApi](./api.md)
 
-Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentification, profil client et prestataires de paiement/livraison relèvent du projet ou des extensions.
+Le guide d’intégration de l’API présente sApi et le paquet distinct sCommerce API. Le projet ou les paquets d’intégration ajoutent l’authentification et le profil du client, les passerelles de paiement externes et les prestataires de livraison.

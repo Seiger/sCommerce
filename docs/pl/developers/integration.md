@@ -4,13 +4,13 @@ title: Integracja
 sidebar_position: 6
 ---
 
-Zintegruj funkcje sCommerce z kodem używając poniższych przykładów.
+Poniższe przykłady pokazują, jak korzystać z sCommerce w kodzie projektu.
 
 ## Drzewo podkategorii
 
-Aby uzyskać żądaną kategorię wraz z podkategoriami, należy zastosować metodę rekurencyjnej konstrukcji drzewa kategorii `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)`.
+Aby pobrać wybraną kategorię wraz z podkategoriami, użyj metody rekurencyjnie budującej drzewo kategorii `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)`.
 
-Metoda ta zwróci wyszukiwaną kategorię wraz z rekurencyjnie skonstruowanymi podkategoriami. Głębokość osadu zależy od parametru `$dept` (domyślnie 10). Gdy pakiet **sLang** jest zainstalowany, bieżące położenie jest stosowane automatycznie i możesz żądać wartości TV przy użyciu trzeciego argumentu.
+Metoda zwraca wskazaną kategorię i całe drzewo jej podkategorii do głębokości określonej parametrem `$dept` (domyślnie 10). Gdy zainstalowano **sLang**, automatycznie stosuje bieżący język, a jako trzeci argument możesz przekazać listę zmiennych szablonu (TV).
 
 ```php
  Seiger\sCommerce\Models\sCategory {#1902 ▼
@@ -59,26 +59,26 @@ class CategoryController extends BaseController
         $this->data['category'] = sCommerce::getTreeActiveCategories(
             evo()->documentIdentifier,
             10,
-            ['menu_main', 'menu_footer'] // optional TV list
+            ['menu_main', 'menu_footer'] // opcjonalna lista zmiennych szablonu (TV)
         );
         ...
     }
 }
 ```
 
-#### Argumentuje metodę getTreeActiveCategories()
+#### Argumenty metody getTreeActiveCategories()
 
-Z powyższego przykładu:
+W powyższym przykładzie metoda przyjmuje następujące argumenty.
 
-`evo()->documentIdentifier` - ID kategorii, dla której chcesz pobrać dane. Liczba całkowita.
+`evo()->documentIdentifier` — identyfikator kategorii, której dane chcesz pobrać. Typ — liczba całkowita.
 
-`10` - Głębokość gniazdowania, aby uzyskać podkategorie. Liczba całkowita. Domyślny 10.
+`10` — głębokość zagnieżdżenia pobieranych podkategorii. Podaj liczbę całkowitą, domyślnie 10.
 
-`['menu_main', 'menu_footer']` *(opcjonalne)* – Array z nazwami TV, które powinny być dołączone do każdej kategorii po instalacji **sLang**. Domyślnie do pustej tablicy.
+`['menu_main', 'menu_footer']` *(opcjonalnie)* — tablica nazw TV do dodania do każdej kategorii. Wymaga **sLang**. Domyślnie jest to pusta tablica.
 
-#### Zastosuje wynik wywołania getTreeActiveCategories()
+#### Wykorzystanie wyniku getTreeActiveCategories()
 
-Patrz poniżej przykład użycia wyniku wywołania metody getTreeActiveCategories() w szablonie Blade'a.
+Poniższy przykład pokazuje, jak użyć wyniku getTreeActiveCategories() w szablonie Blade.
 
 ```php
 ...
@@ -98,20 +98,20 @@ Patrz poniżej przykład użycia wyniku wywołania metody getTreeActiveCategorie
 
 ## Produkty według kategorii
 
-Aby uzyskać wszystkie produkty związane z obecną kategorią, wystarczy nazwać pokrewne modele produktów, takie jak:
+Aby pobrać wszystkie produkty z bieżącej kategorii, odwołaj się do powiązanych modeli produktów.
 
 ```php
 ...
 use Seiger\sCommerce\Models\sCategory;
 ...
 $category = sCategory::find(evo()->documentIdentifier);
-$products = $category->products()->count(); // Products count
-$products = $category->products; // Products list
+$products = $category->products()->count(); // Liczba produktów
+$products = $category->products; // Lista produktów
 ```
 
-## Kategoria i produkty podkategorii
+## Produkty z kategorii i jej podkategorii
 
-Aby wyświetlić wszystkie produkty z kategorii głównej i związane z nią podkategorie, musisz użyć metody `getCategoryProducts()`.
+Aby wyświetlić wszystkie produkty z kategorii głównej i jej podkategorii, użyj metody `getCategoryProducts()`.
 
 #### Wywołanie metody getCategoryProducts()
 
@@ -134,11 +134,11 @@ class CategoryController extends BaseController
 
 #### Argumenty i wynik `getCategoryProducts()`
 
-Argumenty to wielkość strony (domyślnie `1000`), kategoria ID (domyślnie kategoria bieżąca), język (domyślnie język bieżący) i głębokość (domyślnie `10`). Przykład wymaga produktów 24 na stronie w `base`. Metoda zwraca paginator. Użyj `$products->items()` dla bieżącej strony i `$products->total()` dla całkowitej liczby.
+Kolejne argumenty to liczba produktów na stronie (domyślnie `1000`), identyfikator kategorii (domyślnie bieżącej), język (domyślnie bieżący) i głębokość (domyślnie `10`). Przykład pobiera po 24 produkty w języku `base`. Metoda zwraca obiekt paginacji. Produkty z bieżącej strony pobierzesz przez `$products->items()`, a łączną liczbę produktów przez `$products->total()`.
 
 ## Atrybut produktu
 
-Możesz uzyskać wartość atrybutu produktu przechodząc jego [klucz](../attributes/index.md#klucz).
+Aby pobrać wartość atrybutu produktu, przekaż jego [klucz](../attributes/index.md#klucz).
 
 #### Wynik attribute()
 
@@ -226,35 +226,35 @@ class SCommerceProductController extends BaseController
 
 ## Migawka pozycji zamówienia
 
-Od 1.4.0 każda nowa linia zamówień (koszyk sklepowy, szybkie zamówienie, edytor menedżerów i powtarzanie zleceń) przechowuje swoją tożsamość w porządku `products` JSON obok istniejących kluczy (`id`, `title`, `price`, `quantity` i innych):
+Od wersji 1.4.0 każda nowa pozycja zamówienia przechowuje dane identyfikacyjne w polu JSON `products` zamówienia obok dotychczasowych kluczy (`id`, `title`, `price`, `quantity` i innych). Dotyczy to koszyka w sklepie, szybkich zamówień, edytora w panelu oraz powtarzanych zamówień.
 
-| Klucz | Rodzaj | Znaczenie |
+| Klucz | Typ | Znaczenie |
 |---|---|---|
-| `line_key` | ciąg | `"{productId}:{optionId}"`, na przykład `"5:3"`; wiersze pozycji podzielonego koszyka dodaj klucz części: `"5:0:lot-11"` |
-| `product_id` | int | identyfikator produktu (taki sam jak `id`) |
-| `option_id` | int | id opcji koszyka; `0` = brak |
-| `sku` | ciąg | efektywna SKU; równa się `product_sku`, chyba że słuchacz `sCommerce.ResolveLineIdentity` ustawi wariant SKU |
-| `product_sku` | ciąg | własny produkt SKU |
-| `gtin` | ciąg znaków lub null | produkt GTIN |
-| `unit_price_net`, `tax_rate` | float lub null | posiadaczy punktów podatkowych, napełnionych tylko przez procedur obsługi `sCommerce.ResolveOrderTaxes` |
-| `requires_shipping` | bool | linia jest wysyłana |
-| `tracks_inventory` | bool | liczba wierszy w stosunku do stanu inwentarza |
-| `retail_excise_rate`, `retail_excise_amount` | float | tylko w liniach z podatkiem detalicznym: jego stawka i kwota wliczona w całość linii, dla odbioru |
-| `deposit_unit`, `exchange_quantity`, `deposit_quantity`, `deposit_amount`, `deposit_returnable`, `deposit_terms`, `deposit_returned_quantity` | mieszana | tylko na liniach z zwróconym depozytem kontenerowym, patrz [Kaucje za opakowania zwrotne](payments/index.md#kaucje-za-opakowania-zwrotne) |
-| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mieszana | tylko na liniach produktów sprzedawanych wagowo, długości, objętości lub liczby; `quantity` jest następnie w jednostkach bazowych (gramy, milimetry, mililitry, pozycje). Patrz: [Ilości mierzone](measured-quantities.md#pozycje-zamówienia) |
-| `part_key`, `part_label`, `allocation` | string, string, array | tylko na liniach wpisu do koszyka podzielonego przez słuchacza `sCommerce.SplitCartLine`, na przykład przez partie: klucz części, jego etykieta i przydział słuchacza. Patrz: [Podział pozycji koszyka](events.md#podział-pozycji-koszyka) |
+| `line_key` | string | `"{productId}:{optionId}"`, np. `"5:3"`. W przypadku podziału pozycji koszyka dochodzi klucz części, np. `"5:0:lot-11"` |
+| `product_id` | int | Identyfikator produktu (zgodny z `id`) |
+| `option_id` | int | Identyfikator opcji koszyka. `0` oznacza brak opcji |
+| `sku` | string | Faktyczny SKU, równy `product_sku`, jeśli procedura obsługi `sCommerce.ResolveLineIdentity` nie podała SKU wariantu |
+| `product_sku` | string | Własny SKU produktu |
+| `gtin` | string lub null | GTIN produktu |
+| `unit_price_net`, `tax_rate` | float lub null | Pola podatkowe wypełniane wyłącznie przez procedury obsługi `sCommerce.ResolveOrderTaxes` |
+| `requires_shipping` | bool | Czy pozycja wymaga dostawy |
+| `tracks_inventory` | bool | Czy pozycja jest uwzględniana w stanach magazynowych |
+| `retail_excise_rate`, `retail_excise_amount` | float | Tylko dla pozycji z akcyzą detaliczną. Stawka i kwota akcyzy zawarta w wartości pozycji, na potrzeby paragonu |
+| `deposit_unit`, `exchange_quantity`, `deposit_quantity`, `deposit_amount`, `deposit_returnable`, `deposit_terms`, `deposit_returned_quantity` | mixed | Tylko dla pozycji z kaucją za opakowanie zwrotne. Zobacz [Kaucje za opakowania zwrotne](payments/index.md#kaucje-za-opakowania-zwrotne) |
+| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mixed | Tylko dla produktów sprzedawanych na wagę, według długości, objętości lub liczby sztuk. Wtedy `quantity` wyraża się w jednostkach bazowych (gramach, milimetrach, mililitrach lub sztukach). Zobacz [Ilości mierzone](measured-quantities.md#pozycje-zamówienia) |
+| `part_key`, `part_label`, `allocation` | string, string, array | Tylko dla pozycji koszyka podzielonej przez procedurę obsługi `sCommerce.SplitCartLine`, np. według partii magazynowych. Klucz części, jej etykieta i przydział określony przez procedurę. Zobacz [Podział pozycji koszyka](events.md#podział-pozycji-koszyka) |
 
-Podatkowcy mogą również dodać `tax_code`, `unit_price_gross`, `tax_amount` i `prices_include_tax`. Zob. [Zdarzenia](events.md#pozycje-zamówienia-realizacja-i-podatki).
+Procedury obsługi podatków mogą też dodać `tax_code`, `unit_price_gross`, `tax_amount` i `prices_include_tax`. Zobacz [Zdarzenia](events.md#pozycje-zamówienia-realizacja-i-podatki).
 
-Dwie linie koszyka tego samego produktu z różnymi opcjami są teraz rozróżniane przez `option_id` i `line_key`. Znaczenie id opcji jest określone przez projekt, na przykład przez jego procedur obsługi cen; nie określa wiersza `s_product_modifications`.
+Dwie pozycje koszyka z tym samym produktem i różnymi opcjami odróżnisz po `option_id` i `line_key`. Identyfikator opcji ustala kod projektu, np. procedury obsługi zdarzeń cenowych. Identyfikator ten nie wskazuje rekordu `s_product_modifications`.
 
-Zamówienia stworzone przed 1.4.0 nie mają tych kluczy. Konsumenci muszą powrócić do:
+Zamówienia utworzone przed wersją 1.4.0 nie zawierają tych kluczy. Przy ich odczycie użyj poniższych wartości zastępczych.
 
-- `id` dla `product_id`;
-- `0` dla `option_id`;
-- `sku` dla zarówno `sku`, jak i `product_sku`;
+- `id` dla `product_id`.
+- `0` dla `option_id`.
+- `sku` zarówno dla `sku`, jak i dla `product_sku`.
 - `true` dla `requires_shipping` i `tracks_inventory`.
 
-`line_key` jest unikalny w ramach zamówienia stworzonego z koszyka. Menadżer może dodać ten sam produkt dwa razy, więc konsumenci powinni również korzystać z indeksu linii. Linie dodane do menedżera otrzymują swoją tożsamość na serwerze, gdy zamówienie jest zapisane; linie, które mają już `line_key`, zachowują je.
+`line_key` jest unikatowy w obrębie zamówienia utworzonego z koszyka. W panelu pracownik może dwukrotnie dodać ten sam produkt, więc przy odczycie uwzględnij również indeks pozycji. Pozycje dodane w panelu otrzymują dane identyfikacyjne na serwerze podczas zapisu zamówienia. Jeśli mają już `line_key`, zachowują go.
 
-`sCommerce::supportsIntegration('line-identity')` raportuje wsparcie.
+Obsługę sprawdzisz przez `sCommerce::supportsIntegration('line-identity')`.

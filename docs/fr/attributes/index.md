@@ -3,9 +3,9 @@ id: attributes
 title: Attributs
 sidebar_position: 5
 ---
-Les attributs vous permettent d'étendre les capacités de vos produits.
+Les attributs permettent d’ajouter des caractéristiques aux produits.
 
-Lors de la configuration de l'attribut (piste commune **Administration → Modules → Commerce → Attributs**) lors de l'ajout ou de l'édition, la page de configuration de l'attribut est disponible pour vous.
+Dans **Administration → Modules → Commerce → Attributs**, ajoutez ou modifiez un attribut pour ouvrir sa page de configuration.
 
 ## Liens
 
@@ -13,47 +13,47 @@ Lors de la configuration de l'attribut (piste commune **Administration → Modul
 
 ## Visibilité
 
-Le champ Visibilité contrôle la disponibilité de cet Attribut dans sCommerce. Si la case à cocher est désactivée, l'affichage de cet Attribut sera désactivé partout sauf la page avec la liste générale des Attributs.
+Le champ **Visibilité** contrôle l’affichage de l’attribut dans sCommerce. Si vous décochez cette case, l’attribut reste visible uniquement dans la liste générale des attributs.
 
-## Comme un filtre
+## Utiliser comme filtre
 
-La case à cocher En tant que filtre contrôle la disponibilité de cet Attribut en tant que filtre produit du catalogue des produits sCommerce sur la façade. Si la case à cocher est activée, cet Attribut peut être utilisé pour filtrer les produits du catalogue.
+Cochez **Utiliser comme filtre** pour permettre aux visiteurs de filtrer les produits du catalogue sCommerce selon cet attribut.
 
-Des types d'entrée limités sont disponibles pour un filtre.
+Seuls certains types de saisie permettent le filtrage.
 
 ## Position
 
-Le champ Position est responsable du tri de la liste des attributs lors de l'édition d'un Produit. De plus, ce champ peut être utilisé pour le tri lors de la sortie des caractéristiques du produit sur la façade, ou pour la formation d'une liste de filtres.
+Le champ **Position** détermine l’ordre des attributs dans le formulaire de modification du produit. Il peut aussi servir à trier les caractéristiques du produit en boutique ou à ordonner la liste des filtres.
 
 ## Clé
 
-Le champ Clé est la clé unique pour le nom d'attribut. Si l'Attribut est utilisé comme filtre, alors la clé s'affiche dans l'url de la page de filtrage du produit.
+Le champ **Clé** identifie l’attribut de façon unique. Si l’attribut sert de filtre, sa clé apparaît dans l’URL de la page de filtrage des produits.
 
-La clé doit avoir une valeur unique. Seuls les caractères, chiffres et tirets latins minuscules sont pris en charge.
+La clé doit être unique et ne peut contenir que des lettres latines minuscules, des chiffres et des traits d’union.
 
 ## Catégories
 
-Les restrictions relatives à cet Attribut sont remplies dans le champ Catégories. Cet Attribut sera affiché pour tous les Produits inclus dans la catégorie avec cet Attribut.
+Le champ **Catégories** limite l’attribut aux catégories sélectionnées. Il s’affiche pour tous les produits qui en font partie.
 
-Si la catégorie sélectionnée contient des pièces jointes, l'attribut sera disponible pour tous les produits inclus dans la catégorie enfant.
+Si la catégorie sélectionnée contient des sous-catégories, l’attribut est aussi disponible pour tous leurs produits.
 
-## Type d'entrée
+## Type de saisie
 
-Dans le champ Type d'entrée, le type d'entrée de données disponible pour cet Attribut est configuré.
+Choisissez dans **Type de saisie** la manière de renseigner l’attribut.
 
-Si le type personnalisé est sélectionné, vous devez également configurer le [vue pour le champ](custom.md).
+Si vous sélectionnez **Personnalisé**, configurez également la [vue du champ](custom.md).
 
 ## Texte d’aide
 
-Dans le champ Aide texte, vous pouvez écrire un texte qui servira d'indice lors du remplissage de l'Attribut tout en éditant le Produit.
+Dans **Texte d’aide**, saisissez les indications à afficher lors de la saisie de cet attribut dans le formulaire du produit.
 
-## Nom de l'attribut
+## Nom de l’attribut
 
-Dans le champ Nom de l'attribut, vous devez écrire le nom de l'attribut. Ce nom sera affiché dans la liste des attributs dans le panneau d'administration, et peut également être affiché sur la façade lors de l'affichage de la valeur de cet Attribut.
+Renseignez le champ **Nom de l’attribut**. Ce nom apparaît dans la liste des attributs du panneau d’administration et peut accompagner la valeur de l’attribut en boutique.
 
 ## Description
 
-Dans le champ Description, vous pouvez écrire un texte qui peut être affiché sur la façade lors de l'affichage de la valeur de cet Attribut.
+Vous pouvez saisir une **Description** à afficher en boutique avec la valeur de l’attribut.
 
 ## TYPE_ATTR_*
 

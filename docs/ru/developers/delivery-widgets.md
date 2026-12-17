@@ -13,24 +13,24 @@
 
 ## Пошук шаблону
 
-Шаблони шукаються у такому порядку:
+sCommerce перевіряє каталоги в такому порядку.
 
 1. **Шаблони проєкту** (найвищий пріоритет)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Шаблони з кастомного пакета**
+2. **Шаблони sCommercePro**
    ```
-   core/custom/packages/seiger/scommerce/views/delivery/{delivery-name}.blade.php
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
    ```
 
-3. **Шаблони з пакета постачальника** (найнижчий пріоритет)
+3. **Стандартні шаблони sCommerce** (найнижчий пріоритет)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-Достатньо скопіювати файл у каталог із вищим пріоритетом, щоб перевизначити шаблон доставки.
+Щоб перевизначити шаблон доставки, скопіюйте його в каталог шаблонів проєкту.
 
 ## Доступні змінні
 
@@ -169,7 +169,7 @@ class CustomDelivery extends BaseDeliveryMethod
 
 ### Приклад інтеграції з Новою Поштою
 
-Приклад: `core/custom/packages/seiger/scommerce/views/delivery/nova-poshta.blade.php`
+Приклад: `core/custom/packages/seiger/views/sCommercePro/Delivery/nova_post.blade.php`
 
 Можливості:
 - автодоповнення міста через API Нової Пошти;

@@ -6,7 +6,7 @@ sidebar_position: 11
 
 # CSV import and export
 
-Open **Integrations → CSV import/export**. Export a fresh file to use as a template. Columns are separated by a semicolon; category-list entries use `||`.
+Open **Integrations → CSV import/export** and export a fresh file as a template. A semicolon separates columns and `||` separates entries in a category list.
 
 ## Category fields
 
@@ -15,9 +15,9 @@ Open **Integrations → CSV import/export**. Export a fresh file to use as a tem
 | `category` — primary category | `2` | `default:2\|\|shop:234` |
 | `categories` — additional categories | `240\|\|238` | `240\|\|238` |
 
-`category` contains one primary category ID for a single site. In multisite mode it contains `domain:id` pairs: use the domain keys configured in sMultisite and existing category resource IDs.
+For a single site, `category` contains the ID of the primary category. In multisite mode, enter `domain:id` pairs using the domain keys configured in sMultisite and the resource IDs of existing categories.
 
-`categories` contains additional IDs. All domain primary categories are excluded from this list. The product editor also excludes its primary categories from the additional selection and updates the selection when a primary category changes.
+The `categories` field lists additional IDs. It excludes the primary categories of all domains. The product editor applies the same rule and updates the list whenever a primary category changes.
 
 ## Older files
 

@@ -3,9 +3,9 @@ id: attributes
 title: Atrybuty
 sidebar_position: 5
 ---
-Atrybuty pozwalają na rozszerzenie możliwości Twoich produktów.
+Atrybuty pozwalają opisać dodatkowe cechy produktów.
 
-Podczas konfiguracji atrybutu (Wspólna ścieżka **Panel administracyjny → Moduły → Commerce → Atrybuty**) podczas dodawania lub edycji, strona konfiguracyjna atrybutu jest dostępna dla Ciebie.
+Otwórz **Panel administracyjny → Moduły → Commerce → Atrybuty**. Gdy dodasz atrybut lub wybierzesz go do edycji, otworzy się strona jego ustawień.
 
 ## Linki
 
@@ -13,47 +13,47 @@ Podczas konfiguracji atrybutu (Wspólna ścieżka **Panel administracyjny → Mo
 
 ## Widoczność
 
-Pole Widoczność kontroluje dostępność tego atrybutu w sCommerce. Jeśli pole wyboru jest wyłączone, wyświetlanie tego atrybutu będzie wyłączone wszędzie, z wyjątkiem strony z ogólną listą atrybutów.
+Pole Widoczność określa, gdzie atrybut jest dostępny w sCommerce. Po wyłączeniu tej opcji będzie widoczny tylko na ogólnej liście atrybutów.
 
 ## Jako filtr
 
-Pole wyboru jako filtr kontroluje dostępność tego atrybutu jako filtra produktu katalogu produktów sCommerce na froncie. Jeśli pole wyboru jest włączone, ten atrybut może być użyty do filtrowania produktów w katalogu.
+Zaznacz opcję „Jako filtr”, aby klienci mogli filtrować produkty w katalogu według tego atrybutu.
 
-Dla filtra dostępne są ograniczone typy wejść.
+Tylko niektóre typy pól mogą służyć jako filtry.
 
 ## Pozycja
 
-Pole Pozycja jest odpowiedzialne za sortowanie listy atrybutów podczas edycji produktu. Ponadto pole to może być używane do sortowania przy wyprowadzaniu charakterystyk produktu na frontend lub do tworzenia listy filtrów.
+Pole Pozycja określa kolejność atrybutów w edytorze produktu. Możesz je też wykorzystać do sortowania cech produktu na stronie sklepu lub tworzenia listy filtrów.
 
 ## Klucz
 
-Pole Klucz jest unikalnym kluczem do nazwy atrybutu. Jeśli atrybut będzie używany jako filtr, wtedy klucz zostanie wyświetlony w url strony filtrującej produkt.
+Pole Klucz jednoznacznie identyfikuje atrybut. Gdy atrybut służy jako filtr, jego klucz pojawia się w adresie URL strony z przefiltrowaną listą produktów.
 
-Klucz musi mieć unikalną wartość. Obsługiwane są tylko małe litery łacińskie, liczby i kreski.
+Klucz musi być unikatowy. Może zawierać tylko małe litery alfabetu łacińskiego, cyfry i łączniki.
 
 ## Kategorie
 
-Ograniczenia dla tego atrybutu są wypełniane w polu Kategorie. Atrybut ten będzie wyświetlany dla wszystkich produktów w kategorii z tym atrybutem.
+W polu Kategorie określ, w których kategoriach ma być dostępny atrybut. Pojawi się on przy wszystkich produktach z tych kategorii.
 
-Jeśli wybrana kategoria zawiera załączniki, wtedy atrybut będzie dostępny dla wszystkich produktów zawartych w kategorii potomków.
+Jeśli wybrana kategoria ma podkategorie, atrybut będzie dostępny również dla wszystkich produktów w tych podkategoriach.
 
-## Rodzaj wejścia
+## Typ pola
 
-W polu Typ wejścia skonfigurowany jest typ wejścia danych, który jest dostępny dla tego atrybutu.
+Wybierz sposób wprowadzania wartości atrybutu.
 
-Jeśli wybrany jest typ Własny, musisz dodatkowo skonfigurować [widok dla pola](custom.md).
+Jeśli wybierzesz typ Własny, skonfiguruj również [widok pola](custom.md).
 
 ## Tekst pomocy
 
-W polu Pomoc możesz napisać tekst, który posłuży jako podpowiedź podczas wypełniania atrybutu podczas edycji Produktu.
+Wpisz podpowiedź, która pojawi się podczas uzupełniania atrybutu w edytorze produktu.
 
 ## Nazwa atrybutu
 
-W polu Nazwa atrybutu należy wpisać nazwę atrybutu. Nazwa ta zostanie wyświetlona na liście atrybutów w panelu administracyjnym, a podczas wyświetlania wartości tego atrybutu może być również wyświetlona na froncie.
+Wpisz nazwę atrybutu. Pojawi się ona na liście atrybutów w panelu administracyjnym. Możesz ją też wyświetlić obok wartości atrybutu na stronie sklepu.
 
 ## Opis
 
-W polu Opis można zapisać tekst, który może być wyświetlany na froncie podczas wyświetlania wartości tego atrybutu.
+Wpisz opis, który możesz wyświetlić obok wartości atrybutu na stronie sklepu.
 
 ## TYPE_ATTR_*
 

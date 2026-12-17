@@ -4,11 +4,11 @@ title: Atrybuty własne
 sidebar_position: 1
 ---
 
-## Utwórz pole
+## Tworzenie pola
 
-W menedżerze, otwórz **Handel → Atrybuty**. Dodaj atrybut, wybierz własny typ wejścia i wprowadź unikalny klucz, taki jak `custom_field`. Wprowadź tytuł, opis i tekst pomocy. Przypisanie atrybutu do kategorii produktu.
+W panelu administracyjnym otwórz **Commerce → Atrybuty**. Dodaj atrybut, wybierz własny typ pola i podaj unikatowy klucz, np. `custom_field`. Wpisz nazwę, opis i podpowiedź. Przypisz atrybut do kategorii produktu.
 
-Oba formy produktu ładują szablon Blade przez jego alias. Na ten przykład, utwórz `assets/modules/scommerce/attribute/custom_field.blade.php`. Menadżer dostarcza `$attribute`. Użyj jego numerycznego ID w nazwie pola i zaznacz formularz jako zmieniony, gdy użytkownik edytowa pole.
+Oba formularze produktu wczytują szablon Blade na podstawie aliasu. W tym przykładzie utwórz plik `assets/modules/scommerce/attribute/custom_field.blade.php`. Panel administracyjny przekazuje do szablonu zmienną `$attribute`. W nazwie pola użyj liczbowego identyfikatora atrybutu. Po edycji pola oznacz formularz jako zmieniony.
 
 ```blade
 <label>
@@ -18,9 +18,9 @@ Oba formy produktu ładują szablon Blade przez jego alias. Na ten przykład, ut
 </label>
 ```
 
-## Przechowuj kilka wartości
+## Zapisywanie kilku wartości
 
-Atrybuty zapisuje niepusty ciąg po przycięciu spacji. W przypadku grupy pól należy zamiast tego podać tablicę. Menadżer przechowuje tablicę jako JSON. Użyj osobnego indeksu dla każdego powtarzanego wiersza.
+Formularz atrybutów usuwa spacje z obu końców ciągu znaków i zapisuje go, jeśli nie jest pusty. Dla grupy pól przekaż tablicę. Panel administracyjny zapisze ją w formacie JSON. Każdemu powtarzającemu się wierszowi nadaj osobny indeks.
 
 ```blade
 @php($rows = json_decode($attribute->value ?? '[]', true) ?: [])
@@ -32,11 +32,11 @@ Atrybuty zapisuje niepusty ciąg po przycięciu spacji. W przypadku grupy pól n
 @endforeach
 ```
 
-Użyj tej samej konwencji nazw dla pól wyboru i list. Niekontrolowane pole wyboru nie wysyła wartości. Sprawdź podane wartości w projekcie przed ich wykorzystaniem w obliczeniach lub filtrach.
+Stosuj tę samą zasadę nazewnictwa do pól wyboru i list. Niezaznaczone pole wyboru nie przesyła wartości. W projekcie sprawdź otrzymane dane przed użyciem ich do obliczeń lub filtrowania.
 
-## Przeczytaj atrybut produktu
+## Odczyt atrybutu produktu
 
-`$product->attribute('custom_field')` zwraca pierwszy odpowiadający atrybut lub `null`. Niestandardowy typ wyświetla zapisany ciąg w `value` i `label`. Dekoduj JSON tylko dla pola, które przechowuje tablicę.
+`$product->attribute('custom_field')` zwraca pierwszy pasujący atrybut lub `null`. W przypadku własnego typu pola `value` i `label` zawierają zapisany ciąg znaków. Dekoduj JSON tylko w polach, w których przechowujesz tablicę.
 
 ```php
 $field = $product->attribute('custom_field');

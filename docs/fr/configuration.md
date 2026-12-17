@@ -1,6 +1,6 @@
 # Configuration
 
-sCommerce ne nécessite aucune configuration pour les anciens prix. Installez sPricing et configurez des types actifs pour les prix contextuels. Sans sPricing, les champs et flux existants ne changent pas.
+Le catalogue de base de sCommerce ne nécessite aucune configuration. Pour activer la tarification dynamique, installez sPricing et créez les types de prix actifs correspondants. Sans sPricing, tous les champs et mécanismes de tarification existants continuent de fonctionner.
 
 ## Stocks
 

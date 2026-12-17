@@ -15,19 +15,24 @@
 
 ## Пріоритет пошуку шаблонів
 
-Шаблони шукаються в наступному порядку пріоритету:
+sCommerce перевіряє каталоги в такому порядку.
 
-1. **Види проєкту** (найвищий пріоритет)
+1. **Шаблони проєкту** (найвищий пріоритет)
    ```
-   views/delivery/{назва-доставки}.blade.php
-   ```
-
-2. **Vendor за замовчуванням** (найнижчий пріоритет)
-   ```
-   core/vendor/seiger/scommerce/views/delivery/{назва-доставки}.blade.php
+   views/delivery/{delivery-name}.blade.php
    ```
 
-Це дозволяє перевизначити будь-який шаблон доставки, просто скопіювавши його в директорію views вашого проєкту.
+2. **Шаблони sCommercePro**
+   ```
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
+   ```
+
+3. **Стандартні шаблони sCommerce** (найнижчий пріоритет)
+   ```
+   core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
+   ```
+
+Щоб перевизначити шаблон доставки, скопіюйте його в каталог шаблонів проєкту.
 
 ## Доступні змінні
 

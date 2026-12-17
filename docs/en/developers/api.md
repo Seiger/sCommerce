@@ -54,12 +54,7 @@ this browser middleware; callback authentication remains the payment method's jo
 
 ### Language of storefront requests
 
-With **sLang**, the language comes from the URL prefix (`/en/...`), but the `scommerce/*`
-routes have no prefix. These routes therefore take the language of the page that sent the
-request: first from the `X-sCommerce-Locale` header, otherwise from the language prefix of a
-same-host `Referer`. The value must be one of sLang's front-end languages; anything else is
-ignored and the default language is used. The order `lang`, product titles in cart responses
-and generated links then follow that language.
+With **sLang**, the page language comes from the URL prefix (`/en/...`). The `scommerce/*` routes have no prefix. sCommerce first checks the `X-sCommerce-Locale` header. If the header is empty or the language is unavailable on the storefront, sCommerce checks the language prefix in a same-host `Referer`. If neither yields a supported language, it uses the default. This choice determines the order’s `lang`, product names in cart responses and generated links.
 
 Browsers send a same-origin `Referer` with the path by default. If your site sets a
 `Referrer-Policy` that removes the path (`no-referrer`, `origin`, `strict-origin`), send the
@@ -80,8 +75,8 @@ CSV import uses sTask 2.3.3 or newer. New CSV uploads go to `storage/uploads`.
 for explicitly registered legacy files. Other workers migrate independently.
 
 The upload response includes `upload_id`; pass it to the worker's `import` action.
-The ID belongs to the authenticated manager, worker and one admitted task.
-Paths and `filename` options cannot authorize import. Run/upload endpoints require
+The ID is tied to the signed-in manager, the worker and a single task.
+Neither a path nor the `filename` option authorizes an import. Run/upload endpoints require
 manager authentication and `stask` permission. Unregistered old files must be
 uploaded again or adopted by trusted server code through `TaskUploadStorage::register()`.
 
@@ -113,26 +108,10 @@ Project-specific endpoints can still be registered through `core/custom/composer
 
 `POST /scommerce/pay-order/{method?}` requires a session CSRF token and `order`,
 the opaque identifier of a saved order. A numeric primary ID is not a substitute.
-Orders with `user_id > 0` require their web owner; a guest order's opaque identifier is its
-capability. Missing, deleted, ambiguous or foreign orders return `404` before
-the payment method is called.
+For orders with `user_id > 0`, the owner must be signed in to the storefront. For guest orders, the opaque identifier grants access. A missing, deleted or ambiguous order, or an order belonging to someone else, returns `404` before the payment method runs.
 
-The method comes from `payment_info.method`. A conflicting URL method or body
-`payment_method` returns `409`, including another configured instance. The method
-receives saved order data and server-built `order`, `payment`, `payment_method`
-and `checkout_context`. Client fields `cost`, `products`, `currency`, owner, customer fields,
-`payment_info`, `payment_request` and test/live flags cannot replace them;
-arbitrary request fields are not forwarded to `processPayment()`.
+The saved `payment_info.method` determines which payment method to use. If the method in the URL or the `payment_method` field in the body identifies a different configured instance, the request returns `409`. Client changes to `cost`, `products`, `currency`, the owner, phone number, `payment_info`, `payment_request`, metadata or test/live flags have no effect. The gateway receives the saved order with server-generated `order`, `payment`, `payment_method` and `checkout_context`. Arbitrary request fields never reach `processPayment()`.
 
-Received, refunded, disputed and pending-verification payments do not start a new
-collection. A full-cost method cannot collect again against received or reserved
-funds. Only `InstallmentPaymentMethodInterface` methods may collect an exact ledger
-balance or due installment. Legacy partial/authorized payments without a known
-amount require reconciliation. Nothing due returns `409`; unsupported schedules
-return `422`. The HTTP response preserves rejection codes and gateway `503`.
-Failed responses expose only error fields, excluding internal bindings and URLs.
+Paid, refunded, disputed and unverified transactions do not trigger another payment. If funds have already been received or reserved, sCommerce will not request the full amount again. Only methods implementing `InstallmentPaymentMethodInterface` can collect partial payments. The ledger determines the next installment and the exact unpaid balance. Legacy partial payments and authorizations with unknown amounts require reconciliation. An unavailable balance returns `409`. An unsupported schedule returns `422`. The HTTP response preserves the rejection code or the gateway’s `503`. Error responses contain only error fields and omit internal payment references and URLs.
 
-Gateways own row locking, revalidation and attempt reuse. Persist a reservation
-before external creation or use documented provider idempotency. `payOrder()`
-does not wrap the bank request in a transaction that could roll back the durable
-reservation. Offline results `true` and `false` are normalized to result arrays.
+The gateway must lock the order, recheck it and reuse its own payment attempt. Before creating a payment with the provider, persist a reservation or use the provider’s documented idempotency mechanism. `payOrder()` does not wrap the bank request in a transaction that could roll back the reservation. For methods without a banking API, sCommerce converts `true` and `false` into result arrays.

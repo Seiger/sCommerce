@@ -1,6 +1,6 @@
 # Konfiguracja
 
-sCommerce nie wymaga konfiguracji dla starych cen. Zainstaluj sPricing i skonfiguruj aktywne typy cen, aby włączyć ceny kontekstowe. Bez sPricing dotychczasowe pola i przepływy pozostają bez zmian.
+Podstawowy katalog sCommerce działa bez dodatkowej konfiguracji. Aby włączyć ceny dynamiczne, zainstaluj sPricing i utwórz odpowiednie aktywne typy cen. Bez sPricing wszystkie dotychczasowe pola i mechanizmy ustalania cen nadal działają.
 
 ## Stany magazynowe
 
@@ -8,8 +8,8 @@ Od wersji 1.4.0 sCommerce może zmniejszać stan magazynowy po złożeniu zamów
 
 | Ustawienie | Wartości | Domyślnie |
 |---|---|---|
-| `product.inventory_commit` (**Zmniejsz stan magazynowy**) | `none` nigdy, `order_created` po złożeniu zamówienia, `order_paid` po zmianie statusu płatności na *Opłacono* | `none` |
-| `product.inventory_release_on_cancel` (**Przywróć stan po anulowaniu**) | `1` przywróć odjęte ilości po anulowaniu lub usunięciu zamówienia, `0` pozostaw pomniejszony stan | `1` |
+| `product.inventory_commit` (**Zmniejszaj stan magazynowy przy zamówieniach**) | `none` nigdy, `order_created` przy składaniu zamówienia, `order_paid` po zmianie statusu płatności na *Opłacono* | `none` |
+| `product.inventory_release_on_cancel` (**Zwracaj na stan przy anulowaniu**) | `1` przywróć odjęte ilości po anulowaniu lub usunięciu zamówienia, `0` pozostaw pomniejszony stan | `1` |
 
 - System odejmuje wszystkie pozycje zamówienia jednocześnie i tylko raz. Jeśli zabraknie choć jednego produktu, stan pozostaje bez zmian i system ponawia próbę później. Stan nigdy nie spada poniżej zera.
 - Pozycje bez ewidencji stanów (produkty wirtualne i usługi) oraz zamówienia zaufanych użytkowników testowych nie zmieniają stanu.

@@ -20,7 +20,7 @@ Both product forms load the Blade template by its alias. For this example, creat
 
 ## Store several values
 
-The attributes form saves a nonempty string after trimming whitespace. For a group of fields, submit an array instead. The manager stores the array as JSON. Use a separate index for each repeated row.
+The attributes form trims whitespace and saves the string only if it still contains a value. For a group of fields, submit an array instead. The manager stores the array as JSON. Use a separate index for each repeated row.
 
 ```blade
 @php($rows = json_decode($attribute->value ?? '[]', true) ?: [])

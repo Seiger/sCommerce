@@ -4,51 +4,49 @@ title: Zarządzanie
 sidebar_position: 10
 ---
 
-Po zainstalowaniu modułu, można go użyć natychmiast. Ścieżka do modułu w panelu administratora **Panel administracyjny → Moduły → Commerce**.
+Od razu po instalacji moduł jest dostępny w menu **Panel administracyjny → Moduły → Commerce**.
 
-Możesz również naprawić szybki dostęp do modułu poprzez główne menu panelu administracyjnego. Można to zrobić na karcie konfiguracji (dostępnej tylko dla funkcji administratora).
+Na karcie ustawień możesz przypiąć skrót do modułu w menu głównym panelu administracyjnego. Karta jest dostępna wyłącznie dla administratorów.
 
-Podczas przechodzenia na środek modułu sklepu, do Twojej uwagi zostanie przedstawiona lista tabulacji.
+Po otwarciu modułu zobaczysz listę kart.
 
-Każda karta ma swoją własną funkcjonalność i poziom dostępu. Rozważmy każdą kartę bardziej szczegółowo.
+Każda karta ma własny zestaw funkcji i poziom dostępu.
 
 ## Produkty
 
-Karta Produkty wyświetla pełną listę produktów i usług świadczonych przez sklep. Lista jest prezentowana w formie obrazu produktu, jego nazwy, która z kolei jest hiperłączem do strony produktu do frontendu, jak również dodatkowych informacji i przycisków zarządzania produktem.
+Na karcie Produkty znajdziesz wszystkie produkty i usługi oferowane przez sklep. Każdy wiersz zawiera zdjęcie, nazwę z linkiem do strony produktu w sklepie, dodatkowe informacje i przyciski do zarządzania produktem.
 
-Strona zawiera również formularz wyszukiwania produktów i filtry do szybkiego wyszukiwania wymaganego elementu. Dla ułatwienia zarządzania, można sortować produkty we wszystkich polach tabeli prezentacji, jak w przód i wstecz. Pola tabeli prezentacji produktu są konfigurowalne w zakładce Ustawienia.
+Aby znaleźć produkt, użyj wyszukiwarki i filtrów. Produkty możesz sortować rosnąco i malejąco według każdej kolumny tabeli. Widoczne kolumny wybierzesz na karcie Ustawienia.
 
-Jeśli Twój sklep ma więcej produktów niż wybrałeś do wyświetlania na stronie, inne produkty automatycznie przeniosą się na inną stronę, a paginacja pojawi się na dole. Należy pamiętać, że wybór wirtualnych produktów na stronie listy produktów nie wpływa na wyświetlanie liczby produktów frontend.
+Jeśli produktów jest więcej, niż mieści się na jednej stronie, na dole listy pojawią się odnośniki do kolejnych stron. Liczba produktów na stronie w panelu administracyjnym nie wpływa na liczbę produktów wyświetlanych na stronie sklepu.
 
 ## Atrybuty
 
-Karta Atrybuty wyświetla pełną listę atrybutów dostępnych do dostosowywania Twoich produktów. Lista jest prezentowana w formie tytułu i dodatkowych informacji, jak również przycisków sterujących.
+Na karcie Atrybuty znajdziesz wszystkie atrybuty, które możesz przypisać produktom. Każdy wiersz zawiera nazwę, dodatkowe informacje i przyciski do zarządzania atrybutem.
 
-Na stronie znajduje się również formularz wyszukiwania atrybutów. Dla ułatwienia zarządzania, można sortować atrybuty we wszystkich polach tabeli prezentacji zarówno do przodu jak i do tyłu.
+Możesz wyszukiwać atrybuty i sortować je rosnąco lub malejąco według każdej kolumny tabeli.
 
-Jeśli Twój sklep posiada więcej atrybutów niż chcesz wyświetlić na stronie, inne atrybuty automatycznie przeniosą się do innej strony i paginacja pojawi się na dole.
-
-
+Jeśli atrybutów jest więcej, niż mieści się na jednej stronie, na dole listy pojawią się odnośniki do kolejnych stron.
 
 ## Ustawienia
 
-W zakładce Ustawienia zarządzasz wszystkimi ustawieniami swojego sklepu. Należy pamiętać, że ta zakładka jest dostępna tylko dla użytkowników z funkcją administratora witryny.
+Karta Ustawienia obejmuje wszystkie ustawienia sklepu. Dostęp do niej mają wyłącznie administratorzy witryny.
 
-W tej zakładce możesz kontrolować, jak sklep jest wyświetlany w głównym menu panelu administracyjnego, a także w innych kartach wyświetlanych w module sklepu. I masz również opcję włączania/wyłączania dodatkowej funkcjonalności sklepu.
+Tu określisz, jak sklep ma się wyświetlać w menu głównym panelu administracyjnego i które karty mają być widoczne w module. Możesz też włączać i wyłączać dodatkowe funkcje sklepu.
 
-Można również ukryć lub pokazać niektóre pola w produkcie lub zamówieniu, a także zmienić nazwy niektórych pól, tak aby menedżer sklepu miał jaśniejsze pojęcie, jaką funkcjonalność ma dane pole.
+Niektóre pola produktu lub zamówienia możesz ukryć, wyświetlić lub zmienić ich nazwy, aby ułatwić pracownikom sklepu rozpoznanie ich przeznaczenia.
 
 ## Waluty
 
-Zakładka Waluty zawiera narzędzia do zarządzania kursami walutowymi pomiędzy walutami używanymi w Twoim sklepie. W przeciwieństwie do innych kart, lista dostępnych walut nie jest konfigurowana bezpośrednio tutaj, ale jest zarejestrowana w zakładce Ustawienia. Pozwala to administratorom określić, które waluty są dostępne do wykorzystania w sklepie przy zachowaniu elastyczności w zarządzaniu kursami walutowymi.
+Na karcie Waluty zarządzasz kursami wymiany walut używanych w sklepie. Listę dostępnych walut administrator określa osobno na karcie Ustawienia.
 
-Wszystkie wartości kursu walutowego są przechowywane w pliku konfiguracyjnym znajdującym się na `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Dane są zapisywane w formie tablicy, zapewniając szybki dostęp i łatwą modyfikację w razie potrzeby. Takie podejście pozwala systemowi na utrzymanie spójności przy jednoczesnym uproszczeniu integracji z innymi modułami lub funkcjami niestandardowymi.
+System zapisuje kursy w postaci tablicy w pliku konfiguracyjnym `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Dzięki temu możesz łatwo odczytywać i modyfikować dane, a inne moduły i własne rozszerzenia mogą korzystać z tych samych wartości.
 
-Zakładka jest zaprojektowana tak, aby ułatwić administratorom łatwe aktualizowanie kursów wymiany w stosunku do podstawowej waluty sklepu. Zapewnia to, że wszystkie ceny wyświetlane klientom są dokładne i spójne, nawet jeśli mają do czynienia z wieloma walutami. Podczas gdy automatyzacja aktualizacji kursów walutowych może być w przyszłości zintegrowana, obecny projekt stawia na pierwszym miejscu manualną kontrolę precyzji i niezawodności.
+Administrator ręcznie aktualizuje kursy względem waluty bazowej sklepu. Pozwala to zachować spójność cen wyświetlanych klientom w różnych walutach. W przyszłości będzie można dodać automatyczną aktualizację kursów.
 
 ## Własna karta
 
-Masz możliwość rozszerzenia możliwości części administracyjnej modułu sCommerce za pomocą zdarzenia `sCommerceManagerAddTabEvent`. Aby to zrobić, należy użyć własnego pliku wtyczki lub utworzyć nowy (np. `core/custom/packages/main/plugins/SeigerPlugin.php`) i dodać następującą zawartość.
+Zdarzenie `sCommerceManagerAddTabEvent` pozwala dodać własną kartę w panelu administracyjnym sCommerce. Umieść poniższy kod w istniejącym pliku wtyczki lub utwórz nowy, np. `core/custom/packages/main/plugins/SeigerPlugin.php`.
 
 ```php
 <?php
@@ -63,7 +61,7 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 
     switch ($params['currentTab'] ?? '') {
         case 'content' :
-            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'My Page', 'fa fa-keyboard', 'The text that is displayed when hovering');
+            $result['view'] = sCommerce::tabRender('mypage', 'Main::seigerplugin.mypageTab', $params['dataInput'] ?? [], 'Moja strona', 'fa fa-keyboard', 'Tekst wyświetlany po wskazaniu kursorem');
             break;
     }
 
@@ -73,25 +71,25 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 ...
 ```
 
-W rezultacie należy zwrócić tablicę z dwoma klawiszami **opiekun** i **widok**. Klawisz **opiekun** musi zawierać odniesienie do pliku handlera dla Twojej własnej strony. Zobacz przykładowy plik obsługi.
+Wtyczka powinna zwrócić tablicę z kluczami **handler** i **view**. Pod kluczem **handler** podaj ścieżkę do pliku obsługującego własną stronę. Poniżej znajdziesz przykład takiego pliku.
 
-Wbudowane widoki akceptują GET. Wszystkie strony rozszerzenia i zapiski wymagają POST z `_token` w korpusie żądania lub nagłówku `X-CSRF-TOKEN`. Użyj `sCommerce::tabRender()`, aby otworzyć własne karty. Sprawdź prawa dostępu w interfejsie i przekieruj do wbudowanego widoku po zapisaniu.
+Wbudowane widoki otwierają się przez GET. Wszystkie strony rozszerzeń i operacje zapisu wymagają żądania POST z polem `_token` w treści żądania lub nagłówkiem `X-CSRF-TOKEN`. Do wyświetlania własnych kart użyj `sCommerce::tabRender()`. W kodzie obsługującym żądanie sprawdź uprawnienia użytkownika. Po zapisaniu przekieruj go do wbudowanego widoku.
 
 ```php
 <?php
 
 use Seiger\sCommerce\Facades\sCommerce;
 
-switch (request()->input('get')) { // current tab id
+switch (request()->input('get')) { // identyfikator bieżącej karty
     case 'mypage':
         $sCommerceExternalHandlerHandled = true;
-        $tabs = ['products', 'attributes']; // tabs that should be displayed when this tab is shown
+        $tabs = ['products', 'attributes']; // karty wyświetlane razem z tą kartą
 
         ...
 
-        $data['items'] = $items; // data to be passed to the view
+        $data['items'] = $items; // dane przekazywane do widoku
         break;
-    case 'mypageSave': // if the data needs to be saved
+    case 'mypageSave': // jeśli dane trzeba zapisać
         ...
 
         $back = request()->input('back', '&get=products');
@@ -99,13 +97,13 @@ switch (request()->input('get')) { // current tab id
 }
 ```
 
-Klawisz **widok** musi zawierać renderowanie strony. Jest to dość łatwe do osiągnięcia przy użyciu metody `sCommerce::tabRender()`. Następujące dane są przekazywane jako argumenty, jak w przykładzie:
+Pod kluczem **view** umieść wyrenderowany widok strony. Możesz go uzyskać za pomocą metody `sCommerce::tabRender()`, przekazując argumenty jak w poniższym przykładzie.
 
 ```php
-'mypage', // The ID of the tab
-'Main::seigerplugin.mypageTab', // The template for the tab
-$params['dataInput'] ?? [], // The input data for the tab
-'My Page', // The name of the tab
-'fa fa-keyboard', // The icon for the tab
-'The text that is displayed when hovering' // The help text for the tab
+'mypage', // Identyfikator karty
+'Main::seigerplugin.mypageTab', // Szablon karty
+$params['dataInput'] ?? [], // Dane wejściowe karty
+'Moja strona', // Nazwa karty
+'fa fa-keyboard', // Ikona karty
+'Tekst wyświetlany po wskazaniu kursorem' // Tekst pomocy dla karty
 ```

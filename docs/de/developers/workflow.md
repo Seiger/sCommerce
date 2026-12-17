@@ -6,16 +6,16 @@ sidebar_position: 1
 
 # Entwicklungsablauf
 
-1. Richten Sie ein Testsystem ein und installieren Sie das Paket wie unter „Erste Schritte“ beschrieben.
+1. Richten Sie eine Testinstallation des CMS ein und installieren Sie das Paket wie unter „Erste Schritte“ beschrieben.
 2. Legen Sie Katalogressourcen, Sprachen, Domains, Währungen, Versand- und Zahlungsarten fest.
 3. Erstellen Sie Produkte im Manager oder verwenden Sie das folgende Modellbeispiel in einem autorisierten Projektbefehl.
-4. Binden Sie Katalog, Warenkorb und Checkout in die Shopvorlagen ein. Ergänzen Sie bei Bedarf die Authentifizierung und die Anbieter des Projekts.
-5. Prüfen Sie Kategoriezuordnungen, Preise, Bestände, Checkout und Callbacks. Testen Sie CSV-Export und -Import vorab mit einer Testdatenbank.
-6. Prüfen Sie die Änderungen und folgen Sie dem Bereitstellungsprozess des Projekts. Führen Sie nur die erforderlichen Migrationen und Veröffentlichungsschritte aus.
+4. Binden Sie die Dienste für Katalog, Warenkorb und Checkout in die Shopvorlagen ein. Ergänzen Sie bei Bedarf die Autorisierung und die Anbieter des Projekts.
+5. Prüfen Sie Kategoriezuordnungen, Preise, Verfügbarkeitsstatus, Checkout und Callbacks. Testen Sie CSV-Export und -Import mit einer Testdatenbank.
+6. Prüfen Sie die Änderungen und folgen Sie dem Bereitstellungsprozess des Projekts. Führen Sie die erforderlichen Migrationen aus und veröffentlichen Sie die benötigten Dateien.
 
 ## Installation
 
-Führen Sie die Befehle im Stammverzeichnis einer bestehenden Evolution CMS-Installation aus. Prüfen Sie vor dem Überschreiben projektspezifischer Anpassungen die zu veröffentlichenden Dateien. Verwenden Sie `--force` nur nach dieser Prüfung.
+Führen Sie die Befehle in einer bestehenden Installation von Evolution CMS aus. Prüfen Sie die veröffentlichten Dateien, bevor Sie lokale Anpassungen überschreiben. Verwenden Sie `--force` nur bei Bedarf.
 
 ```bash
 cd core
@@ -34,12 +34,12 @@ use Illuminate\Support\Str;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Models\sProductTranslate;
 
-$categoryId = 123; // An existing category resource in this project.
+$categoryId = 123; // Vorhandene Kategorieressource im Projekt.
 $locale = evo()->getLocale();
 $product = DB::transaction(function () use ($categoryId, $locale) {
     $product = new sProduct();
     $product->uuid = (string) Str::uuid();
-    $product->alias = 'example-product'; // Use a unique alias.
+    $product->alias = 'example-product'; // Eindeutigen Alias verwenden.
     $product->sku = 'EXAMPLE-001';
     $product->published = 1;
     $product->availability = sProduct::AVAILABILITY_IN_STOCK;
@@ -51,8 +51,8 @@ $product = DB::transaction(function () use ($categoryId, $locale) {
     $text = new sProductTranslate();
     $text->product = $product->id;
     $text->lang = $locale;
-    $text->pagetitle = 'Example product';
-    $text->content = '<p>Product description.</p>';
+    $text->pagetitle = 'Beispielprodukt';
+    $text->content = '<p>Produktbeschreibung.</p>';
     $text->save();
 
     $scope = evo()->getConfig('check_sMultisite', false)
@@ -90,9 +90,9 @@ sCommerce.onWishlist = (data) => console.log(data);
 ## Anleitungen
 
 - [Primäre und zusätzliche Kategorien](../admin/products.md)
-- [CSV Einfuhr und Ausfuhr](../admin/import-export.md)
+- [CSV-Import und -Export](../admin/import-export.md)
 - [Ereignisse](./events.md)
 - [Zahlung](./payments/index.md)
 - [API / sApi](./api.md)
 
-sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben. Anmeldung, Kundenprofil, externe Zahlungs- und Versanddienste werden vom Projekt oder Erweiterungen bereitgestellt.
+Die API-Anleitung beschreibt sApi und das separate Paket sCommerce API. Autorisierung, Kundenprofil, externe Zahlungsgateways und Versanddienstleister binden Sie im Projekt oder über Integrationspakete ein.

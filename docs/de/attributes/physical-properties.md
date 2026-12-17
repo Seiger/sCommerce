@@ -1,16 +1,16 @@
 # Gewicht und Abmessungen des Produkts
 
-Maße bearbeiten auf der Registerkarte **Attribute** des Produktformulars. Jedes Feld zeigt seine Einheit. Geben Sie eine nicht negative ganze Zahl ein. Ein leeres Feld bedeutet Null.
+Unter **Attribute** im Produktformular steht neben jedem Messwert die zugehörige Einheit. Geben Sie nicht negative ganze Zahlen ein. Ein leeres Feld steht für null.
 
 | Attribut | Einheit | Beispiel |
 | --- | --- | --- |
 | `weight` | Gramm | 1000 für 1 kg |
-| `width`, `height`, `length` | Millimeter | 255 für 25.5 cm |
-| `volume` | Milliliter | 500 für 0.5 l |
+| `width`, `height`, `length` | Millimeter | 255 für 25,5 cm |
+| `volume` | Milliliter | 500 für 0,5 l |
 
 ## Messwerte lesen und speichern
 
-Verwenden Sie das Produktmodell, um einen Wert in seiner Speichereinheit zu speichern.
+Übergeben Sie dem Produktmodell die Werte in den jeweiligen Speichereinheiten.
 
 ```php
 $product->setPhysicalValue('weight', 1000)->save();
@@ -18,20 +18,20 @@ $measurements = $product->physicalValues();
 $weight = $product->attribute('weight');
 ```
 
-`physicalValues()` gibt alle fünf Messungen zurück. Fehlende Werte werden standardmäßig auf Null gesetzt. Ein unlesbarer Wert wirft eine Ausnahme auf. Für die Anzeige liefert `attribute('weight')` den gespeicherten Wert in `value` und ein formatiertes Etikett wie `1kg` in `label`. Beim direkten Zugriff auf `$product->weight` wird das Attribut nicht gelesen.
+`physicalValues()` liefert alle fünf Messwerte. Fehlende Werte entsprechen null. Ungültige Werte lösen eine Ausnahme aus. Für die Anzeige liefert `attribute('weight')` den gespeicherten Wert in `value` und eine Beschriftung mit Einheit wie `1kg` in `label`. Ein direkter Zugriff auf `$product->weight` liest das Attribut nicht aus.
 
-Der Warenkorb und die schnelle Kasse verwenden `physicalPayload()` für Liniendaten. Es protokolliert und lässt unlesbare Messungen aus, damit die Kasse fortgesetzt werden kann.
+Warenkorb und Schnellcheckout verwenden `physicalPayload()` für die Positionsdaten. Die Methode protokolliert Fehler und überspringt unlesbare Messwerte, damit der Kunde die Bestellung abschließen kann.
 
 ## Upgrade eines bestehenden Stores
 
-Die Migration erzeugt fehlende numerische Attribute (Typ `0`), Übersetzungen und Links zur Kategorie `0`. Frische Anlagen speichern Messungen nur in Attributen. Bei Upgrades verlässt die Migration bestehende Produktspalten und deren Werte. Duplizieren von Aliasen oder nicht unterstützten Typen stoppen die Migration. Das Zurückrollen bewahrt Attributdaten.
+Die Migration erstellt fehlende numerische Attribute (Typ `0`), Übersetzungen und Verknüpfungen mit der Kategorie `0`. Neuinstallationen speichern Messwerte ausschließlich als Attribute. Bei einem Update bleiben die bisherigen Produktspalten und ihre Werte erhalten. Doppelte Aliasse oder nicht unterstützte Typen stoppen die Migration. Auch nach einem Rollback bleiben die Attributdaten erhalten.
 
-Wenn Sie ein Produkt speichern, ersetzt jede positive ganze Zahl in einer Legacy-Spalte das entsprechende Attribut. Dieselbe Transaktion setzt diese Spalte auf Null zurück. Nachher werden die Nullen ignoriert. Ein fraktionierter Legacy-Wert hat keine zuverlässige Einheit, so dass das Formular es zur manuellen Korrektur bereithält, bis Sie einen Ersatz eingeben.
+Beim Speichern eines Produkts ersetzt jede positive Ganzzahl aus einer alten Spalte den entsprechenden Attributwert. Dieselbe Transaktion setzt die Spalte auf null. Bei späteren Speichervorgängen wird die Null ignoriert. Bei alten Werten mit Nachkommastellen ist die Einheit unbekannt. Solche Werte bleiben zur manuellen Korrektur im Formular, bis Sie ausdrücklich einen Ersatz eingeben.
 
-Der Manager speichert das Quellprodukt vor dem Kopieren seiner Attribute. CSV importiert Kartenvermächtnisschlüssel zu Attributen. Externe Importeure, die Massen SQL, `insert`, `upsert` oder `query()->update()` verwenden, umgehen die Speicherlogik des Modells. Schreiben Sie die Attribute explizit und enthalten Sie die Messungen beim Ersetzen des vollständigen Attributsatzes.
+Der Manager speichert das Produkt vor dem Kopieren seiner Attribute. Der CSV-Import ordnet alte Schlüssel den entsprechenden Attributen zu. SQL-Massenschreibvorgänge, `insert`, `upsert` und `query()->update()` umgehen die Speicherlogik des Modells. Schreiben Sie die Attribute in externen Importern ausdrücklich und berücksichtigen Sie die physischen Eigenschaften, wenn Sie den gesamten Attributsatz ersetzen.
 
 ## Bestehende Listenattribute
 
-Die Migration bewahrt Listenattribute (Typ `3`), Options-IDs, Links und Produktauswahlen. Die Option `alias` hält die Messung in der Speichereinheit und `base` das Display-Label. Beispielsweise kann eine Option mit Alias `1000` `1kg` anzeigen. Die Option ID und das Etikett bestimmen die Messung nicht.
+Die Migration erhält Listenattribute (Typ `3`), Options-IDs, Verknüpfungen und die aktuelle Auswahl je Produkt. Das Feld `alias` einer Option enthält den Messwert in der Speichereinheit, `base` die Beschriftung. Eine Option mit dem Alias `1000` kann etwa die Beschriftung `1kg` tragen. Weder ID noch Beschriftung bestimmen den Messwert.
 
-Das Speichern einer Messung verwendet eine Option mit dem passenden Alias. Falls keines vorhanden ist, erstellt sCommerce eins mit einem Unit Label wie `250g`, `25.5cm` oder `500ml`. Das Attribut behält seinen Listentyp.
+Beim Speichern wird die Option mit dem passenden Alias wiederverwendet. Fehlt sie, erstellt sCommerce eine Option mit einer Beschriftung wie `250g`, `25.5cm` oder `500ml`. Das Attribut bleibt eine Liste.

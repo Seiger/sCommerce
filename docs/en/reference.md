@@ -1,13 +1,13 @@
 # Pricing reference
 
-`sPriceResolver` provides consistent display fields for all sCommerce surfaces. Existing events `sCommerce.ResolveProductPriceMode` and `sCommerce.ResolveProductPrice` remain supported for project overrides.
+`sPriceResolver` returns the same price display fields throughout sCommerce. Projects can override pricing through `sCommerce.ResolveProductPriceMode` and `sCommerce.ResolveProductPrice`.
 
-Priority: applicable sPricing personal or cumulative price, then promotional price, then base price. The old price is the price from which the effective discount was granted.
+sCommerce first uses any applicable personal or cumulative price from sPricing, then the promotional price, then the base price. The old price shows the amount to which the discount was actually applied.
 
 ## Events
 
-Full contracts and examples: [sCommerce events](developers/events.md).
+See [sCommerce events](developers/events.md) for the full contracts and examples.
 
-- `sCommerce.CheckoutValidationRules` — Checkout rules by reference (`data`, `rules`); add, replace or remove rules.
-- `sCommerce.ResolveProductPriceMode` — Product price mode (`product`, `optionId`, `priceMode`); the first non-empty string selects `auto` or `wholesale`.
-- `sCommerce.ResolveProductPrice` — Product pricing (`product`, `optionId`, `priceMode`, `currency`, `pricing`); the first numeric or array response overrides the price. sPricing listens to this event.
+- `sCommerce.CheckoutValidationRules` — The checkout rules array is passed by reference (`data`, `rules`). You can add, replace or remove rules.
+- `sCommerce.ResolveProductPriceMode` — Product price mode (`product`, `optionId`, `priceMode`). The first non-empty string selects `auto` or `wholesale`.
+- `sCommerce.ResolveProductPrice` — Product pricing (`product`, `optionId`, `priceMode`, `currency`, `pricing`). The first numeric or array response overrides the price. sPricing listens to this event.

@@ -6,9 +6,7 @@ sidebar_position: 9
 
 > Version 1.5.0 is planned and unreleased. See the [API release policy](../developer-guide.md).
 
-Evo's events provide a simple observer pattern implementation, allowing you to subscribe and listen
-for various events that occur within your application. Using events, it is convenient to manage
-additional sCommerce parameters. Below is a list of reserved events.
+Evo events implement the observer pattern. Register listeners for the events below to customize sCommerce behavior in your project.
 
 ## Manager interface
 
@@ -53,11 +51,7 @@ Event::listen('evolution.sCommerceAfterProductSave', static function (array $par
 
 ## Cart pricing
 
-`sPriceResolver` is the single price-resolution point for the product model,
-storefront, cart, and checkout. When `sPricing` is installed, it receives the
-current-user context and may return an applicable personal or cumulative price.
-Cached page data remains user-neutral; the contextual price is applied during
-the request, so shared cache data cannot expose one customer's price to another.
+`sPriceResolver` determines prices for the product model, catalog, cart and checkout. When installed, `sPricing` receives the current user’s context and can supply a personal price or a price based on a cumulative discount. The shared cache contains only user-neutral product data. Applying the customer’s price during the request keeps it private to that customer.
 
 When `sPricing` is unavailable or has no applicable price, sCommerce uses the
 historical retail price resolver:
@@ -65,8 +59,7 @@ historical retail price resolver:
 - `price_special` is used when it is greater than `0` and lower than `price_regular`;
 - otherwise `price_regular` is used.
 
-Wholesale pricing is controlled on the server side, not from frontend request data. This keeps cart and
-checkout totals protected from client-side manipulation.
+The server controls wholesale pricing. Client requests cannot override the price used for cart or checkout totals.
 
 ### Session price mode
 
@@ -91,7 +84,7 @@ Wholesale prices use the same rule as retail prices:
 
 ### Prices with or without VAT
 
-Since 1.4.0, the storefront can show prices with VAT (gross) or without VAT (net). Product prices are stored with VAT; this is display only, and the price charged in the cart and at checkout is always the stored price.
+Since 1.4.0, the storefront can display prices with VAT (gross) or without VAT (net). Product prices include VAT in storage. Changing the display mode leaves the amount charged in the cart and at checkout unchanged.
 
 Settings (**Settings → Product**):
 
@@ -100,7 +93,7 @@ Settings (**Settings → Product**):
 - **Storefront prices by default** (`product.vat_display`, `gross` or `net`, default `gross`): the default for visitors who have not chosen, e.g. `net` for a B2B shop. It affects only the storefront;
 - **Without VAT** in **Presentation of the list of products** (`products.show_field_price_net`, on by default): a manager product list column with the price without VAT and the included retail excise (`sProduct::priceNetTo()`), shown while prices without VAT are on.
 
-Defaults of products sold by measure and the rounding to the step per unit have their own **Measured quantities** block on the same settings page.
+The **Measured quantities** section on the same page sets defaults for products sold by measure and the rounding rule for each unit.
 
 The net price is `round(gross / (1 + rate / 100), 2)`. Templates read these values:
 
@@ -180,16 +173,9 @@ Event::listen('sCommerce.ResolveProductDeposit', function (array $payload) {
 
 ### sCommerce.CheckoutValidationRules
 
-`getValidationRules(array $data, string $context = 'default')` is the single source
-of standard, delivery and plugin rules. Normal checkout uses user, delivery
-and payment fields; quick checkout uses quantity, phone and email fields.
-Disabled delivery/payment features do not require their corresponding method.
-Both sets include product array and integer quantity rules.
+`getValidationRules(array $data, string $context = 'default')` combines the built-in rules with delivery and plugin rules. Standard checkout validates customer, delivery and payment fields. Quick checkout validates quantity, phone and email. A disabled delivery or payment feature requires no corresponding method. Both rule sets validate the product array and require positive integer quantities.
 
-The Laravel Event payload contains `data`, `rules` passed by reference, and
-`context` (`default` by default, `quick` for quick orders). Modify `rules` in place; return values are
-ignored. Later listeners see earlier changes. A switch selects the base rules;
-other contexts start with normal checkout rules and remain available to plugins.
+The Laravel event supplies `data`, `rules` by reference and `context` (`default` for standard checkout and `quick` for quick orders). Edit `rules` in place. The event ignores return values, and later listeners see earlier changes. A switch selects the initial rules. Other contexts start with standard checkout rules and remain available to plugins.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -202,27 +188,15 @@ Event::listen('sCommerce.CheckoutValidationRules', function (array $params): voi
 });
 ```
 
-`setOrderData()` keeps its partial-update behavior: only rules for submitted
-fields are applied. `processOrder()` validates prepared server order data
-against the full same rule set before persistence and payment, including when
-called directly. Quick checkout invokes the validator and this event once, after preparing
-server product lines. Submitted quantities stay uncast in both input and lines;
-integer conversion, single-product totals and deposits follow successful validation. Request-supplied `products` are ignored and replaced with
-the actual product or cart lines; partial forms without products skip that rule.
-The package contains no project-specific minimum attribute or policy class.
+`setOrderData()` validates only the fields submitted for a partial update. Before saving or taking payment, `processOrder()` applies the full set of rules to the order prepared on the server, even when called directly. Quick checkout runs the validator and this event once, after building the product lines on the server. Quantities retain their submitted types in the input and in the lines until validation succeeds. Only then does sCommerce convert them to integers and calculate the single-product total and container deposit. It ignores `products` supplied in the request and uses the actual product or cart contents. Partial forms without products skip the product rule. The package includes no project-specific minimum attribute or separate policy class.
 
-Since 1.5.0 the storefront is checked before an order is saved:
+The planned 1.5.0 release adds the following checks before saving an order.
 
-- `processOrder()` re-prices the lines it kept since `initCheckout()` with current prices, publication,
-  stock and currency. When anything differs it stores the current lines and fails with
-  `error_code` `cart_changed` and the new `products` and `cost`; the customer confirms the order again.
-  Lines above stock fail with `out_of_stock`, in quick orders too.
+- `processOrder()` rechecks the lines saved by `initCheckout()` against current prices, publication status, stock and currency. If anything has changed, it saves the updated lines and returns `error_code` `cart_changed` with the new `products` and `cost`. The customer must confirm again. Insufficient stock returns `out_of_stock`, including for quick orders.
 - The delivery cost is recalculated on every `setOrderData()` and again in `processOrder()`, and
   converted from the method's cost currency into the order currency. A failed attempt leaves the
   checkout data as it was, so a retry never adds the delivery twice.
-- Unpublished products cannot be added to the cart or ordered. Quick orders without a `productId`
-  order the cart; any other value than a whole number is an unknown product. Piece quantities stop at
-  1,000,000, and a negative price from a listener never lowers a total.
+- Customers cannot add unpublished products to the cart or order them. A quick order without `productId` uses the cart. A supplied value that is not an integer is treated as an unknown product. Quantities for products sold by the piece are capped at 1,000,000. A negative price from a listener never reduces the total.
 - The `scommerce/process-order` and `scommerce/quick-order` routes return the order as
   `sOrder::toCustomerArray()` (no manager notes, history or `meta`) and allow `orders.rate_limit`
   orders per IP address in 10 minutes (default 10, 0 = no limit, **Settings → Cart and orders**);
@@ -260,8 +234,7 @@ The payload contains:
 
 Dispatched by `sPriceResolver::resolve()` after resolving the base/promotional price. The payload contains `product` (product object), `optionId` (option ID, default `0`), `priceMode` (`auto` or `wholesale`), `currency` (display currency code), and `pricing` (the initial array with `priceMode`, `priceAsFloat`, `oldPriceAsFloat`, `price`, `oldPrice`). Amounts must be returned in the display currency.
 
-The first numeric or array response is applied; responses are not merged across listeners. A numeric response sets the current price and resets the old price to `0`. An array replaces only the supplied supported keys. Return `null` to leave the price unchanged and allow another listener to provide it. All listeners are dispatched before their responses are inspected. `sPricing` listens to this event and returns `priceAsFloat` and `oldPriceAsFloat`; consider registration order when adding another price provider.
-
+sCommerce uses the first number or array returned by a listener. It does not merge responses. A numeric response sets the current price and resets the old price to `0`. An array replaces only the supplied supported keys. Return `null` to leave the price unchanged and allow another listener to provide it. All listeners are dispatched before their responses are inspected. `sPricing` listens to this event and returns `priceAsFloat` and `oldPriceAsFloat`; consider registration order when adding another price provider.
 
 Use this event when a project needs to set a fully custom price for a specific product.
 
@@ -316,7 +289,7 @@ Every payload contains:
 - `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`: the context of the change (see below);
 - `eventId` (UUID v4) and `occurredAt` (UTC, for example `2026-10-20T08:15:30.123Z`).
 
-`changes` maps every changed column to `['old' => ..., 'new' => ...]`, with JSON columns decoded. `updated_at` is never included. Status keys are untranslated machine names derived from the constants, for example `canceled`, `ready_for_shipment`, `paid` or `authorized`. You can get them with `sOrder::orderStatusKey()` and `sOrder::paymentStatusKey()`. A payment status change is a change of the order projection, not proof that money was captured.
+`changes` maps every changed column to `['old' => ..., 'new' => ...]`, with JSON columns decoded. `updated_at` is never included. Status keys are untranslated machine names derived from the constants, for example `canceled`, `ready_for_shipment`, `paid` or `authorized`. You can get them with `sOrder::orderStatusKey()` and `sOrder::paymentStatusKey()`. A payment status change updates the order’s view of the payment. It does not prove that funds were captured.
 
 New orders receive a UUID in `s_orders.uuid` when the column exists. Existing orders are not backfilled and may keep `NULL`. The local order `id` remains the stable key for integrations; `uuid` and `reference` are additional identifiers.
 
@@ -324,11 +297,11 @@ New orders receive a UUID in `s_orders.uuid` when the column exists. Existing or
 
 - Events are dispatched only after the database transaction commits. Rolled-back changes never produce events.
 - Inside an event scope, events are buffered until the outermost scope ends. They are then merged for each order: `OrderCreated` absorbs later updates and carries the final snapshot. Several `OrderUpdated`, `OrderStatusChanged` or `OrderPaymentStatusChanged` events become one event from the first old value to the last new value. A value that returns to its original value is dropped. `OrderCancelled` and `OrderDeleted` are never merged.
-- For each order, events are dispatched in this order: created, updated, status changed, payment status changed, cancelled, deleted. Orders keep the order in which they were first changed.
+- For each order, events run in sequence — creation, update, status change, payment status change, cancellation and deletion. sCommerce processes orders in the sequence in which they first changed.
 - A listener exception is logged to the `scommerce` channel and does not turn a successful checkout or manager action into an error. Later events are still dispatched. Other listeners of the failing event are not called after the exception.
 - Do not return `false` from a listener: Laravel stops calling the remaining listeners of that event.
 - Direct `DB::table('s_orders')->update()` queries bypass model events.
-- Dispatch happens in the same PHP process and is not a durable outbox. If an integration must not lose changes, it needs its own durable storage and periodic reconciliation.
+- Events run in the same PHP process. There is no durable outbox. Integrations that cannot afford to lose changes need their own persistent storage and periodic reconciliation.
 
 ### Event scope
 
@@ -381,7 +354,7 @@ $supported = class_exists(sCommerce::class)
 
 ## Payment ledger events
 
-Since 1.3.15, every write to the payments ledger (`s_order_payments`) dispatches an event, whichever code made it. They follow the same delivery rules as the order events: after commit only, never for rolled-back writes, with the same event scope context. Payment events are never merged.
+Since 1.3.15, every write to the payment ledger (`s_order_payments`) dispatches an event regardless of which code wrote the entry. Like order events, payment events run only after commit, carry the event scope context and never run for rolled-back writes. Payment events are never merged.
 
 | Event | Dispatched when | Additional keys |
 |---|---|---|
@@ -423,7 +396,7 @@ Since 1.4.0, every new order passes these hooks before it is first saved, in thi
 
 ### sCommerce.ResolveLineIdentity
 
-Dispatched by `OrderLineIdentity::resolve()` for every new order line: cart lines, the single-product quick order, the manager product search, and manager or repeat-order lines that have no identity yet. The payload contains `product`, `optionId` (cart option id, `0` = none) and `identity`, passed by reference.
+Dispatched by `OrderLineIdentity::resolve()` for every new order line: cart lines, the single-product quick order, the manager product search, and manager or repeat-order lines that have no identity yet. The payload contains `product`, `optionId` (cart option ID, `0` = none) and `identity`, passed by reference.
 
 Listeners may change `sku` (the effective SKU, for example a variant SKU) and `gtin` only. sCommerce restores `line_key`, `product_id`, `option_id` and `product_sku` afterwards, so they cannot be spoofed. See [Order line snapshot](integration.md#order-line-snapshot) for all keys.
 
@@ -441,7 +414,7 @@ Event::listen('sCommerce.ResolveLineIdentity', function (array $payload) {
 
 Dispatched by `sProduct::fulfilment($optionId)`. The payload contains `product`, `optionId` and `fulfilment` (`['shipping' => bool, 'inventory' => bool]`). By default, products of the **Virtual** and **Service** types are neither shipped nor counted against inventory; all other products are. Enable these types in the product settings (**Available types**) to select them on a product.
 
-The first array response replaces the default; a key it omits keeps the default value. Return `null` to keep the default.
+The first array returned by a listener overrides the defaults only for the keys it contains. Return `null` to keep the defaults.
 
 ```php
 Event::listen('sCommerce.ResolveProductFulfilment', function (array $payload) {
@@ -454,11 +427,11 @@ Event::listen('sCommerce.ResolveProductFulfilment', function (array $payload) {
 
 The result is stored on each cart and order line as `requires_shipping` and `tracks_inventory`:
 
-- the cart limits the quantity to the inventory only for tracked lines, so a service with inventory `0` can be ordered;
+- The cart applies stock limits only to lines that track inventory. Customers can order a service even when its stock is `0`.
 - with `basic.deliveries_on`, checkout requires a delivery method only when at least one line requires shipping. Otherwise the `delivery.method` rule is removed before `sCommerce.CheckoutValidationRules`, no delivery cost is added, and the order stores `delivery_info = {"method": "", "required": false, "cost": 0}`;
 - `sCheckout::requiresDelivery()` reports the decision, and `initCheckout()` returns it as `requiresDelivery`, so a template can hide the delivery step.
 
-Lines of orders created before 1.4.0 have no flags and count as shipped and tracked.
+Orders created before 1.4.0 lack these flags. sCommerce treats their lines as requiring shipping and inventory tracking.
 
 ### sCommerce.ResolveOrderTaxes
 
@@ -509,7 +482,7 @@ Event::listen('sCommerce.BeforeOrderCreate', function (array $payload) {
 
 ## Trusted checkout context
 
-The website always stays live. A trusted user, for example a QA account, can place test orders on the live storefront while all other visitors keep buying live. sCommerce resolves the environment of every new order on the server; customer input never selects it.
+The storefront stays live while trusted users, such as QA staff, place test orders. All other visitors can continue placing real orders. The server determines the environment for each new order and ignores any attempt by the customer to select it.
 
 ### sCommerce.ResolveCheckoutContext
 
@@ -519,8 +492,8 @@ A listener that has checked the user's entitlement on the server may set:
 
 - `environment`: `live` or `test`;
 - `reference`: an opaque string or array of up to 2 KB, for example the sandbox connection to use;
-- `testRecipients`: e-mail addresses that receive the order e-mails of a test order;
-- `refusal`: a message shown to the customer. The checkout stops before the order, the payment and any e-mail, for example when a test payment cannot be isolated for the selected collector.
+- `testRecipients` lists the email addresses that receive test order notifications.
+- `refusal` contains the message to show the customer when checkout must stop, for example if the selected payment method cannot isolate test payments. Checkout stops before creating an order, taking payment or sending email.
 
 sCommerce then validates the context: any other environment is refused rather than treated as live, guests cannot get `test`, and `actorId` and `source` always come from the request. Keys that a client could use to claim an environment (`environment`, `test`, `is_test`, `test_mode`, `sandbox`, `livemode`, `checkout_context`, `meta`, `integration` and their camelCase forms) are removed from the data before listeners and payment methods see it.
 
@@ -541,7 +514,7 @@ The resolved context is stored once in `s_orders.meta.integration` and never cha
 
 - Payment methods receive it as `checkout_context` in `processPayment()`, from checkout and from pay links that send `order`, whoever opens the link. Choose sandbox or live credentials from it, never from the current user.
 - A test order sends its order e-mails only to `testRecipients` (none when empty), never to the shop or the customer.
-- Test orders are never settled by offline settlement, and they are left out of the dashboard metrics and the order list. The order list shows a **Test orders** link to view them, and a test order shows a **TEST** badge.
+- Test orders are excluded from offline settlement, dashboard metrics and the regular order list. To view them, follow the **Test orders** link in the order list. Each test order carries a **TEST** badge.
 - `sOrder::live()` and `sOrder::test()` scope queries, and `$order->isTest()` checks one order. Order events carry `environment`.
 - A ledger entry whose `metadata.environment` differs from the order's environment is rejected (see [Recording payments](payments/index.md#metadata)).
 
@@ -551,7 +524,7 @@ Test contexts need the `s_orders.meta` column; run the sCommerce migrations. Wit
 
 ### sCommerce.ShipmentUpdated
 
-Since 1.4.0, a shipment that is created, or whose status, tracking number or URL, carrier, service, items or dates change, dispatches `sCommerce.ShipmentUpdated`. It follows the delivery rules of the order events: after commit only, with the event scope context, and never merged. A repeated write with the same data dispatches nothing.
+Since 1.4.0, sCommerce dispatches `sCommerce.ShipmentUpdated` when a shipment is created or its status, tracking number, tracking URL, carrier, service, items or dates change. Shipment events run after commit with the event scope context and are never merged. Writing identical data again triggers no event.
 
 The payload contains:
 
@@ -559,8 +532,8 @@ The payload contains:
 - `shipmentId`, `shipmentUuid`, `sequence`, `orderId`, `orderUuid`, `environment` (`live` or `test`, from the order);
 - `created` (bool), `oldStatus` (`null` when created) and `newStatus`;
 - `carrier`, `service`, `trackingNumber`, `trackingUrl`, `items`, `shippedAt`, `deliveredAt` (UTC, for example `2026-10-21T08:00:00Z`), `metadata`;
-- `fullyShipped` and `fullyDelivered`: whether all shipped products of the order are covered by sent or delivered parcels at this moment;
-- `shipmentSource` and `externalRef`: the system that wrote the shipment and its id there;
+- `fullyShipped` and `fullyDelivered` indicate whether sent and delivered parcels, respectively, currently cover the full quantity of every product that requires shipping.
+- `shipmentSource` and `externalRef` identify the system that recorded the shipment and the shipment ID in that system.
 - the context keys `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` and `occurredAt`. `source` is the event scope, as for every other event; it is not the shipment's `shipmentSource`.
 
 The shipment event is dispatched before the order events it causes, for example `sCommerce.OrderStatusChanged` to *Shipped*. See [Shipments and tracking](deliveries.md#shipments-and-tracking-api--events) for the API. `sCommerce::supportsIntegration('shipments')` reports support.
@@ -569,7 +542,7 @@ The shipment event is dispatched before the order events it causes, for example 
 
 ### sCommerce.ResolveProductStock
 
-Since 1.4.0, the cart asks `Seiger\sCommerce\Services\StockResolver::available()` how many units of a product it may add. The first integer returned by a `sCommerce.ResolveProductStock` listener wins; `null` lets the next listener answer. The payload contains `product`, `modificationId` (always `0`: a cart option id is not a modification), `quantity` (the local `s_products.inventory`) and `context` (`optionId` and the requested `quantity`). A bound stock provider is asked before the listeners, and the local inventory is used when nobody answers.
+Since 1.4.0, the cart calls `Seiger\sCommerce\Services\StockResolver::available()` to determine how many units it can add. The resolver first asks the registered stock provider, then accepts the first integer returned by a `sCommerce.ResolveProductStock` listener. A listener can return `null` to defer to the next one. If nobody supplies a quantity, the resolver uses local stock. The payload contains `product`, `modificationId` (always `0` because a cart option ID does not identify a modification), `quantity` (the local `s_products.inventory` value) and `context` (`optionId` and the requested `quantity`).
 
 ```php
 Event::listen('sCommerce.ResolveProductStock', function (array $payload) {
@@ -582,24 +555,24 @@ Event::listen('sCommerce.ResolveProductStock', function (array $payload) {
 A package can make an external system, for example an ERP, the stock source by binding `Seiger\sCommerce\Interfaces\StockProviderInterface` in its service provider: `app()->bind(StockProviderInterface::class, ErpStock::class)`. At most one provider is used.
 
 - `available(sProduct $product, int $modificationId = 0, array $context = []): ?int` returns the quantity, or `null` to use the listeners and then the local inventory.
-- `commit(sOrder $order): bool` and `release(sOrder $order): bool` are called when stock reduction on orders is enabled (see [Configuration](../configuration.md#stock)). Return `true` when the provider handled the order; sCommerce then changes no local stock. An order is released by whoever committed it: an order that sCommerce decremented locally is restored locally without asking the provider.
+- When you enable stock deductions for orders (see [Configuration](../configuration.md#stock)), sCommerce calls `commit(sOrder $order): bool` and `release(sOrder $order): bool`. Return `true` if the provider handled the order so that sCommerce leaves local stock unchanged. The system that deducted the stock also restores it. For local deductions, sCommerce restores stock without contacting the provider.
 - Both methods may run again after a failure or a crash, so they must be idempotent per order, for example keyed by the order UUID.
 
 ### Writing stock
 
-`Seiger\sCommerce\Services\StockWriter::set($productOrId, $quantity, 0, 'erp', $availability)` sets the inventory and, when given, the availability (`0` not available, `1` in stock, `2` on order) of one product. A GROUP variant is its own product row: pass the variant product. A non-zero `modificationId` is rejected, because `s_product_modifications` rows have no identity of their own. A write that changes nothing records no event. Nothing in core caches stock values, so no cache is cleared; listeners of `sCommerce.ProductStockChanged` can clear their own caches.
+`Seiger\sCommerce\Services\StockWriter::set($productOrId, $quantity, 0, 'erp', $availability)` sets the stock level for one product and optionally its availability (`0` out of stock, `1` in stock, `2` available to order). Each GROUP variant has its own product record. Pass the product for that variant. The method rejects a nonzero `modificationId` because rows in `s_product_modifications` have no identity of their own. A write that changes nothing triggers no event. The core does not cache stock levels, so it clears no cache. Listeners for `sCommerce.ProductStockChanged` can clear their own caches.
 
 ### sCommerce.ProductStockChanged
 
-Since 1.4.0, a change of `s_products.inventory` or `s_products.availability` dispatches `sCommerce.ProductStockChanged`, whoever wrote it: the product form, the CSV import, `StockWriter` or a stock reduction of an order. It follows the delivery rules of the order events: after commit only, with the event scope context. Changes of one product in one event scope are merged from the first old to the last new values, and a merge that changes nothing is dropped.
+Since 1.4.0, any change to `s_products.inventory` or `s_products.availability` triggers `sCommerce.ProductStockChanged`. This applies to the product form, CSV imports, `StockWriter` and stock deductions for orders. As with order events, sCommerce dispatches the event only after commit and includes the event scope context. For each product in a scope, sCommerce combines changes from the original values to the final values. If those values match, it discards the event.
 
 The payload contains `event`, `productId`, `modificationId` (always `0`), `sku`, `oldQuantity`, `newQuantity`, `oldAvailability`, `newAvailability`, `stockSource` (the writer: `manager`, `import`, `order`, the source passed to `StockWriter`, or the event scope source for other model saves) and the context keys `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` and `occurredAt`. Stock reductions and returns of orders run in the event scope source `inventory`.
 
-For products sold by weight, length, volume or count, all stock quantities (inventory, events, commits and the provider's `available()`) are base units: grams, millimetres, millilitres or items. See [Measured quantities](measured-quantities.md#stock-and-shipments).
+For products sold by weight, length, volume or count, all stock quantities (inventory, events, commits and the provider's `available()`) are base units: grams, millimeters, milliliters or items. See [Measured quantities](measured-quantities.md#stock-and-shipments).
 
 ### Stock follows order edits
 
-Since 1.4.0, when a manager changes the products of an order whose stock sCommerce reduced locally, the stock follows in the same request: `StockCommitter::adjust($order)` takes or returns the difference for changed, added and removed lines, for piece and measured products alike. Actual quantities of measured lines adjust stock the same way. When a product has too little stock for an increase, the edit is not saved. Orders committed by a stock provider are not adjusted locally; the provider sees `sCommerce.OrderUpdated`. A later return restores exactly the adjusted quantities. Before 1.4.0 manager edits did not change reduced stock.
+Since 1.4.0, editing an order in the manager adjusts locally deducted stock in the same request. For products sold by the piece or by measure, `StockCommitter::adjust($order)` deducts or restores the difference for changed, added and removed lines. Changes to actual quantities have the same effect. If stock cannot cover an increase, the edit fails. When a stock provider handled the original deduction, sCommerce leaves local stock alone and sends the provider `sCommerce.OrderUpdated`. A later release restores exactly the adjusted quantities. Before 1.4.0, manager edits left the original stock deduction unchanged.
 
 `sCommerce::supportsIntegration('stock-provider')` reports support.
 
@@ -624,9 +597,9 @@ The response is a list of parts whose quantities add up to the entry quantity:
 | `priceAsFloat` | no | Unit price in `currency`; without it the part has the price of the entry |
 | `oldPriceAsFloat` | no | Crossed-out price of a markdown; only together with `priceAsFloat`, default none |
 | `label` | no | Text up to 255 characters for the customer and the manager, for example `Best before 27.10 18:00` |
-| `allocation` | no | JSON-encodable array stored on the order line as it is, for example the lot ids and quantities |
+| `allocation` | no | JSON-encodable array stored on the order line as it is, for example the lot IDs and quantities |
 
-Any other response, such as quantities with a different sum, a duplicate key or a negative price, throws `UnexpectedValueException`, so a listener error is never sold at a wrong price.
+An invalid response raises `UnexpectedValueException`. For example, sCommerce rejects quantities that do not add up, duplicate keys and negative prices. This stops the sale before a faulty listener can charge the wrong price.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -663,23 +636,23 @@ Each part becomes one cart and order line:
 - Its `line_key` is `{productId}:{optionId}:{key}`, for example `5:0:lot-11`.
 - Its price, sum, VAT and deposit keys are calculated for the part. Declared container exchanges fill the parts in order.
 - It carries `part_key`, `part_label` (when given) and `allocation` (when given). Order emails, the manager order screen and the print form show `part_label` under the product title.
-- In the cart only, `cart_quantity` is the quantity of the whole entry. A quantity control of a split line must send this entry quantity, because `sCart::addProduct()` sets the quantity of the entry, not of one part. `cart_quantity` is not stored on orders.
+- In the cart, `cart_quantity` is the quantity of the entire entry. A quantity control on a split line must submit this total because `sCart::addProduct()` changes the entire entry. Orders do not store `cart_quantity`.
 
-The checkout prices its lines again before saving the order. When the split changed meanwhile, for example a lot sold out, the line keys or prices differ, and the customer gets `cart_changed` with the new lines and total.
+Checkout recalculates prices before saving the order. If the split has changed, for example because a lot sold out, the line keys or prices will differ. The customer receives `cart_changed` with the updated lines and total.
 
-The listener also has to make the rest of the lot rules consistent:
+Apply the same lot rules consistently in the following places.
 
-- **Stock.** Make `sCommerce.ResolveProductStock` or a stock provider return what can be sold.
-- **Catalog price.** Make `sCommerce.ResolveProductPrice` return the price of the first unit, for product cards.
-- **Committing stock.** Lot stock is committed by a `StockProviderInterface`, which reads `allocation` from the order lines. sCommerce does not interpret allocations. Its local stock reduction counts the parts of a product together, as before.
+- **Stock.** Return the quantity available for sale through `sCommerce.ResolveProductStock` or a stock provider.
+- **Catalog price.** Return the price of the first unit through `sCommerce.ResolveProductPrice` for product cards.
+- **Committing stock.** A provider implementing `StockProviderInterface` reads `allocation` from each order line and deducts stock by lot. sCommerce does not interpret the allocation. Local stock deductions still combine all parts of the same product.
 
-Part keys stay on the server: when a manager saves an order, lines keep the `part_key`, `part_label` and `allocation` stored under their `line_key`, and lines added in the manager have none. A manager who changes the quantity of a split line changes the line, not its allocation; the stock provider sees `sCommerce.OrderUpdated`. Repeated orders keep the stored prices and labels but drop `allocation`.
+The server manages part keys. When a manager saves an order, each existing line retains the `part_key`, `part_label` and `allocation` stored under its `line_key`. Lines added in the manager have none of these fields. Editing a split line’s quantity leaves its allocation unchanged. The stock provider receives `sCommerce.OrderUpdated`. Repeat orders retain the saved prices and labels but discard `allocation`.
 
 `sCommerce::supportsIntegration('line-parts')` reports support.
 
 ## Additional manager and frontend events
 
-Manager events use the evolution. prefix with Laravel Event listeners. Pricing events use their literal sCommerce.* names without that prefix. Frontend callbacks use the names below; do not infer that every callback has the same response fields.
+Use the evolution. prefix for manager events registered with Laravel Event. Use the exact sCommerce.* names without this prefix for pricing events. In the browser, use the callbacks below. The response fields depend on the operation.
 
 - `evolution.sCommerceManagerTabsEvent`
 - `evolution.sCommerceManagerSettingsSaveEvent`

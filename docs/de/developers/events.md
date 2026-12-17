@@ -4,9 +4,9 @@ title: Ereignisse
 sidebar_position: 9
 ---
 
-> Die Version 1.5.0 ist geplant und nicht veröffentlicht. Siehe [API Freigaberichtlinie](../developer-guide.md).
+> Version 1.5.0 ist geplant und noch nicht veröffentlicht. Siehe [Regeln zur API-Versionskennzeichnung](../developer-guide.md).
 
-Die Evo-Events bieten eine einfache Umsetzung von Beobachtermustern, die es Ihnen ermöglicht, verschiedene Ereignisse in Ihrer Anwendung zu abonnieren und zu hören. Mit Events ist es bequem, zusätzliche sCommerce-Parameter zu verwalten. Unten ist eine Liste der reservierten Ereignisse.
+Evo implementiert das Beobachtermuster. Sie können Ereignisse in Ihrer Anwendung abonnieren und mit Listenern darauf reagieren. So lassen sich zusätzliche sCommerce-Parameter steuern. Die folgenden Ereignisse sind reserviert.
 
 ## Manager-Schnittstelle
 
@@ -38,7 +38,7 @@ Event::listen('evolution.sCommerceAfterProductDuplicate', function($params) {
 
 ## Listener registrieren
 
-Registrieren Sie das Plugin im Projekt vor dem Ereignis feuert. Das Produkt save Event liefert `product` und `text`. Für Wagenwechsel verwenden Sie `sCommerce.onAddedToCart` und `sCommerce.onRemovedFromCart` im Browser. Hören Sie `sCommerce.OrderCreated` und `sCommerce.OrderUpdated` auf dem Server, um Aufträge zu bearbeiten.
+Registrieren Sie das Plugin im Projekt, bevor das Ereignis ausgelöst wird. Beim Speichern eines Produkts übergibt das Ereignis `product` und `text`. Nutzen Sie für Änderungen am Warenkorb im Browser `sCommerce.onAddedToCart` und `sCommerce.onRemovedFromCart`. Verarbeiten Sie Bestellungen auf dem Server mit Listenern für `sCommerce.OrderCreated` und `sCommerce.OrderUpdated`.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -51,18 +51,18 @@ Event::listen('evolution.sCommerceAfterProductSave', static function (array $par
 
 ## Preisgestaltung im Warenkorb
 
-`sPriceResolver` ist der einzige Preis-Auflösung Punkt für das Produktmodell, Schaufenster, Warenkorb und Kasse. Wenn `sPricing` installiert ist, erhält es den aktuellen Benutzerkontext und kann einen gültigen persönlichen oder kumulativen Preis zurückgeben. Gespeicherte Seitendaten bleiben benutzerneutral; der kontextuelle Preis wird während der Anfrage angewendet, so dass gemeinsame Cache-Daten den Preis eines Kunden nicht einem anderen aussetzen können.
+`sPriceResolver` ermittelt den Preis zentral für Produktmodell, Katalog, Warenkorb und Checkout. Ist `sPricing` installiert, erhält es den Kontext des aktuellen Benutzers und liefert den jeweils gültigen persönlichen oder kumulativen Preis. Die Seite im Cache bleibt benutzerneutral. Der individuelle Preis gilt nur für die aktuelle Anfrage, sodass andere Benutzer ihn nicht über den gemeinsamen Cache erhalten.
 
-Wenn `sPricing` nicht verfügbar ist oder keinen anwendbaren Preis hat, verwendet sCommerce den historischen Einzelhandelspreisauflösenden:
+Ist `sPricing` nicht installiert oder liefert es keinen passenden Preis, ermittelt sCommerce den Einzelhandelspreis wie bisher.
 
-- `price_special` wird verwendet, wenn es größer als `0` und kleiner als `price_regular` ist;
-- sonst wird `price_regular` verwendet.
+- `price_special` gilt, wenn der Wert größer als `0` und kleiner als `price_regular` ist.
+- Andernfalls gilt `price_regular`.
 
-Die Großhandelspreisgestaltung wird auf der Serverseite gesteuert, nicht von Frontend-Anfragedaten. Dies hält Cart und Checkout-Gesamtsummen vor Client-seitige Manipulation geschützt.
+Der Server bestimmt den Großhandelspreis unabhängig von den Daten der Frontend-Anfrage. So können Kunden die Preise im Warenkorb und beim Checkout nicht manipulieren.
 
 ### Preismodus der Sitzung
 
-Verwenden Sie die `sCart`-Fassade, um die aktuelle Kundensitzung auf Großhandelspreis zu wechseln:
+Stellen Sie die aktuelle Kundensitzung über die Fassade `sCart` auf Großhandelspreise um.
 
 ```php
 use Seiger\sCommerce\Facades\sCart;
@@ -70,56 +70,56 @@ use Seiger\sCommerce\Facades\sCart;
 sCart::setPriceMode('wholesale');
 ```
 
-Zurücksetzen der Sitzung auf die Standardpreisgestaltung für den Einzelhandel:
+So setzen Sie die Sitzung auf die standardmäßig geltenden Einzelhandelspreise zurück.
 
 ```php
 sCart::clearPriceMode();
 ```
 
-Die Großhandelspreise verwenden die gleiche Regel wie die Endkundenpreise:
+Für Großhandelspreise gilt dieselbe Regel wie für Einzelhandelspreise.
 
-- `price_opt_special` wird verwendet, wenn es größer als `0` und kleiner als `price_opt_regular` ist;
-- sonst wird `price_opt_regular` verwendet.
+- `price_opt_special` gilt, wenn der Wert größer als `0` und kleiner als `price_opt_regular` ist.
+- Andernfalls gilt `price_opt_regular`.
 
 ### Preise mit oder ohne MwSt.
 
-Seit 1.4.0 kann die Ladenfront Preise mit VAT (brutto) oder ohne VAT (netto) anzeigen. Die Produktpreise werden mit VAT gespeichert; dies ist nur angezeigt, und der Preis, der im Warenkorb und bei der Kasse berechnet wird, ist immer der gespeicherte Preis.
+Seit 1.4.0 kann der Shop Preise mit MwSt. (brutto) oder ohne MwSt. (netto) anzeigen. sCommerce speichert die Produktpreise inklusive MwSt. Die Einstellung betrifft nur die Anzeige. Im Warenkorb und beim Checkout gilt immer der gespeicherte Preis.
 
-Einstellungen (**Einstellungen → Produkt**):
+Die Einstellungen finden Sie unter **Einstellungen → Produkt**.
 
-- **Preise ohne VAT** (`product.vat_display_on`, standardmäßig aus) schaltet die Funktion ein. Während es aus ist, sind die Einstellungen unten versteckt, Preise werden immer mit VAT angezeigt, die Anzeigetasten entsprechen den berechneten Preisen und `scommerce/vat-display` antwortet `404`;
-- **VAT-Satz, %** (`product.vat_rate`, default `0`): der in den Produktpreisen enthaltene Preis. Bei `0` entspricht der Nettopreis dem Bruttopreis;
-- **Storefront-Preise standardmäßig** (`product.vat_display`, `gross` oder `net`, Standard `gross`): die Voreinstellung für Besucher, die nicht gewählt haben, e.g. `net` für einen B2B-Shop. Es betrifft nur die Schaufensterfront;
-- **Ohne VAT** in **Darstellung der Liste der Produkte** (`products.show_field_price_net`, standardmäßig): eine Spalte für die Produktliste des Managers mit dem Preis ohne VAT und der enthaltenen Einzelhandelsverbrauchsteuer (`sProduct::priceNetTo()`), die während der Preise ohne VAT angegeben wird.
+- **Preise ohne MwSt.** (`product.vat_display_on`, standardmäßig deaktiviert) aktiviert die Funktion. Solange sie deaktiviert ist, bleiben die folgenden Einstellungen ausgeblendet. Alle Preise erscheinen inklusive MwSt., die Anzeigewerte entsprechen den zu zahlenden Preisen und `scommerce/vat-display` antwortet mit `404`.
+- **MwSt.-Satz in %** (`product.vat_rate`, Standardwert `0`) gibt den in den Produktpreisen enthaltenen Steuersatz an. Bei `0` sind Netto- und Bruttopreis gleich.
+- **Standardpreisanzeige im Shop** (`product.vat_display`, `gross` oder `net`, Standardwert `gross`) legt fest, welche Preise Besucher ohne eigene Auswahl sehen, etwa `net` in einem B2B-Shop. Diese Einstellung betrifft nur das Frontend.
+- **Ohne MwSt.** unter **Ansicht der Produktliste** (`products.show_field_price_net`, standardmäßig aktiviert) zeigt in der Produktliste im Manager eine Spalte mit dem Preis abzüglich MwSt. und enthaltener Verbrauchsteuer im Einzelhandel (`sProduct::priceNetTo()`). Die Spalte erscheint nur, wenn Preise ohne MwSt. aktiviert sind.
 
-Die Standardwerte der Produkte, die nach Maß verkauft werden, und die Abrundung zum Schritt pro Einheit haben einen eigenen **Messbare Mengen**-Block auf der gleichen Einstellungsseite.
+Die Standardwerte für Produkte, die nach Maß verkauft werden, und die Rundung auf die Schrittweite je Maßeinheit finden Sie auf derselben Seite unter **Messbare Mengen**.
 
-Der Nettopreis ist `round(gross / (1 + rate / 100), 2)`. Vorlagen lesen diese Werte:
+Die Formel für den Nettopreis lautet `round(gross / (1 + rate / 100), 2)`. Templates können die folgenden Werte auslesen.
 
-| Dabei ist | Schlüssel |
+| Quelle | Schlüssel |
 |---|---|
-| `sProduct` (Produktseiten) | `$product->displayPrice`, `displayPriceAsFloat`, `displayOldPrice`, `priceNet`, `priceNetAsFloat`, `priceGross`, `priceGrossAsFloat`, `oldPriceNet`, `vatRate`; `$product->vatPricing()` gibt alle Tasten auf einmal zurück |
-| `sCommerce::productCards()` (Listen) | `displayPrice`, `displayOldPrice`, `priceNet`, `priceGross`, ihre `AsFloat` Varianten, `vatRate`, `vatDisplay` |
-| `sCart::getMiniCart()` Posten | die gleichen Tasten plus `sumNet`, `sumNetAsFloat`, `displaySum`, `displaySumAsFloat` |
-| `sCart::getMiniCart()` insgesamt | `totalSumNet`, `totalSumNetFormatted`, `totalSumDisplay`, `totalSumDisplayFormatted`, `vatDisplay` |
+| `sProduct` (Produktseiten) | `$product->displayPrice`, `displayPriceAsFloat`, `displayOldPrice`, `priceNet`, `priceNetAsFloat`, `priceGross`, `priceGrossAsFloat`, `oldPriceNet`, `vatRate`. Mit `$product->vatPricing()` erhalten Sie alle Schlüssel auf einmal. |
+| `sCommerce::productCards()` (Listen) | `displayPrice`, `displayOldPrice`, `priceNet`, `priceGross`, die jeweiligen `AsFloat`-Varianten, `vatRate`, `vatDisplay` |
+| Positionen in `sCart::getMiniCart()` | dieselben Schlüssel sowie `sumNet`, `sumNetAsFloat`, `displaySum`, `displaySumAsFloat` |
+| Summen in `sCart::getMiniCart()` | `totalSumNet`, `totalSumNetFormatted`, `totalSumDisplay`, `totalSumDisplayFormatted`, `vatDisplay` |
 
-Die vorhandenen Tasten `price`, `priceAsFloat`, `sum` und `totalSum` halten die Preise. Die Anzeigewerte werden nicht in Bestellzeilen gespeichert.
+Die vorhandenen Schlüssel `price`, `priceAsFloat`, `sum` und `totalSum` enthalten weiterhin die zu zahlenden Beträge. Die Anzeigewerte werden nicht in den Bestellpositionen gespeichert.
 
-Schalten Sie den aktuellen Besucher auf dem Server:
+So ändern Sie die Preisanzeige für den aktuellen Besucher auf dem Server.
 
 ```php
 use Seiger\sCommerce\Facades\sCart;
 
-sCart::setVatDisplay('net');   // or 'gross'
+sCart::setVatDisplay('net');   // oder 'gross'
 sCart::getVatDisplay();        // 'net'
-sCart::clearVatDisplay();      // back to the shop default
+sCart::clearVatDisplay();      // zurück zur Standardeinstellung des Shops
 ```
 
-Ein Front-Toggle kann nach `mode=gross|net` bis `scommerce/vat-display` (Route `sCommerce.vatDisplay`) gestellt werden. Es antwortet mit `vatDisplay` und dem aktualisierten `miniCart`.
+Ein Umschalter im Frontend kann `mode=gross|net` an `scommerce/vat-display` (Route `sCommerce.vatDisplay`) senden. Die Antwort enthält `vatDisplay` und den aktualisierten `miniCart`.
 
 #### sCommerce.ResolveProductVatRate
 
-Gibt einen anderen Satz für ein Produkt zurück, zum Beispiel einen reduzierten Satz. Die Ereignisdaten enthält `product`, `optionId` und `rate` (die Ladenrate). Die erste numerische Antwort von `0` auf `100` wird verwendet; geben Sie `null` zurück, um die Shoprate zu halten.
+Gibt einen abweichenden Steuersatz für ein Produkt zurück, etwa einen ermäßigten Satz. Die Ereignisdaten enthalten `product`, `optionId` und `rate` (den Steuersatz des Shops). Es gilt die erste numerische Antwort zwischen `0` und `100` einschließlich. Geben Sie `null` zurück, um den Satz des Shops beizubehalten.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -131,7 +131,7 @@ Event::listen('sCommerce.ResolveProductVatRate', function (array $payload) {
 
 #### sCommerce.ResolveVatDisplay
 
-Überschreiben Sie den Anzeigemodus, um z.B. den angemeldeten Geschäftskunden Nettopreise anzuzeigen. Die Ereignisdaten enthält `mode` (die Sitzungswahl oder die Shop-Voreinstellung). Die erste `gross`- oder `net`-Antwort wird verwendet.
+Überschreibt den Anzeigemodus, etwa um angemeldeten Geschäftskunden Nettopreise anzuzeigen. Die Ereignisdaten enthalten `mode` (Auswahl in der Sitzung oder Standardwert des Shops). Es gilt die erste Antwort mit `gross` oder `net`.
 
 ```php
 Event::listen('sCommerce.ResolveVatDisplay', function (array $payload) {
@@ -144,13 +144,13 @@ Event::listen('sCommerce.ResolveVatDisplay', function (array $payload) {
 
 #### Verbrauchsteuer im Einzelhandel
 
-Einige Waren (z. B. Alkohol, Tabak und Kraftstoff) sind mit einer Einzelhandelsverbrauchsteuer verbunden, die auf den Preis mit VAT erhoben und auf dem Beleg separat gedruckt wird. Der gespeicherte Preis beinhaltet ihn, so dass sich der berechnete Preis nicht ändert.
+Auf bestimmte Waren wie Alkohol, Tabak und Kraftstoff fällt im Einzelhandel eine Verbrauchsteuer an. Sie wird auf den Preis einschließlich MwSt. erhoben und auf dem Kassenbon separat ausgewiesen. Der gespeicherte Preis enthält die Steuer bereits, sodass der zu zahlende Preis gleich bleibt.
 
-- **Verbrauchsteuer im Einzelhandel** (`product.retail_excise_on`, standardmäßig aus) schaltet die Funktion ein. Während es aus ist, wird keine Verbrauchsteuer berechnet oder gespeichert und seine Rate Einstellung ist versteckt.
-- **Verbrauchssteuersatz im Einzelhandel, in %** (`product.retail_excise_rate`, Standard `0`) setzt eine Shop-weite Rate. Üblicherweise bleibt es `0`, und ein `sCommerce.ResolveProductRetailExciseRate` Listener gibt die Rate für die betroffenen Produkte zurück. Seine Ereignisdaten enthält `product`, `optionId` und `rate`; die erste numerische Antwort von `0` auf `100` wird verwendet.
-- Für einen Lagerpreis P und einen Verbrauchsteuersatz r beträgt die Verbrauchsteuer `round(P × r / (100 + r), 2)`. Der Preis ohne VAT schließt dann auch die Verbrauchsteuer aus: `round((P − excise) / (1 + VAT / 100), 2)`. Bei VAT 23 % und 5 % enthält ein Preis von 129.15 eine Verbrauchsteuer von 6.15 und einen Preis ohne VAT von 100.00.
-- Anzeigetasten: `retailExciseRate`, `retailExciseAmount` und `retailExciseAmountAsFloat` auf Produkten, Listenkarten und Warenkorb Artikel; `sumRetailExcise` und `sumRetailExciseAsFloat` auf Warenkorb Artikel; `totalRetailExcise` und `totalRetailExciseFormatted` im Mini-Auto.
-- Die Bestellzeilen dieser Produkte lagern `retail_excise_rate` und `retail_excise_amount` (die in der Zeile enthaltene Verbrauchsteuer insgesamt) für den Empfang. Der Betrag wird neu berechnet, wenn ein Manager die Zeilen bearbeitet oder eine Wiederholungsreihenfolge speichert. Die Bestellseite des Managers und das Druckdokument zeigen es als **Einschließlich Einzelhandelsverbrauch**.
+- **Verbrauchsteuer im Einzelhandel** (`product.retail_excise_on`, standardmäßig deaktiviert) aktiviert die Funktion. Solange sie deaktiviert ist, berechnet und speichert sCommerce keine Verbrauchsteuer und blendet die Einstellung für den Steuersatz aus.
+- **Verbrauchsteuersatz im Einzelhandel in %** (`product.retail_excise_rate`, Standardwert `0`) legt den Satz für den gesamten Shop fest. Üblicherweise bleibt der Wert bei `0` und ein Listener für `sCommerce.ResolveProductRetailExciseRate` liefert den Satz für die betroffenen Produkte. Die Ereignisdaten enthalten `product`, `optionId` und `rate`. Es gilt die erste numerische Antwort zwischen `0` und `100` einschließlich.
+- Bei einem gespeicherten Preis P und einem Verbrauchsteuersatz r beträgt die Verbrauchsteuer `round(P × r / (100 + r), 2)`. Der Preis ohne MwSt. enthält dann auch keine Verbrauchsteuer und berechnet sich nach der Formel `round((P − excise) / (1 + VAT / 100), 2)`. Bei 23 % MwSt. und 5 % Verbrauchsteuer enthält ein Preis von 129.15 eine Verbrauchsteuer von 6.15. Der Nettopreis beträgt 100.00.
+- Für die Anzeige stehen bei Produkten, Produktkarten in Listen und Warenkorbpositionen `retailExciseRate`, `retailExciseAmount` und `retailExciseAmountAsFloat` zur Verfügung. Warenkorbpositionen enthalten außerdem `sumRetailExcise` und `sumRetailExciseAsFloat`, der Mini-Warenkorb `totalRetailExcise` und `totalRetailExciseFormatted`.
+- Für den Kassenbon speichern die betreffenden Bestellpositionen `retail_excise_rate` und `retail_excise_amount` (die im Positionsbetrag enthaltene Verbrauchsteuer). Wenn ein Mitarbeiter im Manager Positionen bearbeitet oder eine Nachbestellung speichert, wird der Betrag neu berechnet. Auf der Bestellseite im Manager und im Ausdruck erscheint er unter **Darin enthaltene Verbrauchsteuer im Einzelhandel**.
 
 ```php
 Event::listen('sCommerce.ResolveProductRetailExciseRate', function (array $payload) {
@@ -162,7 +162,7 @@ Event::listen('sCommerce.ResolveProductRetailExciseRate', function (array $paylo
 
 ### sCommerce.ResolveProductDeposit
 
-Liefert die rückzahlbare Container-Einlage pro Einheit eines Produkts, zum Beispiel eine Flaschen-Einlage. Es wird nur verschickt, während **Pfand für Mehrwegverpackungen** eingeschaltet ist. Die Ereignisdaten enthält `product`, `optionId`, `currency` und `deposit` (das Produkt **Container-Einlage** umgewandelt in `currency`). Die erste nicht-negative numerische Antwort wird verwendet; geben Sie `null` zurück, um sie zu behalten. Siehe [Pfand für Mehrwegverpackungen](payments/index.md#pfand-für-mehrwegverpackungen).
+Gibt das Pfand für Mehrwegverpackungen pro Produkteinheit zurück, etwa das Flaschenpfand. Das Ereignis wird nur ausgelöst, wenn **Pfand für Mehrwegverpackungen** aktiviert ist. Die Ereignisdaten enthalten `product`, `optionId`, `currency` und `deposit` (den Produktwert **Verpackungspfand**, umgerechnet in `currency`). Es gilt die erste nicht negative numerische Antwort. Geben Sie `null` zurück, um den ursprünglichen Wert beizubehalten. Siehe [Pfand für Mehrwegverpackungen](payments/index.md#pfand-für-mehrwegverpackungen).
 
 ```php
 Event::listen('sCommerce.ResolveProductDeposit', function (array $payload) {
@@ -172,9 +172,9 @@ Event::listen('sCommerce.ResolveProductDeposit', function (array $payload) {
 
 ### sCommerce.CheckoutValidationRules
 
-`getValidationRules(array $data, string $context = 'default')` ist die einzige Quelle für Standard-, Liefer- und Pluginregeln. Normale Kasse verwendet Benutzer, Lieferung und Zahlung Felder; schnelle Kasse verwendet Menge, Telefon und E-Mail-Felder. Eine behinderte Lieferung/Zahlung erfordert keine entsprechende Methode. Beide Sets enthalten Produkt-Array und Integer-Quantitätsregeln.
+`getValidationRules(array $data, string $context = 'default')` stellt alle Standard-, Liefer- und Pluginregeln zentral zusammen. Der reguläre Checkout prüft Benutzer-, Liefer- und Zahlungsdaten, der Schnellcheckout Menge, Telefonnummer und E-Mail-Adresse. Sind Lieferung oder Zahlung deaktiviert, entfällt die Pflicht, die entsprechende Methode anzugeben. Beide Regelsätze prüfen das Produktarray und verlangen positive ganzzahlige Mengen.
 
-Die Laravel Event Ereignisdaten enthält `data`, `rules` übergeben durch Referenz und `context` (`default` standardmäßig, `quick` für schnelle Bestellungen). Ändern Sie `rules` an Ort und Stelle; Rückgabewerte werden ignoriert. Spätere Listener sehen frühere Veränderungen. Ein Schalter wählt die Grundregeln; andere Kontexte beginnen mit normalen Checkout-Regeln und bleiben Plugins zur Verfügung.
+Das Laravel-Ereignis übergibt `data`, `rules` als Referenz und `context` (standardmäßig `default`, für Schnellbestellungen `quick`). Ändern Sie `rules` direkt. Rückgabewerte werden ignoriert. Nachfolgende Listener sehen die bisherigen Änderungen. Eine switch-Anweisung wählt den Basisregelsatz aus. Weitere Kontexte erhalten die Regeln des regulären Checkouts und stehen Plugins zur Verfügung.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -182,25 +182,25 @@ use Illuminate\Support\Facades\Event;
 Event::listen('sCommerce.CheckoutValidationRules', function (array $params): void {
     if ($params['context'] === 'default') $params['rules']['user.email'] = 'nullable|email';
     $params['rules']['products'][] = function ($field, $items, $fail) {
-        // Project checks; call $fail('Message') to reject.
+        // Projektspezifische Prüfungen. Bei Ablehnung $fail('Meldung') aufrufen.
     };
 });
 ```
 
-`setOrderData()` behält sein teilweises Update-Verhalten: Es werden nur Regeln für eingereichte Felder angewendet. `processOrder()` validiert vorbereitete Server-Order-Daten mit der gleichen Regel vor Persistenz und Zahlung, auch wenn direkt aufgerufen. Quick Checkout ruft den Validator und dieses Event einmal nach der Vorbereitung von Server-Produktlinien auf. Eingereichte Mengen bleiben in Input und Line uncast; Ganzzahlkonvertierungen, Single-Product-Gesamtsummen und Einlagen folgen einer erfolgreichen Validierung. Anfrage-gelieferte `products` werden ignoriert und ersetzt durch die tatsächlichen Produkt- oder Cart-Linien; Teilformen ohne Produkte überspringen diese Regel. Das Paket enthält kein projektspezifisches Minimalattribut oder keine Policy-Klasse.
+`setOrderData()` prüft weiterhin nur die übergebenen Felder. `processOrder()` prüft die auf dem Server vorbereiteten Daten vor dem Speichern und Bezahlen anhand desselben vollständigen Regelsatzes, auch bei einem direkten Aufruf. Beim Schnellcheckout werden der Validator und dieses Ereignis nach der serverseitigen Vorbereitung der Positionen einmal aufgerufen. Die Mengen in der Eingabe und den Positionen bleiben zunächst unverändert. Erst nach erfolgreicher Prüfung werden sie in Ganzzahlen umgewandelt und der Gesamtbetrag für das einzelne Produkt sowie das Pfand berechnet. `products` aus der Anfrage wird ignoriert. Maßgeblich sind das tatsächliche Produkt oder der Warenkorb. Bei Teilformularen ohne Produkte entfällt die Prüfung von products. Das Paket enthält weder ein Attribut für den Mindestwert noch eine eigene projektspezifische Richtlinienklasse.
 
-Seit 1.5.0 wird die Storefront überprüft, bevor eine Bestellung gespeichert wird:
+Ab 1.5.0 prüft sCommerce im Shop vor dem Speichern einer Bestellung die folgenden Bedingungen.
 
-- `processOrder()` prüft die seit `initCheckout()` gespeicherten Positionen anhand aktueller Preise, Veröffentlichung, Bestände und Währung. Bei Änderungen speichert die Methode die aktuellen Positionen und meldet über `error_code` den Fehler `cart_changed` mit den neuen Werten für `products` und `cost`. Der Kunde bestätigt die Bestellung erneut. Bei zu geringem Bestand wird auch für Schnellbestellungen `out_of_stock` zurückgegeben.
-- Die Lieferkosten werden auf jeder `setOrderData()` und immer wieder in `processOrder()` neu berechnet und aus der Kostenwährung der Methode in die Bestellwährung umgerechnet. Ein gescheiterter Versuch verlässt die Kassendaten, so wie es war, so dass ein Wiederholung nie die Lieferung zweimal addiert.
-- Unveröffentlichte Produkte können nicht in den Warenkorb gelegt oder bestellt werden. Schnellbestellungen ohne `productId` bestellen den Warenkorb; jeder andere Wert als eine ganze Zahl ist ein unbekanntes Produkt. Stückzahlen stoppen bei 1,000,000, und ein negativer Preis von einem Listener senkt nie eine Summe.
-- Die `scommerce/process-order` und `scommerce/quick-order` Routen geben die Bestellung als `sOrder::toCustomerArray()` zurück (kein Manager-Notizen, Geschichte oder `meta`) und erlauben `orders.rate_limit` Bestellungen pro IP Adresse in 10 Minuten (Standard 10, 0 = kein Limit, **Einstellungen → Warenkorb und Bestellungen**); darüber antworten sie `429` mit `error_code` `rate_limited`.
+- `processOrder()` berechnet die seit `initCheckout()` gespeicherten Positionen anhand aktueller Preise, Publikationsstatus, Beständen und Währung neu. Bei Änderungen speichert die Methode die aktuellen Positionen und meldet über `error_code` den Fehler `cart_changed` mit den neuen Werten für `products` und `cost`. Der Kunde bestätigt die Bestellung erneut. Bei zu geringem Bestand wird auch für Schnellbestellungen `out_of_stock` zurückgegeben.
+- Die Lieferkosten werden bei jedem Aufruf von `setOrderData()` und erneut in `processOrder()` berechnet und aus der für die Liefermethode hinterlegten Währung in die Bestellwährung umgerechnet. Nach einem fehlgeschlagenen Versuch bleiben die Checkout-Daten unverändert. Bei einem erneuten Versuch werden die Lieferkosten daher nie doppelt berechnet.
+- Unveröffentlichte Produkte lassen sich weder in den Warenkorb legen noch bestellen. Schnellbestellungen ohne `productId` übernehmen den Warenkorb. Jeder andere Wert als eine ganze Zahl gilt als unbekanntes Produkt. Die Stückzahl ist auf 1 000 000 begrenzt. Ein negativer Preis aus einem Listener verringert die Summe nie.
+- Die Routen `scommerce/process-order` und `scommerce/quick-order` geben die Bestellung über `sOrder::toCustomerArray()` zurück, ohne interne Notizen, Verlauf oder `meta`. Pro IP-Adresse sind innerhalb von 10 Minuten `orders.rate_limit` Bestellungen zulässig (Standardwert 10, 0 = unbegrenzt, **Einstellungen → Warenkorb und Bestellungen**). Bei Überschreitung antworten sie mit `429` und `error_code` = `rate_limited`.
 
-Diese drei Ereignisse verwenden die genauen Namen, die auf dieser Seite dokumentiert sind, ohne das Präfix `evolution.`. Die bisherigen Preis-Ereignisnamen `evolution.sCommerceResolveProductPriceMode` und `evolution.sCommerceResolveProductPrice` werden nicht mehr verschickt; Update Projekthörer und sPricing zusammen mit sCommerce.
+Verwenden Sie für diese drei Ereignisse genau die hier angegebenen Namen ohne das Präfix `evolution.`. Die bisherigen Preisereignisse `evolution.sCommerceResolveProductPriceMode` und `evolution.sCommerceResolveProductPrice` werden nicht mehr ausgelöst. Aktualisieren Sie die Listener des Projekts und sPricing zusammen mit sCommerce.
 
 ### sCommerce.ResolveProductPriceMode
 
-Versand von `sCart` beim Hinzufügen eines Produkts oder Lesen des Mini-Carts und von `sCheckout` bei der Lösung eines Produktpreises für eine schnelle Bestellung. Die erste nicht-leere String-Antwort wird verwendet: `wholesale` und `opt` normalisieren sich auf `wholesale`; jede andere Zeichenfolge normalisiert sich auf `auto` (case-unsensitive, umgebende Leerzeichen ignoriert). Gibt `null` zurück, um den Sitzungsmodus zu behalten, es sei denn, ein anderer Listener überschreibt ihn. Dieses Ereignis ändert die Sitzung nicht.
+`sCart` löst dieses Ereignis beim Hinzufügen eines Produkts und beim Abrufen des Mini-Warenkorbs aus, `sCheckout` bei der Preisermittlung für eine Schnellbestellung. Es gilt die erste Antwort mit einer nicht leeren Zeichenfolge. `wholesale` und `opt` werden zu `wholesale` normalisiert, andere Zeichenfolgen zu `auto`. Groß- und Kleinschreibung sowie Leerzeichen am Anfang und Ende spielen keine Rolle. Geben Sie `null` zurück, um den Sitzungsmodus beizubehalten, sofern kein anderer Listener ihn überschreibt. Das Ereignis ändert die Sitzung nicht.
 
 Verwenden Sie dieses Ereignis, um den Sitzungspreismodus für ein bestimmtes Produkt zu überschreiben.
 
@@ -218,18 +218,17 @@ Event::listen('sCommerce.ResolveProductPriceMode', function(array $payload) {
 });
 ```
 
-Die Ereignisdaten enthält:
+Das Ereignis übergibt folgende Daten.
 
-- `product`: aktuelles Produktmodell;
-- `optionId`: Cart-Option ID;
-- `priceMode`: Sitzungsmodus vor dem Überschreiben auf Produktebene aufgelöst.
+- `product` enthält das aktuelle Produktmodell.
+- `optionId` enthält die ID der Option im Warenkorb.
+- `priceMode` enthält den Preismodus der Sitzung vor der produktspezifischen Anpassung.
 
 ### sCommerce.ResolveProductPrice
 
-Versand durch `sPriceResolver::resolve()` nach der Lösung der Basis / Werbung Preis. Die Daten enthalten `product` (Produktobjekt), `optionId` (Options-ID, Standardwert `0`), `priceMode` (`auto` oder `wholesale`), `currency` (Anzeigewährung) und `pricing` (Ausgangsdaten mit `priceMode`, `priceAsFloat`, `oldPriceAsFloat`, `price`, `oldPrice`). Die Beträge müssen in der Anzeigewährung zurückgezahlt werden.
+`sPriceResolver::resolve()` löst dieses Ereignis nach der Ermittlung des Grund- oder Aktionspreises aus. Die Daten enthalten `product` (Produktobjekt), `optionId` (Options-ID, Standardwert `0`), `priceMode` (`auto` oder `wholesale`), `currency` (Code der Anzeigewährung) und `pricing` (ursprüngliches Array mit den Schlüsseln `priceMode`, `priceAsFloat`, `oldPriceAsFloat`, `price`, `oldPrice`). Geben Sie Beträge in der Anzeigewährung zurück.
 
-Die erste numerische oder Array-Antwort wird angewendet; Antworten werden nicht über Listener zusammengeführt. Eine numerische Antwort setzt den aktuellen Preis und setzt den alten Preis auf `0` zurück. Ein Array ersetzt nur die mitgelieferten unterstützten Schlüssel. Geben Sie `null` zurück, um den Preis unverändert zu lassen und es einem anderen Listener zu ermöglichen, ihn bereitzustellen. Alle Listener werden vor der Prüfung ihrer Antworten geschickt. `sPricing` hört sich dieses Event an und gibt `priceAsFloat` und `oldPriceAsFloat` zurück; betrachten Sie die Registrierungsbestellung, wenn Sie einen anderen Preisanbieter hinzufügen.
-
+Es gilt die erste Antwort, die eine Zahl oder ein Array ist. Antworten verschiedener Listener werden nicht zusammengeführt. Eine Zahl legt den aktuellen Preis fest und setzt den alten Preis auf `0` zurück. Ein Array ersetzt nur die darin enthaltenen unterstützten Schlüssel. Geben Sie `null` zurück, um den Preis unverändert zu lassen und einem anderen Listener die Preisangabe zu überlassen. Alle Listener werden vor der Auswertung der Antworten aufgerufen. `sPricing` reagiert auf dieses Ereignis und gibt `priceAsFloat` und `oldPriceAsFloat` zurück. Beachten Sie bei weiteren Preisanbietern die Reihenfolge der Registrierung.
 
 Verwenden Sie dieses Ereignis, wenn ein Projekt einen vollständig benutzerdefinierten Preis für ein bestimmtes Produkt festlegen muss.
 
@@ -250,7 +249,7 @@ Event::listen('sCommerce.ResolveProductPrice', function(array $payload) {
 });
 ```
 
-Der Listener kann entweder einen numerischen Preis oder ein Array mit einem dieser Schlüssel zurückgeben:
+Der Listener kann einen numerischen Preis oder ein Array mit einem oder mehreren der folgenden Schlüssel zurückgeben.
 
 - `priceMode`
 - `price`
@@ -258,51 +257,51 @@ Der Listener kann entweder einen numerischen Preis oder ein Array mit einem dies
 - `oldPrice`
 - `oldPriceAsFloat`
 
-Wenn formatierte `price` oder `oldPrice` Werte weggelassen werden, formatiert sCommerce sie aus den numerischen Werten.
+Fehlen formatierte Werte für `price` oder `oldPrice`, formatiert sCommerce die entsprechenden Zahlenwerte.
 
 ## Bestellereignisse
 
-Seit 1.3.15 versendet sCommerce typisierte Bestellereignisse aus dem Modell `sOrder`. Sie decken die Shopfront-Checkouts, schnelle Bestellungen, Zahlungsseiten und Callbacks, das Bestellformular des Managers, Massenaktionen, Wiederholungsaufträge und jeden anderen Code ab, der Bestellungen über Eloquent speichert. Verwenden Sie sie anstelle von `evolution.sCommerceAfterOrderSave` in neuem Code.
+Seit 1.3.15 löst das Modell `sOrder` typisierte Bestellereignisse aus. Sie erfassen den Checkout im Shop, Schnellbestellungen, Zahlungsseiten und Callbacks, das Bestellformular im Manager, Massenaktionen, Nachbestellungen und jeden anderen Code, der Bestellungen über Eloquent speichert. Verwenden Sie in neuem Code diese Ereignisse anstelle von `evolution.sCommerceAfterOrderSave`.
 
 Wie die Preis-Ereignisse haben auch diese Namen kein `evolution.`-Präfix. Jeder Listener erhält ein assoziatives Array.
 
-| Ereignis | Verteilt wenn | Zusätzliche Schlüssel |
+| Ereignis | Auslöser | Zusätzliche Schlüssel |
 |---|---|---|
-| `sCommerce.OrderCreated` | Es wurde ein Auftrag erstellt | keine |
+| `sCommerce.OrderCreated` | Bestellung erstellt | keine |
 | `sCommerce.OrderUpdated` | Bestellspalten geändert | `changes` |
 | `sCommerce.OrderStatusChanged` | `status` geändert | `oldStatus`, `newStatus`, `oldStatusKey`, `newStatusKey` |
 | `sCommerce.OrderPaymentStatusChanged` | `payment_status` geändert | `oldPaymentStatus`, `newPaymentStatus`, `oldPaymentStatusKey`, `newPaymentStatusKey` |
 | `sCommerce.OrderCancelled` | `status` wurde `ORDER_STATUS_CANCELED` | `previousStatus` |
-| `sCommerce.OrderDeleted` | Eine Ordnung war weich-gelöscht oder kraft-gelöscht | `forced` (`false` für ein weiches Löschen) |
+| `sCommerce.OrderDeleted` | Bestellung logisch (Soft Delete) oder endgültig (Force Delete) gelöscht | `forced` (`false` bei Soft Delete) |
 
-Jede Ereignisdaten enthält:
+Jedes Ereignis übergibt folgende Daten.
 
-- `event`: das Ereignisobjekt (`Seiger\sCommerce\Events\Order*`);
-- `order` enthält eine unabhängige `sOrder`-Kopie des bestätigten Datensatzes zum Zeitpunkt der Änderung. Verwenden Sie es nur, um Daten zu lesen. Speichern Sie es nicht und lesen Sie die Reihenfolge erneut, wenn Sie ihren aktuellen Zustand benötigen;
-- `orderId`, `orderUuid`, `reference`, `status`, `paymentStatus`, `cost`, `currency`, `isQuick`, `siteKey` (Reihenfolge `domain`);
-- `environment`: `live` oder `test` bei Aufträgen von einem [vertrauenswürdige Testkasse](#vertrauenswürdiger-bestellkontext);
-- `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`: der Kontext der Änderung (siehe unten);
+- `event` enthält das Ereignisobjekt (`Seiger\sCommerce\Events\Order*`).
+- `order` enthält eine unabhängige `sOrder`-Kopie des Datensatzes zum Zeitpunkt des Commits. Verwenden Sie diese Kopie nur zum Lesen. Speichern Sie sie nicht. Laden Sie die Bestellung erneut, wenn Sie den aktuellen Stand benötigen.
+- `orderId`, `orderUuid`, `reference`, `status`, `paymentStatus`, `cost`, `currency`, `isQuick`, `siteKey` (`domain` der Bestellung)
+- `environment` hat den Wert `live` bzw. `test` bei Bestellungen über den [vertrauenswürdigen Test-Checkout](#vertrauenswürdiger-bestellkontext).
+- `source`, `actorId`, `correlationId`, `causationId`, `integrationActor` beschreiben den Kontext der Änderung (siehe unten).
 - `eventId` (UUID v4) und `occurredAt` (UTC, zum Beispiel `2026-10-20T08:15:30.123Z`).
 
-`changes` zeigt jede geänderte Spalte auf `['old' => ..., 'new' => ...]`, mit JSON Spalten dekodiert. `updated_at` ist nie enthalten. Statusschlüssel sind unübersetzte Maschinennamen, die aus den Konstanten abgeleitet werden, z.B. `canceled`, `ready_for_shipment`, `paid` oder `authorized`. Sie können sie mit `sOrder::orderStatusKey()` und `sOrder::paymentStatusKey()` bekommen. Eine Änderung des Zahlungsstatus ist eine Änderung der Auftragsprojektion, kein Beweis dafür, dass Geld eingefangen wurde.
+`changes` ordnet jeder geänderten Spalte `['old' => ..., 'new' => ...]` zu. JSON-Spalten werden dekodiert. `updated_at` ist nie enthalten. Statusschlüssel sind sprachunabhängige, aus Konstanten abgeleitete Bezeichner wie `canceled`, `ready_for_shipment`, `paid` oder `authorized`. Sie können sie mit `sOrder::orderStatusKey()` und `sOrder::paymentStatusKey()` abrufen. Ein geänderter Zahlungsstatus ändert nur die Zahlungsinformationen in der Bestellprojektion und belegt keine Abbuchung.
 
-Neue Bestellungen erhalten eine UUID in `s_orders.uuid`, wenn die Spalte existiert. Bestehende Aufträge werden nicht zurückerfüllt und können `NULL` behalten. Die lokale Reihenfolge `id` bleibt der stabile Schlüssel für Integrationen; `uuid` und `reference` sind zusätzliche Kennungen.
+Neue Bestellungen erhalten eine UUID in `s_orders.uuid`, sofern die Spalte existiert. Bei bestehenden Bestellungen wird die UUID nicht nachgetragen. Der Wert kann daher `NULL` bleiben. Die lokale `id` der Bestellung bleibt der stabile Schlüssel für Integrationen. `uuid` und `reference` sind zusätzliche Kennungen.
 
 ### Regeln für die Ereigniszustellung
 
-- Ereignisse werden erst nach der Transaktion verschickt. Gerollte Rückänderungen erzeugen niemals Ereignisse.
-- Innerhalb eines Ereignisbereichs werden Ereignisse gepuffert, bis der äußerste Bereich endet. Sie werden dann für jede Reihenfolge zusammengeführt: `OrderCreated` absorbiert spätere Updates und trägt den letzten Snapshot. Mehrere `OrderUpdated`, `OrderStatusChanged` oder `OrderPaymentStatusChanged` Ereignisse werden zu einem Ereignis vom ersten alten Wert bis zum letzten neuen Wert. Ein Wert, der auf seinen ursprünglichen Wert zurückgeht, wird fallengelassen. `OrderCancelled` und `OrderDeleted` werden nie zusammengeführt.
-- Für jede Bestellung werden Ereignisse in dieser Reihenfolge versendet: erstellt, aktualisiert, Status geändert, Zahlungsstatus geändert, storniert, gelöscht. Die Ordnung, in der sie zum ersten Mal geändert wurden, bleibt erhalten.
-- Eine Listener-Ausnahme wird im `scommerce`-Kanal protokolliert und macht keine erfolgreiche Checkout- oder Manager-Aktion zu einem Fehler. Spätere Ereignisse werden immer noch verschickt. Andere Listener des ausfallenden Ereignisses werden nach der Ausnahme nicht aufgerufen.
-- Kehren Sie `false` nicht von einem Listener zurück: Laravel hört auf, die restlichen Listener dieses Ereignisses zu rufen.
-- Direkte `DB::table('s_orders')->update()` Abfragen von Bypass-Modellereignissen.
-- Versand erfolgt im gleichen PHP-Prozess und ist kein dauerhafter Outbox. Wenn eine Integration keine Veränderungen verlieren darf, braucht sie ihre eigene dauerhafte Lagerung und regelmäßige Aussöhnung.
+- Ereignisse werden erst nach dem Commit der Datenbanktransaktion ausgelöst. Zurückgerollte Änderungen lösen nie Ereignisse aus.
+- Innerhalb eines Ereignisbereichs (Event Scope) werden Ereignisse bis zum Ende des äußersten Bereichs gepuffert. Danach werden sie pro Bestellung zusammengeführt. `OrderCreated` übernimmt spätere Änderungen und enthält den letzten Stand. Mehrere Ereignisse vom Typ `OrderUpdated`, `OrderStatusChanged` oder `OrderPaymentStatusChanged` ergeben je Typ ein Ereignis vom ersten alten bis zum letzten neuen Wert. Ändert sich ein Wert zurück auf seinen Ausgangswert, entfällt diese Änderung. `OrderCancelled` und `OrderDeleted` werden nie zusammengeführt.
+- Pro Bestellung gilt die Reihenfolge Erstellung, Aktualisierung, Statusänderung, Änderung des Zahlungsstatus, Stornierung und Löschung. Die Bestellungen behalten die Reihenfolge ihrer ersten Änderung bei.
+- Eine Ausnahme in einem Listener wird im Kanal `scommerce` protokolliert. Ein erfolgreicher Checkout oder eine erfolgreiche Aktion im Manager bleibt davon unberührt. Nachfolgende Ereignisse werden weiterhin ausgelöst. Die restlichen Listener des betroffenen Ereignisses werden nach der Ausnahme übersprungen.
+- Geben Sie in einem Listener kein `false` zurück. Laravel überspringt sonst die restlichen Listener dieses Ereignisses.
+- Direkte Abfragen mit `DB::table('s_orders')->update()` umgehen die Modellereignisse.
+- Die Listener laufen im selben PHP-Prozess. Es gibt keine persistente Outbox. Darf eine Integration keine Änderungen verlieren, braucht sie einen eigenen dauerhaften Speicher und einen regelmäßigen Datenabgleich.
 
 ### Ereigniskontext
 
-`Seiger\sCommerce\Events\EventScope` sagt den Listenern, wer die Änderung vorgenommen hat. sCommerce verwendet diese `source`-Werte: `storefront`, `storefront_quick`, `storefront_pay`, `payment_callback`, `manager`, `manager_bulk_status`, `manager_bulk_menu`, `manager_repeat`, `manager_payment_action`, `manager_container_return`, `manager_shipment`, `offline_settlement` und `system` (die Standardeinstellung, wenn kein Bereich geöffnet ist).
+`Seiger\sCommerce\Events\EventScope` teilt den Listenern mit, wer die Änderung vorgenommen hat. sCommerce verwendet für `source` die Werte `storefront`, `storefront_quick`, `storefront_pay`, `payment_callback`, `manager`, `manager_bulk_status`, `manager_bulk_menu`, `manager_repeat`, `manager_payment_action`, `manager_container_return`, `manager_shipment`, `offline_settlement` und `system` (die Standardeinstellung, wenn kein Bereich geöffnet ist).
 
-Code, der Aufträge im Namen einer Integration schreibt, sollte seinen eigenen Anwendungsbereich öffnen. Die Listener können dann Änderungen ignorieren, die durch ihre eigenen Schriften verursacht werden:
+Code, der Bestellungen für eine Integration speichert, sollte einen eigenen Ereignisbereich öffnen. So können Listener Änderungen ignorieren, die sie selbst ausgelöst haben.
 
 ```php
 use Seiger\sCommerce\Events\EventScope;
@@ -313,29 +312,29 @@ EventScope::run('erp', 0, function () use ($order) {
 }, correlationId: $flowId, causationId: $remoteEventId, integrationActor: 'erp-sync');
 ```
 
-`correlationId` und `causationId` sind undurchsichtige Zeichenfolgen von bis zu 64 Zeichen. Nested Scopes erben den Schauspieler, Korrelation, Ursache und Integrations-Actor, wenn sie nicht spezifiziert werden. `EventScope::run()` schließt immer den Bereich; wenn Sie `EventScope::begin()` verwenden, rufen Sie `end()` in einem `finally`-Block an.
+`correlationId` und `causationId` sind opake Zeichenfolgen mit bis zu 64 Zeichen. Verschachtelte Bereiche erben die Werte für Akteur, Korrelation, Ursache und Integrationsakteur, sofern diese nicht angegeben sind. `EventScope::run()` schließt den Bereich immer. Wenn Sie `EventScope::begin()` verwenden, rufen Sie `end()` in einem `finally`-Block auf.
 
 ### Beispiel für einen Listener
 
-Platzieren Sie Listener in `core/custom/packages/main/plugins/sCommerceEvents.php`, wenn der Hauptanbieter dieses Verzeichnis lädt:
+Legen Sie die Listener in `core/custom/packages/main/plugins/sCommerceEvents.php` ab, sofern der Service Provider des Pakets main diesen Ordner lädt.
 
 ```php
 use Illuminate\Support\Facades\Event;
 
 Event::listen('sCommerce.OrderStatusChanged', function (array $payload) {
     if ($payload['integrationActor'] === 'erp-sync') {
-        return; // Ignore the echo of our own write.
+        return; // Rückmeldung zur eigenen Änderung ignorieren.
     }
 
     if ($payload['newStatusKey'] === 'canceled') {
-        // Notify an external system about $payload['orderId'] / $payload['orderUuid'].
+        // Externes System über $payload['orderId'] und $payload['orderUuid'] informieren.
     }
 });
 ```
 
 ### Unterstützung erkennen
 
-Erkennen Sie das Feature, anstatt Paketversionen zu vergleichen:
+Prüfen Sie direkt, ob die Funktion verfügbar ist. Ein Versionsvergleich ist dafür nicht erforderlich.
 
 ```php
 use Seiger\sCommerce\sCommerce;
@@ -345,37 +344,37 @@ $supported = class_exists(sCommerce::class)
     && sCommerce::supportsIntegration('order-events');
 ```
 
-`sCommerce::INTEGRATION_EVENTS_VERSION` (derzeit `1`) ändert sich nur dann, wenn Ereignisdatenen sich inkompatibel ändern. `sCommerce::integrationFeatures()` listet die verfügbaren Feature-Tasten auf, z.B. `line-identity`, `fulfilment-modes`, `line-tax-data` und `checkout-context`.
+`sCommerce::INTEGRATION_EVENTS_VERSION` (derzeit `1`) ändert sich nur bei inkompatiblen Änderungen an den Ereignisdaten. `sCommerce::integrationFeatures()` liefert die verfügbaren Funktionsschlüssel, etwa `line-identity`, `fulfilment-modes`, `line-tax-data` und `checkout-context`.
 
 ## Ereignisse im Zahlungsjournal
 
-Seit 1.3.15 versendet jeder Schreibvorgang an das Zahlungsbuch (`s_order_payments`) ein Ereignis, egal welcher Code es geschafft hat. Sie folgen den gleichen Lieferregeln wie die Bestellereignisse: nur nach Commit, nie für Roll-Back-Schreiben, mit dem gleichen Event-Scope-Kontext. Zahlungsereignisse werden nie zusammengeführt.
+Seit 1.3.15 löst jeder Schreibvorgang im Zahlungsjournal (`s_order_payments`) ein Ereignis aus, unabhängig vom aufrufenden Code. Wie bei Bestellereignissen erfolgt die Zustellung erst nach dem Commit, nie bei zurückgerollten Änderungen und mit demselben Ereigniskontext. Zahlungsereignisse werden nie zusammengeführt.
 
-| Ereignis | Verteilt wenn | Zusätzliche Schlüssel |
+| Ereignis | Auslöser | Zusätzliche Schlüssel |
 |---|---|---|
-| `sCommerce.PaymentRecorded` | Es wurde eine Buchzeile erstellt. | keine |
-| `sCommerce.PaymentStatusChanged` | Die `status` einer Buchzeile änderte sich | `oldStatus`, `newStatus` |
+| `sCommerce.PaymentRecorded` | Journaleintrag erstellt | keine |
+| `sCommerce.PaymentStatusChanged` | `status` eines Journaleintrags geändert | `oldStatus`, `newStatus` |
 
-Jede Ereignisdaten enthält:
+Jedes Ereignis übergibt folgende Daten.
 
-- `event` und `payment` (ein freistehendes Exemplar von `sOrderPayment` zum Lesen);
-- `paymentId`, `orderId`, `orderUuid`, `sequence`, `kind`, `status`, `provider`, `providerRef`, `parentProviderRef`, `metadata`;
-- `amount` und `amountMinor` (kleine Einheiten, z. B. Cent), und `currency`;
+- `event` und `payment` (eine unabhängige Kopie von `sOrderPayment` nur zum Lesen)
+- `paymentId`, `orderId`, `orderUuid`, `sequence`, `kind`, `status`, `provider`, `providerRef`, `parentProviderRef`, `metadata`
+- `amount` und `amountMinor` (Ganzzahl in der kleinsten Währungseinheit, etwa Cent) sowie `currency`
 - die Kontextschlüssel `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` und `occurredAt`.
 
-Eine Statusänderung, die auch den Zahlungsstatus des Auftrags ändert, folgt `sCommerce.OrderPaymentStatusChanged`. `sCommerce::supportsIntegration('payment-ledger-api')` meldet Unterstützung. Siehe [Rechnungsführung](payments/index.md#zahlungen-erfassen-journal-api) für den API, der das Buch schreibt.
+Ändert sich dadurch auch der Zahlungsstatus der Bestellung, wird anschließend `sCommerce.OrderPaymentStatusChanged` ausgelöst. `sCommerce::supportsIntegration('payment-ledger-api')` zeigt an, ob die Funktion verfügbar ist. Die API für Schreibzugriffe auf das Journal ist unter [Zahlungen erfassen](payments/index.md#zahlungen-erfassen-journal-api) beschrieben.
 
 ## Ereignis für den Zahlungsplan
 
 ### sCommerce.ResolvePaymentSchedule
 
-Einmal für jede neue Bestellung (Checkout und Schnellbestellung) verschickt, bevor sie zuerst gespeichert wird. Ein Listener kann die Kosten der Bestellung in eine Anzahlung und eine letzte Zahlung aufteilen:
+Dieses Ereignis wird für jede neue Bestellung (regulärer Checkout und Schnellbestellung) einmal vor dem ersten Speichern ausgelöst. Ein Listener kann den Bestellbetrag in eine Anzahlung und eine Restzahlung aufteilen.
 
 ```php
 use Illuminate\Support\Facades\Event;
 
 Event::listen('sCommerce.ResolvePaymentSchedule', function (array $payload) {
-    // $payload['order'] is the unsaved sOrder; $payload['schedule'] is passed by reference.
+    // $payload['order'] ist das noch nicht gespeicherte sOrder-Objekt. $payload['schedule'] wird als Referenz übergeben.
     $payload['schedule'] = [
         ['kind' => 'deposit', 'amount' => 30, 'due' => 'checkout'],
         ['kind' => 'final', 'amount' => $payload['order']->cost - 30, 'due' => 'manual'],
@@ -383,17 +382,17 @@ Event::listen('sCommerce.ResolvePaymentSchedule', function (array $payload) {
 });
 ```
 
-Ohne Listener bleibt der Zeitplan leer und die vollen Kosten werden wie zuvor berechnet. Siehe [Zahlungspläne](payments/index.md#zahlungspläne-anzahlung-und-restzahlung) für das Element-Format und wie Zahlungsmethoden erhalten `payment_request`.
+Ohne Listener bleibt der Zahlungsplan leer und der Gesamtbetrag wird wie bisher abgebucht. Unter [Zahlungspläne](payments/index.md#zahlungspläne-anzahlung-und-restzahlung) erfahren Sie, wie die Teilbeträge aufgebaut sind und wie die Zahlungsmethoden `payment_request` erhalten.
 
 ## Bestellpositionen, Abwicklung und Steuern
 
-Seit 1.4.0 passiert jede neue Bestellung diese Haken, bevor sie zuerst gespeichert wird, in dieser Reihenfolge: `sCommerce.ResolveCheckoutContext`, `sCommerce.ResolveOrderTaxes`, `sCommerce.BeforeOrderCreate`, `sCommerce.ResolvePaymentSchedule`. `sCommerce.OrderCreated` folgt nach dem Commit.
+Seit 1.4.0 durchläuft jede neue Bestellung vor dem ersten Speichern der Reihe nach die Hooks `sCommerce.ResolveCheckoutContext`, `sCommerce.ResolveOrderTaxes`, `sCommerce.BeforeOrderCreate` und `sCommerce.ResolvePaymentSchedule`. Nach dem Commit folgt `sCommerce.OrderCreated`.
 
 ### sCommerce.ResolveLineIdentity
 
-Verteilt von `OrderLineIdentity::resolve()` für jede neue Bestelllinie: Cart Lines, die Single-Product Quick Order, die Manager-Produktsuche und Manager- oder Repeat-Order-Linien, die noch keine Identität haben. Die Ereignisdaten enthält `product`, `optionId` (cart option id, `0` = none) und `identity`, übergeben durch Referenz.
+`OrderLineIdentity::resolve()` löst dieses Ereignis für jede neue Bestellposition aus. Das gilt für Warenkorbpositionen, Schnellbestellungen eines einzelnen Produkts, die Produktsuche im Manager und Positionen aus dem Manager oder aus Nachbestellungen, die noch keine eigene Identität haben. Die Ereignisdaten enthalten `product`, `optionId` (ID der Warenkorboption, `0` = keine Option) und `identity` als Referenz.
 
-Die Listener können `sku` (die effektive SKU, z.B. eine Variante SKU) und `gtin` nur ändern. sCommerce stellt danach `line_key`, `product_id`, `option_id` und `product_sku` wieder her, so dass sie nicht verstopft werden können. Siehe [Gespeicherte Bestellposition](integration.md#gespeicherte-bestellposition) für alle Schlüssel.
+Listener können nur `sku` (die tatsächlich verwendete SKU, etwa die einer Variante) und `gtin` ändern. Anschließend stellt sCommerce `line_key`, `product_id`, `option_id` und `product_sku` wieder her, sodass Listener sie nicht verfälschen können. Alle Schlüssel sind unter [Gespeicherte Bestellposition](integration.md#gespeicherte-bestellposition) beschrieben.
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -407,9 +406,9 @@ Event::listen('sCommerce.ResolveLineIdentity', function (array $payload) {
 
 ### sCommerce.ResolveProductFulfilment
 
-Verteilt von `sProduct::fulfilment($optionId)`. Die Daten enthalten `product`, `optionId` und `fulfilment` (`['shipping' => bool, 'inventory' => bool]`). Standardmäßig werden Produkte der Typen **Virtuelle** und **Dienstleistungen** weder ausgeliefert noch mit dem Bestand gerechnet; alle anderen Produkte sind es. Aktivieren Sie diese Typen in den Produkteinstellungen (**Verfügbare Arten**), um sie auf einem Produkt auszuwählen.
+`sProduct::fulfilment($optionId)` löst dieses Ereignis aus. Die Daten enthalten `product`, `optionId` und `fulfilment` (`['shipping' => bool, 'inventory' => bool]`). Produkte der Typen **Virtuell** und **Dienstleistung** erfordern standardmäßig weder Versand noch Bestandsführung. Für alle anderen Produkte gilt beides. Aktivieren Sie die Typen in den Produkteinstellungen unter **Verfügbare Typen**, damit Sie sie beim Produkt auswählen können.
 
-Die erste Array-Antwort ersetzt die Standardeinstellung; ein Schlüssel, den sie weglässt, behält den Standardwert. Gibt `null` zurück, um die Standardeinstellung zu halten.
+Die erste Antwort in Form eines Arrays überschreibt die Standardwerte der enthaltenen Schlüssel. Für fehlende Schlüssel gilt weiterhin der Standardwert. Geben Sie `null` zurück, um die Vorgaben beizubehalten.
 
 ```php
 Event::listen('sCommerce.ResolveProductFulfilment', function (array $payload) {
@@ -420,33 +419,33 @@ Event::listen('sCommerce.ResolveProductFulfilment', function (array $payload) {
 });
 ```
 
-Das Ergebnis wird auf jedem Warenkorb und Bestellzeile als `requires_shipping` und `tracks_inventory` gespeichert:
+Jede Warenkorb- und Bestellposition speichert das Ergebnis als `requires_shipping` und `tracks_inventory`.
 
-- der Warenkorb begrenzt die Menge nur für verfolgte Linien auf das Inventar, so dass ein Service mit Inventar `0` bestellt werden kann;
-- mit `basic.deliveries_on` erfordert die Kasse nur dann eine Liefermethode, wenn mindestens eine Zeile Versand erfordert. Andernfalls wird die `delivery.method`-Regel vor `sCommerce.CheckoutValidationRules` entfernt, es werden keine Lieferkosten hinzugefügt und die Bestellhäuser `delivery_info = {"method": "", "required": false, "cost": 0}`;
-- `sCheckout::requiresDelivery()` meldet die Entscheidung und `initCheckout()` gibt sie als `requiresDelivery` zurück, so dass eine Vorlage den Lieferschritt ausblenden kann.
+- Der Warenkorb begrenzt die Menge nur bei bestandsgeführten Positionen auf den verfügbaren Bestand. Eine Dienstleistung mit Bestand `0` kann daher bestellt werden.
+- Ist `basic.deliveries_on` aktiviert, verlangt der Checkout nur dann eine Liefermethode, wenn mindestens eine Position versendet werden muss. Andernfalls entfällt die Regel `delivery.method` bereits vor `sCommerce.CheckoutValidationRules`. Es fallen keine Lieferkosten an und die Bestellung speichert `delivery_info = {"method": "", "required": false, "cost": 0}`.
+- `sCheckout::requiresDelivery()` gibt an, ob eine Lieferung erforderlich ist. `initCheckout()` gibt das Ergebnis als `requiresDelivery` zurück, damit das Template den Lieferschritt ausblenden kann.
 
-Zeilen von Aufträgen, die vor 1.4.0 erstellt wurden, haben keine Flaggen und zählen wie ausgeliefert und verfolgt.
+Bei Bestellungen aus der Zeit vor 1.4.0 fehlen diese Kennzeichen. Ihre Positionen gelten als versandpflichtig und bestandsgeführt.
 
 ### sCommerce.ResolveOrderTaxes
 
-Einmal für jede neue Bestellung (Checkout und Schnellbestellung) verschickt, bevor sie zuerst gespeichert wird. sCommerce berechnet niemals Steuern: Ein Listener liefert sie. Die Ereignisdaten enthält `order` (das nicht gespeicherte `sOrder`), `lines` und `totals` (jeweils durch Referenz übergeben) und `source` (`storefront` oder `storefront_quick`).
+Das Ereignis wird für jede neue Bestellung (regulärer Checkout und Schnellbestellung) einmal vor dem ersten Speichern ausgelöst. Ein Listener liefert die Steuerbeträge. sCommerce berechnet sie nie selbst. Die Ereignisdaten enthalten `order` (das noch nicht gespeicherte `sOrder`-Objekt), `lines` und `totals` (beide als Referenz) sowie `source` (`storefront` oder `storefront_quick`).
 
-Die Listener können diese optionalen Tasten auf jeder Zeile von `lines` setzen:
+Listener können in jeder Position von `lines` die folgenden optionalen Schlüssel setzen.
 
-| Schlüssel | Art |
+| Schlüssel | Typ |
 |---|---|
-| `tax_rate` | Float, Prozent |
+| `tax_rate` | float, Prozentsatz |
 | `tax_code` | string, bis zu 32 Zeichen |
-| `unit_price_net` | Float, Stückpreis ohne Steuern |
-| `unit_price_gross` | Float, Stückpreis mit Steuer |
-| `tax_amount` | Float, Steuer der gesamten Linie |
+| `unit_price_net` | float, Stückpreis ohne Steuer |
+| `unit_price_gross` | float, Stückpreis mit Steuer |
+| `tax_amount` | float, Steuerbetrag der gesamten Position |
 | `prices_include_tax` | bool |
-| `retail_excise_amount` | Float, Einzelhandelsverbrauch in der Linie insgesamt |
+| `retail_excise_amount` | float, im Positionsbetrag enthaltene Verbrauchsteuer im Einzelhandel |
 
-`totals` wird in der Spalte `s_orders.totals` gespeichert. Unterstützte Tasten: `subtotal_net`, `subtotal_gross`, `shipping_net`, `shipping_gross`, `shipping_tax_rate`, `discount_gross`, `tax_total`, `grand_total`, `retail_excise_total` (Floats) und `prices_include_tax` (Bool). sCommerce setzt `retail_excise_amount` auf Zeilen mit einer Einzelhandelsverbrauchsteuer vor diesem Ereignis, so dass die Listener es sehen und kann es ersetzen.
+`totals` wird in der Spalte `s_orders.totals` gespeichert. Unterstützt werden `subtotal_net`, `subtotal_gross`, `shipping_net`, `shipping_gross`, `shipping_tax_rate`, `discount_gross`, `tax_total`, `grand_total`, `retail_excise_total` (float) und `prices_include_tax` (bool). Bei Positionen mit Verbrauchsteuer im Einzelhandel setzt sCommerce `retail_excise_amount` vor diesem Ereignis. Listener können den Wert daher lesen und ersetzen.
 
-Werte des falschen Typs, andere Schlüssel, hinzugefügte Zeilen und Änderungen der Preise oder Mengen werden ignoriert. Die Reihenfolge `cost` wird nie geändert; wenn `totals.grand_total` sich von ihr um mehr als `0.01` unterscheidet, wird eine Warnung im `scommerce`-Kanal protokolliert. Ohne Listener bleibt `totals` `NULL` und die Zeilen sind unverändert.
+Werte mit falschem Typ, andere Schlüssel, zusätzliche Positionen sowie Preis- und Mengenänderungen werden ignoriert. `cost` der Bestellung bleibt unverändert. Weicht `totals.grand_total` um mehr als `0.01` davon ab, wird im Kanal `scommerce` eine Warnung protokolliert. Ohne Listener bleibt `totals` auf `NULL` und die Positionen bleiben unverändert.
 
 ```php
 Event::listen('sCommerce.ResolveOrderTaxes', function (array $payload) {
@@ -463,7 +462,7 @@ Event::listen('sCommerce.ResolveOrderTaxes', function (array $payload) {
 
 ### sCommerce.BeforeOrderCreate
 
-Wird direkt vor einer neuen Kasse oder einer schnellen Bestellung verschickt. Die Ereignisdaten enthält `order` (das nicht gespeicherte `sOrder`), `data` (die Checkout-Daten, ohne Client-Umgebungsflaggen) und `source`. Listener können Attribute für die Reihenfolge festlegen. Speichern Sie in der Spalte `s_orders.meta` Projektfelder, wie z.B. ein Buchungsdatum oder die Adresse eines Auftrags, in der Spalte JSON; auf der Seite Managerauftrag wird `meta` schreibgeschützt angezeigt.
+Dieses Ereignis wird unmittelbar vor dem ersten Speichern einer regulären Bestellung oder Schnellbestellung ausgelöst. Die Daten enthalten `order` (das ungespeicherte `sOrder`-Objekt), `data` (Checkout-Daten ohne clientseitige Umgebungskennzeichen) und `source`. Listener können Bestellattribute setzen. Speichern Sie projektbezogene Felder wie das Buchungsdatum oder die Einsatzadresse in der JSON-Spalte `s_orders.meta`. Auf der Bestellseite im Manager ist `meta` schreibgeschützt.
 
 ```php
 Event::listen('sCommerce.BeforeOrderCreate', function (array $payload) {
@@ -473,24 +472,24 @@ Event::listen('sCommerce.BeforeOrderCreate', function (array $payload) {
 });
 ```
 
-`meta.integration` ist für den Checkout-Kontext reserviert (siehe unten); Listener können ihn nicht ändern.
+`meta.integration` ist für den Checkout-Kontext reserviert (siehe unten). Listener können diesen Wert nicht ändern.
 
 ## Vertrauenswürdiger Bestellkontext
 
-Die Website bleibt immer live. Ein vertrauenswürdiger Benutzer, zum Beispiel ein QA-Konto, kann Testaufträge an der Live-Shopfront platzieren, während alle anderen Besucher weiterhin live kaufen. sCommerce löst die Umgebung jeder neuen Bestellung auf dem Server; Kundeneingabe wählt sie nie aus.
+Die Website bleibt im Livebetrieb. Vertrauenswürdige Benutzer, etwa mit einem QA-Konto, können Testbestellungen aufgeben, während alle anderen Besucher regulär einkaufen. sCommerce bestimmt die Umgebung jeder neuen Bestellung auf dem Server. Kundeneingaben haben darauf keinen Einfluss.
 
 ### sCommerce.ResolveCheckoutContext
 
-Versand durch storefront checkout (`processOrder()`) und schnelle Bestellungen vor der Validierung der Zahlungsmethode, bevor die Bestellung gespeichert wird und vor jeder Zahlung oder E-Mail. Die Ereignisdaten enthält `data` (die Checkout-Daten), `source` und `context`, übergeben durch Referenz. Der Standardkontext ist `['environment' => 'live', 'actorId' => <logged-in web or manager user id, 0 for guests>]`.
+Der Checkout im Shop (`processOrder()`) und Schnellbestellungen lösen dieses Ereignis vor der Prüfung der Zahlungsmethode, vor dem Speichern der Bestellung und vor jeder Zahlung oder E-Mail aus. Die Daten enthalten `data` (Checkout-Daten), `source` und `context` als Referenz. Der Standardkontext lautet `['environment' => 'live', 'actorId' => <logged-in web or manager user id, 0 for guests>]`.
 
-Ein Listener, der die Berechtigung des Benutzers auf dem Server überprüft hat, kann Folgendes festlegen:
+Nach der serverseitigen Prüfung der Benutzerrechte kann ein Listener folgende Werte setzen.
 
-- `environment`: `live` oder `test`;
-- `reference`: eine undurchsichtige Zeichenkette oder ein Array von bis zu 2 KB, z. B. die zu verwendende Sandbox-Verbindung;
-- `testRecipients`: E-Mail-Adressen, die die E-Mails einer Bestellung erhalten;
-- `refusal`: Eine Nachricht, die dem Kunden angezeigt wird. Die Kasse stoppt vor der Bestellung, der Zahlung und jeder E-Mail, z.B. wenn eine Testzahlung für den ausgewählten Sammler nicht isoliert werden kann.
+- `environment` erlaubt `live` oder `test`.
+- `reference` ist eine opake Zeichenfolge oder ein Array mit bis zu 2 KB, etwa für die zu verwendende Sandbox-Verbindung.
+- `testRecipients` enthält die E-Mail-Adressen für Nachrichten zur Testbestellung.
+- `refusal` enthält eine Nachricht für den Kunden. Der Checkout endet vor dem Anlegen der Bestellung, der Zahlung und dem E-Mail-Versand, etwa wenn sich eine Testzahlung beim gewählten Zahlungsdienst nicht isolieren lässt.
 
-sCommerce bestätigt dann den Kontext: Jede andere Umgebung wird abgelehnt, anstatt als live behandelt zu werden, Gäste können nicht `test` bekommen, und `actorId` und `source` kommen immer von der Anfrage. Schlüssel, die ein Kunde verwenden könnte, um eine Umgebung (`environment`, `test`, `is_test`, `test_mode`, `sandbox`, `livemode`, `checkout_context`, `meta`, `integration` und ihre camelCase Formulare) zu beanspruchen, werden aus den Daten entfernt, bevor Listener und Zahlungsmethoden es sehen.
+sCommerce prüft anschließend den Kontext und lehnt alle anderen Umgebungen ab, ohne auf den Livebetrieb zurückzufallen. Gäste erhalten nie `test`. `actorId` und `source` stammen immer aus der Anfrage. Bevor Listener und Zahlungsmethoden die Daten erhalten, entfernt sCommerce alle Schlüssel, mit denen der Client eine Umgebung vorgeben könnte (`environment`, `test`, `is_test`, `test_mode`, `sandbox`, `livemode`, `checkout_context`, `meta`, `integration` und die jeweiligen camelCase-Varianten).
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -507,37 +506,37 @@ Event::listen('sCommerce.ResolveCheckoutContext', function (array $payload) {
 
 Der Kontext wird einmal in `s_orders.meta.integration` gespeichert. Spätere Änderungen, Abmeldungen und Rollenwechsel ändern ihn nicht. Lesen Sie ihn mit `CheckoutContext::of($order)`. Ohne gespeicherten Kontext gilt `live`.
 
-- Zahlungsmethoden erhalten es als `checkout_context` in `processPayment()`, von der Kasse und von Pay-Links, die senden `order`, wer auch immer den Link öffnet. Wählen Sie Sandbox oder Live-Anmeldeinformationen aus, nie vom aktuellen Benutzer.
-- Ein Testauftrag sendet seine Bestell-E-Mails nur an `testRecipients` (keine, wenn leer), niemals an den Shop oder den Kunden.
-- Testaufträge werden niemals durch Offline-Berechnung abgewickelt, und sie werden aus den Dashboard-Metriken und der Orderliste herausgelassen. Die Bestellliste zeigt einen **Prüfaufträge** Link, um sie anzuzeigen, und eine Testbestellung zeigt ein **TEST** Abzeichen.
-- `sOrder::live()`- und `sOrder::test()`-Scope-Abfragen, und `$order->isTest()` überprüft eine Bestellung. Ordnungsereignisse tragen `environment`.
-- Ein Eintrag, dessen `metadata.environment` sich von der Umgebung der Bestellung unterscheidet, wird abgelehnt (siehe [Rechnungsführung](payments/index.md#metadaten)).
+- Zahlungsmethoden erhalten den Kontext als `checkout_context` in `processPayment()`, sowohl beim Checkout als auch über Zahlungslinks, die `order` übergeben. Wer den Link öffnet, spielt keine Rolle. Wählen Sie die Sandbox- oder Live-Zugangsdaten ausschließlich anhand dieses Kontexts.
+- E-Mails zu Testbestellungen gehen ausschließlich an `testRecipients` und niemals an den Shop oder den Kunden. Ist die Liste leer, wird keine E-Mail versendet.
+- Testbestellungen sind von der Offline-Verbuchung, den Dashboard-Kennzahlen und der Bestellliste ausgeschlossen. Über den Link **Testbestellungen** in der Bestellliste lassen sie sich anzeigen. Jede Testbestellung trägt das Kennzeichen **TEST**.
+- Die Scopes `sOrder::live()` und `sOrder::test()` filtern Abfragen. `$order->isTest()` prüft eine einzelne Bestellung. Bestellereignisse übergeben `environment`.
+- Weicht `metadata.environment` eines Journaleintrags von der Bestellumgebung ab, wird der Eintrag abgelehnt (siehe [Zahlungen erfassen](payments/index.md#metadaten)).
 
-Testkontexte benötigen die `s_orders.meta`-Spalte; führen Sie die sCommerce-Migrationen aus. Ohne sie werden Test Checkouts verweigert und Live Checkouts weitergeführt. `sCommerce::supportsIntegration('checkout-context')` meldet Unterstützung.
+Testkontexte benötigen die Spalte `s_orders.meta`. Führen Sie die sCommerce-Migrationen aus. Ohne diese Spalte werden Testbestellungen abgelehnt, während der reguläre Checkout weiterhin funktioniert. `sCommerce::supportsIntegration('checkout-context')` zeigt an, ob die Funktion verfügbar ist.
 
 ## Versandereignisse
 
 ### sCommerce.ShipmentUpdated
 
-Seit 1.4.0, eine Sendung, die erstellt wird, oder deren Status, Tracking-Nummer oder URL, Carrier, Service, Artikel oder Daten ändern, versendet `sCommerce.ShipmentUpdated`. Es folgt den Lieferregeln der Bestellereignisse: nur nach Commit, mit dem Event-Scope-Kontext und nie zusammengeführt. Ein wiederholtes Schreiben mit den gleichen Daten versendet nichts.
+Seit 1.4.0 wird `sCommerce.ShipmentUpdated` beim Erstellen einer Sendung und bei Änderungen an Status, Sendungsnummer, Tracking-Link, Versanddienstleister, Service, Positionen oder Datumsangaben ausgelöst. Wie bei Bestellereignissen erfolgt die Zustellung erst nach dem Commit und mit dem Kontext des Ereignisbereichs. Versandereignisse werden nie zusammengeführt. Erneutes Speichern unveränderter Daten löst kein Ereignis aus.
 
-Die Ereignisdaten enthält:
+Das Ereignis übergibt folgende Daten.
 
-- `event` und `shipment` (ein freistehendes Exemplar von `sOrderShipment` zum Lesen);
-- `shipmentId`, `shipmentUuid`, `sequence`, `orderId`, `orderUuid`, `environment` (`live` oder `test`, aus der Bestellung);
-- `created` (Bool), `oldStatus` (`null` bei der Erstellung) und `newStatus`;
-- `carrier`, `service`, `trackingNumber`, `trackingUrl`, `items`, `shippedAt`, `deliveredAt` (UTC, z. B. `2026-10-21T08:00:00Z`), `metadata`;
-- `fullyShipped` und `fullyDelivered`: ob alle versandten Produkte der Bestellung in diesem Moment durch Versand oder Lieferung von Paketen abgedeckt sind;
-- `shipmentSource` und `externalRef`: das System, das die Sendung und ihre ID dort geschrieben hat;
-- die Kontextschlüssel `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` und `occurredAt`. `source` ist wie bei jedem anderen Event der Ereignissumfang; es ist nicht die `shipmentSource` der Sendung.
+- `event` und `shipment` (eine unabhängige Kopie von `sOrderShipment` nur zum Lesen)
+- `shipmentId`, `shipmentUuid`, `sequence`, `orderId`, `orderUuid`, `environment` (`live` oder `test`, aus der Bestellung)
+- `created` (Bool), `oldStatus` (`null` bei der Erstellung) und `newStatus`
+- `carrier`, `service`, `trackingNumber`, `trackingUrl`, `items`, `shippedAt`, `deliveredAt` (UTC, z. B. `2026-10-21T08:00:00Z`), `metadata`
+- `fullyShipped` und `fullyDelivered` geben an, ob bereits alle versandpflichtigen Produkte der Bestellung in versendeten bzw. zugestellten Paketen enthalten sind.
+- `shipmentSource` und `externalRef` bezeichnen das System, das die Sendung erfasst hat, und die ID der Sendung in diesem System.
+- Die Kontextschlüssel sind `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` und `occurredAt`. Wie bei allen Ereignissen bezeichnet `source` den Ereignisbereich. Die Quelle der Sendung steht in `shipmentSource`.
 
-Das Versandereignis wird vor den Bestellereignissen versendet, die es verursacht, z.B. `sCommerce.OrderStatusChanged` bis *Shipped*. Siehe [Sendungen und Tracking](deliveries.md#sendungen-und-sendungsverfolgung-api-und-ereignisse) für den API. `sCommerce::supportsIntegration('shipments')` berichtet über Unterstützung.
+Das Versandereignis wird vor den dadurch verursachten Bestellereignissen ausgelöst, etwa vor `sCommerce.OrderStatusChanged` beim Wechsel zu *Versendet*. Die API ist unter [Sendungen und Sendungsverfolgung](deliveries.md#sendungen-und-sendungsverfolgung-api-und-ereignisse) beschrieben. `sCommerce::supportsIntegration('shipments')` zeigt an, ob die Funktion verfügbar ist.
 
 ## Bestandsereignisse
 
 ### sCommerce.ResolveProductStock
 
-Seit 1.4.0 fragt der Warenkorb `Seiger\sCommerce\Services\StockResolver::available()`, wie viele Einheiten eines Produkts es hinzufügen kann. Die erste Ganzzahl, die von einem `sCommerce.ResolveProductStock`-Listener zurückgegeben wird, gewinnt; `null` lässt den nächsten Listener antworten. Die Ereignisdaten enthält `product`, `modificationId` (immer `0`: eine Cart Option id ist keine Änderung), `quantity` (die lokale `s_products.inventory`) und `context` (`optionId` und die angeforderte `quantity`). Ein gebundener Aktienanbieter wird vor den Listenern gefragt, und das lokale Inventar wird verwendet, wenn niemand antwortet.
+Seit 1.4.0 fragt der Warenkorb bei `Seiger\sCommerce\Services\StockResolver::available()` ab, wie viele Einheiten eines Produkts er aufnehmen kann. Es gilt die erste Ganzzahl, die ein Listener für `sCommerce.ResolveProductStock` zurückgibt. Bei `null` kommt der nächste Listener zum Zug. Die Daten enthalten `product`, `modificationId` (immer `0`, da die ID einer Warenkorboption keine Modifikation bezeichnet), `quantity` (lokaler Wert von `s_products.inventory`) und `context` (`optionId` und die angeforderte `quantity`). Ein registrierter Bestandsanbieter wird vor den Listenern abgefragt. Bleiben alle Antworten aus, gilt der lokale Bestand.
 
 ```php
 Event::listen('sCommerce.ResolveProductStock', function (array $payload) {
@@ -547,27 +546,27 @@ Event::listen('sCommerce.ResolveProductStock', function (array $payload) {
 
 ### Bestandsanbieter
 
-Ein Paket kann ein externes System, z.B. eine ERP, die Lagerquelle, durch Bindung von `Seiger\sCommerce\Interfaces\StockProviderInterface` in seinem Dienstleister: `app()->bind(StockProviderInterface::class, ErpStock::class)`. Es wird höchstens ein Anbieter verwendet.
+Ein Paket kann ein externes System wie ein ERP als Bestandsquelle einbinden. Registrieren Sie dazu `Seiger\sCommerce\Interfaces\StockProviderInterface` im Service Provider des Pakets mit `app()->bind(StockProviderInterface::class, ErpStock::class)`. Es wird höchstens ein Anbieter verwendet.
 
-- `available(sProduct $product, int $modificationId = 0, array $context = []): ?int` gibt die Menge zurück, oder `null`, um die Listener und dann das lokale Inventar zu verwenden.
-- `commit(sOrder $order): bool` und `release(sOrder $order): bool` werden aufgerufen, wenn die Lagerreduzierung auf Bestellungen aktiviert ist (siehe [Einrichtung](../configuration.md#lagerbestand)). Gibt `true` zurück, wenn der Anbieter die Bestellung bearbeitet; sCommerce ändert dann keinen lokalen Bestand. Ein Auftrag wird von demjenigen freigegeben, der ihn beging: ein Auftrag, den sCommerce lokal dekrementiert hat, wird lokal wiederhergestellt, ohne den Anbieter zu fragen.
-- Beide Methoden können nach einem Ausfall oder einem Absturz wieder laufen, so dass sie pro Bestellung idempotent sein müssen, z.B. durch die Reihenfolge UUID keyed.
+- `available(sProduct $product, int $modificationId = 0, array $context = []): ?int` liefert die verfügbare Menge oder `null`. Im zweiten Fall kommen zunächst die Listener und anschließend der lokale Bestand zum Einsatz.
+- `commit(sOrder $order): bool` und `release(sOrder $order): bool` werden aufgerufen, wenn die Bestandsabbuchung für Bestellungen aktiviert ist (siehe [Konfiguration](../configuration.md#lagerbestand)). Geben Sie `true` zurück, wenn der Anbieter die Bestellung verarbeitet hat. sCommerce lässt den lokalen Bestand dann unverändert. Für die Rückbuchung ist immer das System zuständig, das den Bestand abgebucht hat. Lokale Abbuchungen macht sCommerce daher ohne Anfrage beim Anbieter rückgängig.
+- Nach einem Fehler oder Ausfall können beide Methoden erneut ausgeführt werden. Sie müssen pro Bestellung idempotent sein, etwa mit der Bestell-UUID als Schlüssel.
 
 ### Lagerbestand aktualisieren
 
-`Seiger\sCommerce\Services\StockWriter::set($productOrId, $quantity, 0, 'erp', $availability)` setzt das Inventar und, wenn angegeben, die Verfügbarkeit (`0` nicht verfügbar, `1` auf Lager, `2` auf Bestellung) eines Produkts. Eine GROUP-Variante ist eine eigene Produktreihe: Passieren Sie das Variantesprodukt. Ein nicht-Null `modificationId` wird abgelehnt, weil `s_product_modifications` Zeilen keine eigene Identität haben. Ein Schreiben, das nichts ändert, zeichnet kein Ereignis auf. Nichts in Core-Caches Bestandswerte, so dass kein Cache gelöscht wird; Listener von `sCommerce.ProductStockChanged` können ihre eigenen Caches löschen.
+`Seiger\sCommerce\Services\StockWriter::set($productOrId, $quantity, 0, 'erp', $availability)` setzt den Bestand eines Produkts und optional dessen Verfügbarkeit (`0` nicht verfügbar, `1` auf Lager, `2` auf Bestellung). Eine GROUP-Variante hat einen eigenen Produktdatensatz. Übergeben Sie das Produkt der Variante. Werte für `modificationId` ungleich 0 werden abgelehnt, weil die Datensätze in `s_product_modifications` keine eigene Identität haben. Das Speichern unveränderter Werte löst kein Ereignis aus. Der Kern speichert keine Bestände im Cache und leert daher auch keinen Cache. Listener für `sCommerce.ProductStockChanged` können ihre eigenen Caches leeren.
 
 ### sCommerce.ProductStockChanged
 
-Seit 1.4.0 wird `sCommerce.ProductStockChanged` durch eine Änderung von `s_products.inventory` oder `s_products.availability` versendet, wer immer es geschrieben hat: die Produktform, der Import von CSV, `StockWriter` oder eine Vorratsreduzierung einer Bestellung. Es folgt den Lieferregeln der Bestelltermine: nur nach dem Commit, mit dem Event-Scope Kontext. Änderungen eines Produkts in einem Ereignisbereich werden von den ersten alten zu den letzten neuen Werten zusammengeführt, und eine Zusammenführung, die nichts ändert, wird fallengelassen.
+Seit 1.4.0 wird `sCommerce.ProductStockChanged` bei jeder Änderung an `s_products.inventory` oder `s_products.availability` ausgelöst, ob über das Produktformular, einen CSV-Import, `StockWriter` oder die Bestandsabbuchung für eine Bestellung. Wie bei Bestellereignissen erfolgt die Zustellung erst nach dem Commit und mit dem Kontext des Ereignisbereichs. Änderungen eines Produkts innerhalb desselben Bereichs werden vom ersten alten bis zum letzten neuen Wert zusammengefasst. Bleibt dabei keine Änderung übrig, entfällt das Ereignis.
 
-Die Daten enthalten `event`, `productId`, `modificationId` (immer `0`), `sku`, `oldQuantity`, `newQuantity`, `oldAvailability`, `newAvailability` und `stockSource` (Schreibquelle `manager`, `import`, `order`, die an `StockWriter` übergebene Quelle oder bei anderen Modelländerungen die Quelle des Ereigniskontexts) sowie die Kontextschlüssel `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` und `occurredAt`. Aktienreduzierungen und -rückgänge von Aufträgen laufen in der Event-Scope-Quelle `inventory`.
+Die Daten enthalten `event`, `productId`, `modificationId` (immer `0`), `sku`, `oldQuantity`, `newQuantity`, `oldAvailability`, `newAvailability` und `stockSource` (Schreibquelle `manager`, `import`, `order`, die an `StockWriter` übergebene Quelle oder bei anderen Modelländerungen die Quelle des Ereigniskontexts) sowie die Kontextschlüssel `source`, `actorId`, `correlationId`, `causationId`, `integrationActor`, `eventId` und `occurredAt`. Bestandsabbuchungen und Rückbuchungen für Bestellungen laufen in einem Ereignisbereich mit der Quelle `inventory`.
 
-Für Produkte, die nach Gewicht, Länge, Volumen oder Anzahl verkauft werden, sind alle Lagermengen (Inventar, Events, Commits und der Anbieter `available()`) Basiseinheiten: Gramm, Millimeter, Milliliter oder Artikel. Siehe [Messbare Mengen](measured-quantities.md#bestand-und-lieferungen).
+Für Produkte, die nach Gewicht, Länge, Volumen oder Stückzahl verkauft werden, gelten bei der Bestandsführung, in Ereignissen, bei Abbuchungen und für `available()` des Anbieters immer die Basiseinheiten Gramm, Millimeter, Milliliter oder Stück. Siehe [Messbare Mengen](measured-quantities.md#bestand-und-lieferungen).
 
 ### Bestandsänderungen bei der Bearbeitung einer Bestellung
 
-Seit 1.4.0, wenn ein Manager die Produkte einer Bestellung ändert, deren Lager sCommerce lokal reduziert, folgt der Lagerbestand in der gleichen Anfrage: `StockCommitter::adjust($order)` nimmt oder gibt den Unterschied für geänderte, hinzugefügte und entfernte Linien, für Stück und gemessene Produkte gleichermaßen zurück. Die tatsächlichen Mengen der gemessenen Linien passen den Bestand auf die gleiche Weise an. Wenn ein Produkt zu wenig Vorrat für eine Erhöhung hat, wird die Bearbeitung nicht gespeichert. Die von einem Börsenanbieter getätigten Aufträge werden nicht vor Ort angepasst; der Anbieter sieht `sCommerce.OrderUpdated`. Eine spätere Rückgabe stellt genau die angepassten Mengen wieder her. Vor 1.4.0 hat Manager-Edits nicht reduzierten Bestand geändert.
+Seit 1.4.0 passt sCommerce lokal abgebuchte Bestände noch in derselben Anfrage an, wenn im Manager die Produkte einer Bestellung geändert werden. `StockCommitter::adjust($order)` bucht bei geänderten, neuen und entfernten Positionen die Differenz ab oder zurück. Das gilt für Stückware ebenso wie für Messware und deren tatsächliche Mengen. Reicht der Bestand für eine Erhöhung nicht aus, wird die Änderung nicht gespeichert. Bei Abbuchungen durch einen Bestandsanbieter entfällt die lokale Anpassung. Der Anbieter erhält `sCommerce.OrderUpdated`. Eine spätere Rückbuchung stellt genau die angepassten Mengen wieder her. Vor 1.4.0 hatten Änderungen im Manager keinen Einfluss auf den abgebuchten Bestand.
 
 `sCommerce::supportsIntegration('stock-provider')` meldet Unterstützung.
 
@@ -575,33 +574,33 @@ Seit 1.4.0, wenn ein Manager die Produkte einer Bestellung ändert, deren Lager 
 
 ### sCommerce.SplitCartLine
 
-Seit 1.4.0 kann ein Listener einen Wageneintrag (ein Produkt mit einer Option und einer Menge) als mehrere Bestellzeilen zu unterschiedlichen Preisen verkaufen. sCommerce selbst hat keine Vorratspartien; dieses Ereignis lässt eine Menge Paket oder einen ERP Adapter seine eigenen Regeln anwenden. Typische Fälle:
+Seit 1.4.0 kann ein Listener eine Warenkorbposition (Produkt mit Option und Menge) in mehrere Bestellpositionen mit unterschiedlichen Preisen aufteilen. sCommerce führt selbst keine Chargen. Über dieses Ereignis kann ein Paket zur Chargenverwaltung oder ein ERP-Adapter eigene Regeln anwenden. Typische Anwendungsfälle sind die folgenden.
 
-- Waren mit einem Preis pro Los verbrauchen: Die Einheiten des älteren Loses werden zu seinem Preis verkauft, bevor das nächste Los eröffnet wird.
-- Perishables: Einheiten von viel nahe an seinem Ablaufdatum und Zeit werden zuerst zu einem Markdown-Preis verkauft, der Rest des gleichen Eintrags zum regulären Preis.
-- Waren, die aus einer Charge stammen müssen, wie z.B. Fliesen mit einem Farbton: Der Listener nennt die Charge auf der Linie.
+- Bei verbrauchsteuerpflichtigen Waren mit festem Preis je Charge werden zunächst die Einheiten der älteren Charge zu deren Preis verkauft. Erst dann wird die nächste Charge angebrochen.
+- Bei verderblichen Waren werden zuerst die Einheiten einer Charge kurz vor Ablauf der Haltbarkeit (Datum und Uhrzeit) zum reduzierten Preis verkauft. Für die übrigen Einheiten derselben Position gilt der reguläre Preis.
+- Müssen Waren aus derselben Charge stammen, etwa Fliesen eines Farbtons, gibt der Listener die Charge in der Position an.
 
 Warenkorb, Checkout und Schnellbestellung eines einzelnen Produkts lösen das Ereignis nach der Preisermittlung für jeden Eintrag aus. Es enthält `product`, `optionId`, `quantity` (bei Messware in Basiseinheiten), `currency` und `pricing` (ermittelter Preis, siehe [sCommerce.ResolveProductPrice](#scommerceresolveproductprice)). Der erste Listener, der ein Array zurückgibt, entscheidet. Mit `null` bleibt der Eintrag ungeteilt.
 
-Die Antwort ist eine Liste der Teile, deren Mengen bis zur Eingangsmenge addieren:
+Die Antwort ist eine Liste von Teilen. Ihre Mengen müssen zusammen die ursprüngliche Positionsmenge ergeben.
 
 | Schlüssel | Erforderlich | Bedeutung |
 |---|---|---|
-| `key` | Ja | Einzigartig innerhalb des Eintrags: 1 bis 40 Buchstaben, Ziffern, `.`, `_` oder `-`, zum Beispiel `lot-11` |
+| `key` | Ja | Innerhalb der Position eindeutig. Zulässig sind 1 bis 40 Zeichen aus Buchstaben, Ziffern, `.`, `_` oder `-`, etwa `lot-11`. |
 | `quantity` | Ja | Positive Ganzzahl |
-| `priceAsFloat` | Nein | Stückpreis in `currency`; ohne sie hat das Teil den Preis der Eintragung |
-| `oldPriceAsFloat` | Nein | Durchgestrichener Preis einer Abmeldung; nur zusammen mit `priceAsFloat`, Standard keine |
+| `priceAsFloat` | Nein | Stückpreis in `currency`. Fehlt die Angabe, gilt der Preis der ursprünglichen Position. |
+| `oldPriceAsFloat` | Nein | Durchgestrichener ursprünglicher Preis bei einer Preisreduzierung. Nur zusammen mit `priceAsFloat` zulässig, standardmäßig nicht gesetzt. |
 | `label` | Nein | Text bis zu 255 Zeichen für Kunden und Manager, z.B. `Best before 27.10 18:00` |
-| `allocation` | Nein | JSON-encodierbares Array, wie es auf der Bestellzeile gespeichert ist, zum Beispiel die Los-IDs und Mengen |
+| `allocation` | Nein | Als JSON kodierbares Array, das unverändert in der Bestellposition gespeichert wird, etwa Chargen-IDs und Mengen |
 
-Jede andere Antwort, wie z.B. Mengen mit einer anderen Summe, einem doppelten Schlüssel oder einem negativen Preis, wirft `UnexpectedValueException`, so dass ein Listenerfehler nie zu einem falschen Preis verkauft wird.
+Jede ungültige Antwort, etwa eine abweichende Gesamtmenge, ein doppelter Schlüssel oder ein negativer Preis, löst `UnexpectedValueException` aus. So führt ein Fehler im Listener nie zu einem Verkauf zum falschen Preis.
 
 ```php
 use Illuminate\Support\Facades\Event;
 use Seiger\sCommerce\Cart\CartLineParts;
 
 Event::listen(CartLineParts::EVENT, function (array $payload) {
-    $lots = MyLots::sellable($payload['product']->id); // oldest first, each with id, quantity, price, markdown
+    $lots = MyLots::sellable($payload['product']->id); // älteste zuerst, jeweils mit id, quantity, price und markdown
     if ($lots === []) {
         return null;
     }
@@ -615,7 +614,7 @@ Event::listen(CartLineParts::EVENT, function (array $payload) {
                 'quantity' => $units,
                 'priceAsFloat' => $lot->markdown ?? $lot->price,
                 'oldPriceAsFloat' => $lot->markdown !== null ? $payload['pricing']['priceAsFloat'] : null,
-                'label' => $lot->markdown !== null ? 'Best before ' . $lot->expiresAt->format('d.m H:i') : null,
+                'label' => $lot->markdown !== null ? 'Mindestens haltbar bis ' . $lot->expiresAt->format('d.m H:i') : null,
                 'allocation' => ['lots' => [['id' => $lot->id, 'quantity' => $units]]],
             ], static fn ($value) => $value !== null);
             $left -= $units;
@@ -626,33 +625,33 @@ Event::listen(CartLineParts::EVENT, function (array $payload) {
 });
 ```
 
-Jedes Teil wird zu einem Warenkorb und einer Bestellzeile:
+Jeder Teil erhält eine eigene Zeile im Warenkorb und in der Bestellung.
 
-- Die `line_key` ist `{productId}:{optionId}:{key}`, zum Beispiel `5:0:lot-11`.
-- Der Preis, die Summe, VAT und die Einzahlungsschlüssel werden für den Teil berechnet. Gemeldete Containerbörsen füllen die Teile in Ordnung.
-- Es enthält `part_key`, `part_label` (wenn gegeben) und `allocation` (wenn gegeben). Bestellen Sie E-Mails, den Bestellansicht im Manager und das Druckformular zeigen `part_label` unter dem Produkttitel.
-- Nur im Warenkorb ist `cart_quantity` die Menge des gesamten Eintrags. Eine Mengenkontrolle einer geteilten Zeile muss diese Eingangsmenge senden, da `sCart::addProduct()` die Menge des Eintrags nicht von einem Teil, sondern von einem Teil bestimmt. `cart_quantity` wird nicht auf Bestellungen gespeichert.
+- Der Schlüssel `line_key` hat die Form `{productId}:{optionId}:{key}`, zum Beispiel `5:0:lot-11`.
+- Preis, Summe, MwSt. und Pfandwerte werden für jeden Teil gesondert berechnet. Die angegebenen Tauschverpackungen werden der Reihe nach auf die Teile verteilt.
+- Jede Zeile enthält `part_key` sowie, sofern angegeben, `part_label` und `allocation`. In Bestell-E-Mails, der Bestellansicht im Manager und im Ausdruck erscheint `part_label` unter dem Produktnamen.
+- Nur im Warenkorb steht `cart_quantity` für die Gesamtmenge der ursprünglichen Position. Bei einer Mengenänderung an einer geteilten Zeile muss das Eingabefeld diese Gesamtmenge senden, da `sCart::addProduct()` die Menge der gesamten Position festlegt. `cart_quantity` wird in Bestellungen nicht gespeichert.
 
-Die Kassenpreise wieder seine Linien vor dem Speichern der Bestellung. Wenn sich der Split inzwischen geändert hat, zum Beispiel viel ausverkauft, unterscheiden sich die Linienschlüssel oder Preise, und der Kunde erhält `cart_changed` mit den neuen Linien und insgesamt.
+Vor dem Speichern der Bestellung berechnet der Checkout die Preise aller Positionen erneut. Hat sich die Aufteilung inzwischen geändert, etwa weil eine Charge ausverkauft ist, weichen die Zeilenschlüssel oder Preise ab. Der Kunde erhält dann `cart_changed` mit den neuen Positionen und dem neuen Gesamtbetrag.
 
-Der Listener muss auch den Rest der Los-Regeln konsequent gestalten:
+Der Listener muss auch die übrigen Chargenregeln aufeinander abstimmen.
 
 - **Bestand.** Über `sCommerce.ResolveProductStock` oder einen Bestandsanbieter geben Sie die verkaufbare Menge zurück.
 - **Katalogpreis.** Geben Sie für Produktkarten über `sCommerce.ResolveProductPrice` den Preis der ersten Einheit zurück.
 - **Bestand abbuchen.** Ein Anbieter mit `StockProviderInterface` liest `allocation` aus den Bestellpositionen und bucht den Bestand pro Charge ab. sCommerce wertet diese Aufteilung nicht aus und fasst die Teilmengen eines Produkts bei der lokalen Abbuchung wie bisher zusammen.
 
-Teileschlüssel bleiben auf dem Server: Wenn ein Manager eine Bestellung speichert, halten die Zeilen `part_key`, `part_label` und `allocation` unter ihrem `line_key` gespeichert, und Linien, die im Manager hinzugefügt wurden, haben keine. Ein Manager, der die Menge einer geteilten Linie ändert, ändert die Linie, nicht ihre Zuweisung; der Aktienanbieter sieht `sCommerce.OrderUpdated`. Wiederholte Bestellungen halten die gespeicherten Preise und Etiketten aber fallen `allocation`.
+Die Teilschlüssel verbleiben auf dem Server. Beim Speichern einer Bestellung im Manager behalten bestehende Zeilen die unter ihrem Schlüssel gespeicherten Werte `part_key`, `part_label` und `allocation`. Der zugehörige Schlüssel ist `line_key`. Im Manager hinzugefügte Zeilen haben diese Werte nicht. Eine Mengenänderung an einer aufgeteilten Zeile lässt deren Zuordnung unverändert. Der Bestandsanbieter erhält `sCommerce.OrderUpdated`. Nachbestellungen übernehmen die gespeicherten Preise und Beschriftungen, verwerfen jedoch `allocation`.
 
 `sCommerce::supportsIntegration('line-parts')` meldet Unterstützung.
 
 ## Zusätzliche Manager- und Frontend-Events
 
-Manager-Events verwenden das evolution. prefix mit Laravel Event Listenern. Preisgestaltung Ereignisse verwenden ihre buchstäblichen sCommerce.* Namen ohne dieses Präfix. Frontend Callbacks verwenden die folgenden Namen; schließen Sie nicht aus, dass jeder Callback die gleichen Antwortfelder hat.
+Registrieren Sie Listener für Manager-Ereignisse mit dem Präfix evolution. Preisereignisse verwenden die exakten Namen sCommerce.* ohne dieses Präfix. Nutzen Sie im Frontend die folgenden Callbacks. Die Antwortstruktur hängt vom jeweiligen Vorgang ab.
 
 - `evolution.sCommerceManagerTabsEvent`
 - `evolution.sCommerceManagerSettingsSaveEvent`
 - `evolution.sCommerceAfterProductContentSave`
-- `evolution.sCommerceAfterOrderSave`: Vermächtnis und nur Manager. Es feuert nach erfolgreichen spart in der Manager-Ordnung Formular, Bulk Status Änderungen, Bulk "Markieren wie bezahlt" und wiederholen Sie Aufträge, mit der gespeicherten Bestellung als `item`. Es feuert nicht für storefront Bestellungen; verwenden Sie die Bestellung Domain-Events oben.
+- `evolution.sCommerceAfterOrderSave` ist ein veraltetes Ereignis, das nur im Manager ausgelöst wird. Es folgt auf das erfolgreiche Speichern im Bestellformular, eine Massenänderung des Status, die Massenaktion „Als bezahlt markieren“ oder eine Nachbestellung. Die gespeicherte Bestellung wird als `item` übergeben. Für Bestellungen über den Shop verwenden Sie die oben beschriebenen Bestellereignisse, da dieses Ereignis dort nicht ausgelöst wird.
 
 ```javascript
 sCommerce.onAddedToCart = (data) => console.log(data);
@@ -664,14 +663,14 @@ sCommerce.onWishlist = (data) => console.log(data);
 
 ## sCommerce.ResolveCurrencies
 
-Erweitern, ersetzen oder filtern Sie das freigegebene Währungsverzeichnis, ohne `config/currencies.php` zu bearbeiten. Bei einem Cache-Vermissen lädt sCommerce das ISO-Verzeichnis, ruft jeden Listener in der Registrierungsreihenfolge auf, wendet Projekt-`sCommerce.currencies.<alpha>`-Einstellungen an und ca. einen Monat lang die vollständige Liste. Jeder Listener erhält `['currencies' => Collection]` mit dem Ergebnis des vorherigen Listeners und kann eine Ersatzsammlung oder null zurückgeben. Der optionale `getCurrencies($where)` Filter läuft nach dem Caching.
+Über dieses Ereignis können Sie das Währungsverzeichnis erweitern, ersetzen oder filtern, ohne `config/currencies.php` zu bearbeiten. Fehlt der Cache-Eintrag, lädt sCommerce das ISO-Verzeichnis, ruft die Listener in der Reihenfolge ihrer Registrierung auf, wendet die Projekteinstellungen unter `sCommerce.currencies.<alpha>` an und speichert die vollständige Liste für etwa einen Monat im Cache. Jeder Listener erhält `['currencies' => Collection]` mit dem Ergebnis des vorherigen Listeners und gibt eine neue Collection oder null zurück. Der Filter `getCurrencies($where)` wird nach dem Zwischenspeichern angewendet.
 
-Beispiel für die Implementierung von Listener, die eine benutzerdefinierte Währung hinzufügt:
+Dieser Listener fügt eine eigene Währung hinzu.
 
 ```php
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
-// Register in the project service provider before the first currency lookup.
+// Vor der ersten Währungsabfrage im Service Provider des Projekts registrieren.
 Event::listen('sCommerce.ResolveCurrencies', static function (array $payload): Collection {
     return $payload['currencies']->concat([[
         'name' => 'Euro Walraven',
@@ -688,6 +687,6 @@ Event::listen('sCommerce.ResolveCurrencies', static function (array $payload): C
 });
 ```
 
-Einstellungen gelten auch für benutzerdefinierte Zeilen: zum Beispiel kann `currencies.EUR_WAL.symbol` das Symbol des Listeners überschreiben. Listener laufen nur beim Wiederaufbau des freigegebenen Caches und dürfen nicht von Benutzern, Sitzungen oder Anfragen abhängen. Löschen Sie den Cache nicht bei jeder Anfrage oder im Inneren des Listeners. Melden Sie sich vor jedem Währungs-Lookup an. Nach dem Aktualisieren der Listenerdaten, Projekteinstellungen oder des Listenercodes verwenden Sie das Systemcache cleanup. Die nächste Anfrage baut das Verzeichnis wieder auf; eine bereits geladene Instanz hält ihre In-Memory-Liste, bis die Anfrage endet.
+Die Einstellungen gelten auch für hinzugefügte Währungen. So überschreibt `currencies.EUR_WAL.symbol` das vom Listener gesetzte Symbol. Listener laufen nur beim Aufbau des gemeinsamen Caches und dürfen weder vom Benutzer noch von der Sitzung oder Anfrage abhängen. Registrieren Sie sie vor dem ersten Zugriff auf das Verzeichnis. Leeren Sie den Cache weder bei jeder Anfrage noch innerhalb des Listeners. Nutzen Sie nach Änderungen an Listenerdaten, Einstellungen oder Code die Systemfunktion zum Leeren des Caches. Die nächste Anfrage baut das Verzeichnis neu auf. Eine bereits geladene Instanz behält ihre Liste bis zum Ende der Anfrage im Speicher.
 
-Dieser Haken erweitert nur das Verzeichnis. API Ereignisdaten-Validierung, sPricing Lagerung und Umwandlung müssen separat benutzerdefinierte Codes unterstützen, bevor sie Preise in ihnen importieren. Löschen Sie den bestehenden Währungs-Cache nach der Installation dieses Hakens, so dass eine zuvor zwischengespeicherte Liste nicht die Listener umgeht.
+Das Ereignis erweitert nur das Verzeichnis. Für den Preisimport in eigenen Währungen müssen auch die API-Validierung, die Speicherung in sPricing und die Umrechnung deren Codes unterstützen. Leeren Sie nach dem Einrichten des Listeners den bisherigen Währungscache. Andernfalls werden die Listener erst beim nächsten Neuaufbau aufgerufen.

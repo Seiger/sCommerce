@@ -6,28 +6,28 @@ sidebar_position: 3
 
 # Typy produktów w sCommerce
 
-sCommerce zapewnia wsparcie dla różnych typów produktów, z których każdy ma zaspokajać specyficzne potrzeby handlu elektronicznego. Poniżej znajduje się szczegółowy wykaz rodzajów produktów i ich cech charakterystycznych:
+W sCommerce możesz sprzedawać produkty pojedynczo lub łączyć powiązane produkty w grupy. Poniżej znajdziesz opis obu typów produktów.
 
-## Podstawowe i dodatkowe kategorie
+## Kategoria główna i kategorie dodatkowe
 
 Pole Kategoria określa kategorię główną. Pole Dodatkowe kategorie zawiera tylko pozostałe przypisania. Nie można ponownie wybrać w nim kategorii głównej. Zmiana kategorii głównej od razu aktualizuje to pole. W trybie wielu witryn każda domena ma własną kategorię główną.
 
 [Import i eksport CSV](./import-export.md)
 
-## Prosty produkt
-Prosty produkt jest najbardziej podstawowym i powszechnie stosowanym typem produktu. Stanowi samodzielną pozycję bez żadnych zmian lub modyfikacji. Ten typ jest idealny dla produktów, które nie wymagają dodatkowych opcji lub grup.
+## Produkt prosty
+Produkt prosty to podstawowy i najczęściej używany typ produktu. Oznacza samodzielną pozycję bez wariantów i modyfikacji. Wybierz go, gdy produkt nie wymaga dodatkowych opcji ani grupowania.
 
-### Właściwości kluczowe:
-- Niezależny produkt bez zmian.
-- Nadaje się do prostych przedmiotów.
+### Najważniejsze cechy
+- Samodzielny produkt bez wariantów.
+- Sprawdza się w przypadku pojedynczych artykułów.
 
 ---
 
-## Produkt grupowany
-Zgrupowany produkt pozwala na zaprezentowanie wielu prostych produktów jako grupy. Ten typ jest przydatny do sprzedaży powiązanych produktów razem, przy jednoczesnym oddzieleniu inwentaryzacji.
+## Produkt zgrupowany
+Produkt zgrupowany łączy kilka produktów prostych. Pozwala sprzedawać powiązane produkty razem i osobno ewidencjonować ich stany magazynowe.
 
-### Właściwości kluczowe:
-- Kolekcja prostych produktów.
-- Inwentaryzacja zarządzana indywidualnie dla każdego produktu.
+### Najważniejsze cechy
+- Grupa produktów prostych.
+- Oddzielny stan magazynowy dla każdego produktu.
 
 ---

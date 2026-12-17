@@ -6,24 +6,24 @@ sidebar_position: 11
 
 # Importation et exportation CSV
 
-Ouvrez **Intégrations → CSV importation/exportation**. Exportez un nouveau fichier pour l'utiliser comme modèle. Les colonnes sont séparées par un point-virgule; les entrées de la liste de catégorie utilisent `||`.
+Ouvrez **Intégrations → Import/export CSV**. Exportez un nouveau fichier comme modèle. Un point-virgule sépare les colonnes et `||` sépare les éléments de la liste des catégories.
 
 ## Champs de catégorie
 
-| Champ | Un seul site | Multisite |
+| Champ | Un seul site | Plusieurs domaines |
 | --- | --- | --- |
-| `category` — catégorie primaire | `2` | `default:2\|\|shop:234` |
+| `category` — catégorie principale | `2` | `default:2\|\|shop:234` |
 | `categories` — catégories supplémentaires | `240\|\|238` | `240\|\|238` |
 
-`category` contient une catégorie primaire ID pour un seul site. En mode multisite, il contient des paires de `domain:id` : utilisez les touches de domaine configurées dans sMultisite et les identifiants de ressources de catégorie existants.
+Pour un seul site, `category` contient l’ID de la catégorie principale. En mode multidomaine, ce champ contient des paires `domain:id`. Utilisez les clés de domaine définies dans sMultisite et les ID des ressources de catégorie existantes.
 
-`categories` contient des ID supplémentaires. Toutes les catégories primaires de domaines sont exclues de cette liste. L'éditeur de produits exclut également ses catégories principales de la sélection supplémentaire et met à jour la sélection lorsqu'une catégorie primaire change.
+`categories` contient les ID des catégories supplémentaires. Cette liste exclut les catégories principales de tous les domaines. L’éditeur de produits applique la même exclusion et actualise la sélection dès qu’une catégorie principale change.
 
 ## Fichiers plus anciens
 
-La colonne autonome `parent` a été supprimée. Avant d'importer un ancien fichier, déplacez l'ancienne liste de catégories vers `categories` et l'ancienne ID primaire vers `category`. Les champs d'importation `category_<domain>` et `parent_<domain>` spécifiques au domaine restent pris en charge.
+La colonne distincte `parent` a été supprimée. Avant d’importer un ancien fichier, déplacez la liste des catégories dans `categories` et l’ID de la catégorie principale dans `category`. Les champs par domaine `category_<domain>` et les anciens champs `parent_<domain>` restent pris en charge.
 
-Tant l'importation en streaming que l'importation à travers une table temporaire préservent les champs de domaine et les positions de produits existantes dans les catégories.
+L’import classique et l’import par table temporaire préservent les affectations par domaine et les positions existantes des produits dans les catégories.
 
 - [Catégories de produits](./products.md)
 - [Guide d’administration](./index.md)

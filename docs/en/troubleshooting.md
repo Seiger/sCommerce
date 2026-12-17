@@ -1,5 +1,5 @@
 # Troubleshooting
 
-- A signed-in user sees the guest price: check authentication and the assigned personal price type.
-- A changed price is stale: clear Evolution cache; product data and contextual prices are cached separately.
-- After disabling sPricing, sCommerce automatically uses legacy base and promotional prices.
+- If a customer sees the guest price, check that they are signed in and have the correct personal price type.
+- If the catalog still shows the old price after a change, clear the Evolution CMS cache. Product data and contextual prices are cached separately.
+- When you disable sPricing, sCommerce automatically returns to the standard base and promotional price fields.

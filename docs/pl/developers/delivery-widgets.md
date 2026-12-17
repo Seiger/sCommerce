@@ -1,65 +1,65 @@
 # Widżety dostawy
 
-Widżety dostawy zapewniają elastyczny sposób dostosowania pól formularzy do różnych metod dostawy w sCommerce. Każda metoda dostawy może mieć własny szablon Blade, który tworzy niezbędne pola form.
+Widżety dostawy pozwalają dostosować pola formularza zamówienia do każdej metody dostawy w sCommerce. Każda metoda może mieć własny szablon Blade z potrzebnymi polami.
 
 ## Przegląd
 
-Począwszy od wersji 1.x, sCommerce obsługuje konfigurowalne widżety dostawy poprzez szablony Blade. Pozwala to na:
+Od wersji 1.x sCommerce obsługuje konfigurowalne widżety dostawy oparte na szablonach Blade. Możesz je wykorzystać na kilka sposobów.
 
-- Dostosuj formularze do każdej metody dostawy
-- Tworzenie implementacji realizacji specyficznych dla projektu
-- Integracja widżetów usług dostawy firm trzecich (Nova Poshta, UPS, itp.)
-- Utrzymanie spójnej stylizacji w różnych metodach podawania
+- Dostosuj formularz zamówienia do każdej metody dostawy.
+- Zaimplementuj obsługę dostawy zgodnie z wymaganiami projektu.
+- Zintegruj usługi zewnętrznych przewoźników, np. Nova Poshta lub UPS.
+- Zachowaj spójny wygląd wszystkich metod dostawy.
 
 ## Kolejność wyszukiwania szablonów
 
-Szablony są rozwiązywane w następującej kolejności priorytetowej:
+sCommerce przeszukuje katalogi w podanej kolejności.
 
-1. **Widoki projektów** (najwyższy priorytet)
+1. **Szablony projektu** (najwyższy priorytet)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Widoki pakietu użytkownika**
+2. **Szablony sCommercePro**
    ```
-   core/custom/packages/seiger/scommerce/views/delivery/{delivery-name}.blade.php
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
    ```
 
-3. **Domyślna wartość dostawcy** (najniższy priorytet)
+3. **Domyślne szablony sCommerce** (najniższy priorytet)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-Pozwala to na obejście szablonu dostawy po prostu skopiowanie go do wyższej lokalizacji priorytetowej.
+Aby zastąpić szablon dostawy, skopiuj go do katalogu szablonów projektu.
 
 ## Dostępne zmienne
 
-Wszystkie szablony widgetów dostawy otrzymują następujące zmienne:
+Wszystkie szablony widżetów dostawy otrzymują poniższe zmienne.
 
-### `$delivery`
-Informacje o metodzie dostawy zawierającej tablice:
-- `$delivery['name']` - Niepowtarzalny identyfikator dostawy (e.g., `courier`, `pickup`)
-- `$delivery['title']` - Nazwa metody lokalnego doręczania
-- `$delivery['description']` - Zlokalizowany opis metody dostawy
+### `$delivery` — tablica informacji o metodzie dostawy
 
-### `$checkout`
-Array z aktualnymi danymi z checkoutu:
-- `$checkout['user']` - Informacje o użytkowniku
-- `$checkout['user']['address']` - Dane adresowe (miasto, ulica, budynek, pokój, itp.)
-- `$checkout['cart']` - Dane koszyka handlowego
-- Inne informacje związane z kasą
+- `$delivery['name']` — unikatowy identyfikator metody dostawy (np. `courier`, `pickup`)
+- `$delivery['title']` — nazwa metody dostawy w bieżącym języku
+- `$delivery['description']` — opis metody dostawy w bieżącym języku
 
-### `$settings`
-Array z ustawieniami metody dostawy konfigurowanymi w panelu administracyjnym:
-- Ustawienia użytkownika różnią się w zależności od sposobu dostawy
-- Przykład dla kuriera: `$settings['cities']`, `$settings['info']`
-- Przykład odbioru: `$settings['locations']`
+### `$checkout` — tablica bieżących danych formularza zamówienia
 
-## Tworzenie widżetu niestandardowej dostawy
+- `$checkout['user']` — dane użytkownika
+- `$checkout['user']['address']` — dane adresowe (miasto, ulica, numer domu, mieszkanie itp.)
+- `$checkout['cart']` — zawartość koszyka
+- Pozostałe informacje dotyczące składania zamówienia
 
-### Krok 1: Utwórz klasę dostawy
+### `$settings` — tablica ustawień metody dostawy z panelu administracyjnego
 
-Utwórz nową klasę metody dostawy, która rozszerza `BaseDeliveryMethod`:
+- Zestaw kluczy zależy od metody dostawy.
+- Dla kuriera są to np. `$settings['cities']` i `$settings['info']`.
+- Dla odbioru osobistego przykładem jest `$settings['locations']`.
+
+## Tworzenie własnego widżetu dostawy
+
+### Krok 1. Utwórz klasę metody dostawy
+
+Utwórz klasę metody dostawy dziedziczącą po `BaseDeliveryMethod`.
 
 ```php
 <?php namespace App\Delivery;
@@ -75,7 +75,7 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function getType(): string
     {
-        return "<b>Custom Delivery</b> (custom)";
+        return "<b>Własna metoda dostawy</b> (custom)";
     }
 
     public function getValidationRules(): array
@@ -88,13 +88,13 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function calculateCost(array $order): float
     {
-        return 50.00; // Fixed cost or custom calculation
+        return 50.00; // Stały koszt lub własny sposób obliczania
     }
 
     public function defineFields(): array
     {
         return [
-            // Admin panel settings fields
+            // Pola ustawień w panelu administracyjnym
         ];
     }
 
@@ -107,15 +107,15 @@ class CustomDelivery extends BaseDeliveryMethod
 
 ### Krok 2. Utwórz szablon widżetu
 
-Utwórz szablon Blade dla swojego widżety dostawy:
+Utwórz szablon Blade widżetu dostawy.
 
 **Plik:** `views/delivery/custom.blade.php`
 
 ```blade
 {{--
-    Custom Delivery Widget
+    Własny widżet dostawy
 
-    Available variables: $delivery, $checkout, $settings
+    Dostępne zmienne: $delivery, $checkout, $settings
 --}}
 
 <label class="form-label">
@@ -123,113 +123,113 @@ Utwórz szablon Blade dla swojego widżety dostawy:
         type="text"
         name="delivery[{{$delivery['name']}}][address]"
         value="{{old('delivery.'.$delivery['name'].'.address', '')}}"
-        placeholder="Enter delivery address"
+        placeholder="Wpisz adres dostawy"
         required
     />
-    <span>Delivery Address</span>
+    <span>Adres dostawy</span>
 </label>
 
 <label class="form-label">
     <input
         type="tel"
         name="delivery[{{$delivery['name']}}][phone]"
-        placeholder="Phone number"
+        placeholder="Numer telefonu"
         required
     />
-    <span>Contact Phone</span>
+    <span>Telefon kontaktowy</span>
 </label>
 ```
 
 ### Krok 3. Zarejestruj metodę dostawy
 
-Metoda dostawy zostanie automatycznie zarejestrowana po dodaniu do bazy danych o prawidłowej nazwie klasy.
+System automatycznie zarejestruje metodę dostawy po dodaniu jej do bazy danych z prawidłową nazwą klasy.
 
 ## Przykłady
 
 ### Dostawa kurierem
 
-Domyślna lokalizacja szablonu: `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`
+Domyślny szablon znajduje się w `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`.
 
-Cechy:
-- Wejście do miasta z szybkim wyborem miasta
-- Ulica, budynek, pola mieszkalne
-- Wybór odbiorcy (samodzielny lub inny)
+Widżet udostępnia poniższe pola.
+- Pole miasta z opcją szybkiego wyboru
+- Pola ulicy, numeru domu i mieszkania
+- Wybór odbiorcy (kupujący lub inna osoba)
 
-Aby dostosować, skopiuj do: `views/delivery/courier.blade.php`
+Aby dostosować szablon, skopiuj go do `views/delivery/courier.blade.php`.
 
 ### Odbiór osobisty
 
-Domyślna lokalizacja szablonu: `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`
+Domyślny szablon znajduje się w `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`.
 
-Cechy:
-- Przyciski radiowe do wyboru lokalizacji odbioru
-- Wyświetla wszystkie skonfigurowane adresy odbioru
+Widżet udostępnia poniższe funkcje.
+- Przyciski jednokrotnego wyboru punktu odbioru
+- Wyświetlanie adresów wszystkich skonfigurowanych punktów odbioru
 
-Aby dostosować, skopiuj do: `views/delivery/pickup.blade.php`
+Aby dostosować szablon, skopiuj go do `views/delivery/pickup.blade.php`.
 
-### Przykład integracji Nova Poshta
+### Przykład integracji z Nova Poshta
 
-Przykładowa lokalizacja: `core/custom/packages/seiger/scommerce/views/delivery/nova-poshta.blade.php`
+Przykładowy szablon znajduje się w `core/custom/packages/seiger/views/sCommercePro/Delivery/nova_post.blade.php`.
 
-Cechy:
-- Miasto autokompletne przez Nova Poshta API
-- Wybór magazynów na podstawie miasta
-- Pola informacyjne odbiorcy
-- Przykład integracji JavaScript
+Widżet obsługuje poniższe funkcje.
+- Autouzupełnianie nazwy miasta przez API Nova Poshta
+- Wybór oddziału w wybranym mieście
+- Pola danych odbiorcy
+- Przykładowa integracja z JavaScript
 
 ## Nazewnictwo pól
 
-Dla pól wejściowych zawsze należy używać następującego wzoru nazw:
+Zawsze nadawaj polom formularza nazwy według poniższego wzorca.
 
 ```html
 name="delivery[{{$delivery['name']}}][field_name]"
 ```
 
-Zapewnia to odpowiednią strukturę danych dla:
-- Przetwarzanie walidacyjne
-- Przechowywanie danych zamówienia
-- Obsługa wielu dostaw
+Taka struktura danych jest potrzebna do obsługi następujących funkcji.
+- Walidacja danych
+- Zapis danych zamówienia
+- Obsługa wielu metod dostawy
 
-## Korzystanie z widżetów w systemie Checkout
+## Widżety w formularzu zamówienia
 
-W widoku zamówienia, po prostu wypuść widget:
+W widoku formularza zamówienia wyświetl widżet.
 
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
 
-        {{-- Info message from settings --}}
+        {{-- Komunikat z ustawień --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
                 {!! nl2br(e($delivery['info'])) !!}
             </div>
         @endif
 
-        {{-- Delivery widget --}}
+        {{-- Widżet dostawy --}}
         {!! $delivery['widget'] !!}
 
     </div>
 @endforeach
 ```
 
-`$delivery['widget']` zawiera pre-rendered HTML z szablonu metody dostawy.
+Pole `$delivery['widget']` zawiera gotowy kod HTML wygenerowany z szablonu metody dostawy.
 
 ## Zaawansowane użycie
 
 ### Dodawanie JavaScript
 
-Użyj dyrektywy `@push('scripts')`, aby dodać JavaScript dla swojego widgetu:
+Aby dodać JavaScript do widżetu, użyj dyrektywy `@push('scripts')`.
 
 ```blade
 <div id="delivery-{{$delivery['name']}}">
-    {{-- Your form fields --}}
+    {{-- Własne pola formularza --}}
 </div>
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Your JavaScript code
-    console.log('Delivery widget initialized');
+    // Własny kod JavaScript
+    console.log('Zainicjowano widżet dostawy');
 });
 </script>
 @endpush
@@ -241,18 +241,18 @@ document.addEventListener('DOMContentLoaded', function() {
 <div x-data="{ showAdvanced: false }">
     <label>
         <input type="checkbox" x-model="showAdvanced">
-        Show advanced options
+        Pokaż opcje zaawansowane
     </label>
 
     <div x-show="showAdvanced" x-transition>
-        {{-- Additional fields --}}
+        {{-- Dodatkowe pola --}}
     </div>
 </div>
 ```
 
-### Integracja API
+### Integracja z API
 
-W przypadku usług dostarczania przez osoby trzecie:
+Poniższy przykład dotyczy zewnętrznych usług dostawy.
 
 ```blade
 <div id="delivery-api-widget-{{$delivery['name']}}"></div>
@@ -264,7 +264,7 @@ DeliveryServiceWidget.init({
     container: '#delivery-api-widget-{{$delivery['name']}}',
     apiKey: '{{$settings['api_key'] ?? ''}}',
     onSelect: function(data) {
-        // Handle delivery selection
+        // Obsługa wyboru metody dostawy
     }
 });
 </script>
@@ -273,44 +273,44 @@ DeliveryServiceWidget.init({
 
 ## Najlepsze praktyki
 
-1. **Zawsze sprawdzaj wejście** - Zdefiniuj zasady walidacji w `getValidationRules()`
-2. **Użyj klawiszy tłumaczeniowych** - Wykonaj widżety wielojęzyczne z `__('key')`
-3. **Zachowaj dane użytkownika** - Użyj helpera `old()` do repopulacji postaci
-4. **Sprawdź ustawienia** – Przed odczytem sprawdź, czy klucz istnieje w `$settings`.
-5. **Zachowaj skupienie widżetów** - Jeden widget = jedna metoda dostawy
-6. **Udokumentuj swój kod** - Dodaj komentarze wyjaśniające złożoną logikę
-7. **Testuj wszystkie przeglądarki** - Zapewnienie zgodności z przeglądarkami docelowymi
+1. **Sprawdzaj dane wejściowe.** Zdefiniuj reguły walidacji w `getValidationRules()`.
+2. **Używaj kluczy tłumaczeń.** Wyświetlaj widżety w różnych językach za pomocą `__('key')`.
+3. **Zachowuj dane użytkownika.** Przywracaj wartości pól formularza za pomocą `old()`.
+4. **Sprawdzaj ustawienia.** Przed odczytem upewnij się, że klucze istnieją w `$settings`.
+5. **Rozdzielaj metody dostawy.** Każdej przypisz osobny widżet.
+6. **Dokumentuj kod.** Wyjaśniaj złożoną logikę w komentarzach.
+7. **Testuj w różnych przeglądarkach.** Sprawdź zgodność ze wszystkimi docelowymi przeglądarkami.
 
 ## Rozwiązywanie problemów
 
 ### Widżet się nie wyświetla
 
-1. Sprawdź, czy plik szablonu istnieje w jednej ze ścieżek wyszukiwania
-2. Weryfikacja klasy metody dostawy implements `DeliveryMethodInterface`
-3. Sprawdź dzienniki Laravel dla błędów renderowania: `storage/logs/scommerce.log`
+1. Sprawdź, czy plik szablonu istnieje w jednym z przeszukiwanych katalogów.
+2. Upewnij się, że klasa metody dostawy implementuje `DeliveryMethodInterface`.
+3. Poszukaj błędów renderowania w dzienniku Laravel `storage/logs/scommerce.log`.
 
-### Błędy w weryfikacji
+### Błędy walidacji
 
-1. Zapewnienie zgodności nazw pól z zasadami walidacji
-2. Sprawdź metodę `getValidationRules()` w klasie dostawy
-3. Sprawdź wszystkie wymagane pola są obecne w widget
+1. Upewnij się, że nazwy pól odpowiadają regułom walidacji.
+2. Sprawdź metodę `getValidationRules()` w klasie dostawy.
+3. Sprawdź, czy widżet zawiera wszystkie wymagane pola.
 
 ### Problemy ze stylami
 
-1. Sprawdź, czy klasy CSS Twojego projektu pasują do HTML widgeta
-2. Rozważ stworzenie własnego szablonu w `views/delivery/`
-3. Użyj narzędzi programistów przeglądarki do kontroli stosowanych stylów
+1. Porównaj klasy CSS projektu z kodem HTML widżetu.
+2. Rozważ utworzenie własnego szablonu w `views/delivery/`.
+3. Sprawdź zastosowane style w narzędziach deweloperskich przeglądarki.
 
-## Migracja formularzy osadzonych w kodzie
+## Przenoszenie formularzy wpisanych na stałe w kodzie
 
-Jeśli masz już zakodowane formularze dostawy w `checkout.blade.php`:
+Jeśli formularze dostawy są zapisane bezpośrednio w `checkout.blade.php`, przenieś je do widżetów.
 
-1. Utwórz szablon widget: `views/delivery/{name}.blade.php`
-2. Kopiuj formularz HTML z checkout do szablonu widget
-3. Zamień wartości zakodowane na zmienne szablonu
-4. Aktualizuj nazwy wejść do formatu `delivery[{{$delivery['name']}}][field]`
-5. Proces dokładnego zapisywania testów
-6. Usuń stary kodowany formularz z checkout.blade.php
+1. Utwórz szablon widżetu `views/delivery/{name}.blade.php`.
+2. Skopiuj do niego kod HTML formularza z widoku zamówienia.
+3. Zastąp wartości wpisane na stałe zmiennymi szablonu.
+4. Nadaj polom nazwy w formacie `delivery[{{$delivery['name']}}][field]`.
+5. Dokładnie przetestuj cały proces składania zamówienia.
+6. Usuń stary formularz z checkout.blade.php.
 
 ## Zobacz także
 

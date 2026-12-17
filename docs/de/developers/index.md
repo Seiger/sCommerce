@@ -28,7 +28,7 @@ Das Paket verarbeitet `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` und `d
 ```html
 <div>
   <input type="number" value="1" min="1">
-  <button type="button" data-sc-buy="123">Buy</button>
+  <button type="button" data-sc-buy="123">Kaufen</button>
 </div>
 ```
 
@@ -43,12 +43,12 @@ sCommerce.onWishlist = (data) => console.log(data);
 ## Anleitungen
 
 - [Entwicklungsablauf](./workflow.md)
-- [Katalog API](./integration.md)
+- [Katalog-API](./integration.md)
 - [API / sApi](./api.md)
 - [Ereignisse](./events.md)
 - [Wechselkurse](./currencies.md)
 - [Zahlung](./payments/index.md)
 - [Lieferung](./delivery-widgets.md)
-- [CSV Einfuhr und Ausfuhr](../admin/import-export.md)
+- [CSV-Import und -Export](../admin/import-export.md)
 
-sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben. Anmeldung, Kundenprofil, externe Zahlungs- und Versanddienste werden vom Projekt oder Erweiterungen bereitgestellt.
+Die API-Anleitung beschreibt sApi und das separate Paket sCommerce API. Autorisierung, Kundenprofil, externe Zahlungsgateways und Versanddienstleister binden Sie im Projekt oder über Integrationspakete ein.

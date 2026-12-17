@@ -1,13 +1,13 @@
 # Preisermittlung
 
-`sPriceResolver` bietet konsistente Anzeigefelder für alle sCommerce-Oberflächen. Bestehende Ereignisse `sCommerce.ResolveProductPriceMode` und `sCommerce.ResolveProductPrice` bleiben für Projektüberschreibungen unterstützt.
+`sPriceResolver` liefert einheitliche Felder für die Preisanzeige auf allen sCommerce-Oberflächen. Über die Ereignisse `sCommerce.ResolveProductPriceMode` und `sCommerce.ResolveProductPrice` können Sie Preise projektspezifisch anpassen.
 
-Priorität: anwendbarer persönlicher oder kumulativer Preis sPricing, dann Werbepreis, dann Basispreis. Der alte Preis ist der Preis, von dem der effektive Rabatt gewährt wurde.
+Vorrang hat der jeweils anwendbare persönliche oder kumulative Preis von sPricing. Danach folgen Aktionspreis und Basispreis. Als alter Preis erscheint der Preis, auf den der Rabatt tatsächlich gewährt wurde.
 
 ## Ereignisse
 
-Vollständige Verträge und Beispiele: [sCommerce Ereignisse](developers/events.md).
+Die vollständige Schnittstellenbeschreibung und Beispiele finden Sie unter [sCommerce-Ereignisse](developers/events.md).
 
-- `sCommerce.CheckoutValidationRules` — Checkout-Regeln per Referenz (`data`, `rules`); Regeln hinzufügen, ersetzen oder entfernen.
-- `sCommerce.ResolveProductPriceMode` — Produktpreismodus (`product`, `optionId`, `priceMode`); der erste nicht leere String wählt `auto` oder `wholesale`.
-- `sCommerce.ResolveProductPrice` — Produktpreise (`product`, `optionId`, `priceMode`, `currency`, `pricing`); die erste numerische oder Array-Antwort überschreibt den Preis. sPricing hört sich dieses Ereignis an.
+- `sCommerce.CheckoutValidationRules` übergibt das Array der Checkout-Regeln als Referenz (`data`, `rules`). Sie können Regeln hinzufügen, ersetzen oder entfernen.
+- `sCommerce.ResolveProductPriceMode` legt den Preismodus für das Produkt fest (`product`, `optionId`, `priceMode`). Die erste nicht leere Zeichenfolge bestimmt, ob `auto` oder `wholesale` gilt.
+- `sCommerce.ResolveProductPrice` bestimmt den Produktpreis (`product`, `optionId`, `priceMode`, `currency`, `pricing`). Die erste Antwort in Form einer Zahl oder eines Arrays überschreibt den Preis. sPricing reagiert auf dieses Ereignis.

@@ -1,62 +1,67 @@
 # Metody dostawy
 
-> Wersja 1.5.0 jest planowana i nieopublikowana. Patrz [Polityka wydania API](../developer-guide.md).
+> Wersja 1.5.0 jest w planach. Jeszcze się nie ukazała. Zobacz [zasady oznaczania wersji API](../developer-guide.md).
 
-Widżety dostawy zapewniają elastyczny sposób dostosowania pól formularzy do różnych metod dostawy w sCommerce. Każda metoda dostawy może mieć własny szablon Blade, który tworzy niezbędne pola form.
+Widżety dostawy pozwalają dostosować pola formularza zamówienia do każdej metody dostawy w sCommerce. Każda metoda może mieć własny szablon Blade z potrzebnymi polami.
 
 ## Przegląd
 
-Począwszy od wersji 1.x, sCommerce obsługuje konfigurowalne widżety dostawy poprzez szablony Blade. Pozwala to na:
+Od wersji 1.x sCommerce obsługuje konfigurowalne widżety dostawy oparte na szablonach Blade. Możesz je wykorzystać na kilka sposobów.
 
-- Dostosuj formularze do każdej metody dostawy
-- Tworzenie implementacji realizacji specyficznych dla projektu
-- Integracja widżetów usług dostawy firm trzecich (Nova Poshta, UPS, itp.)
-- Utrzymanie spójnej stylizacji w różnych metodach podawania
+- Dostosuj formularz zamówienia do każdej metody dostawy.
+- Zaimplementuj obsługę dostawy zgodnie z wymaganiami projektu.
+- Zintegruj widżety zewnętrznych przewoźników, np. Nova Poshta lub UPS.
+- Zachowaj spójny wygląd wszystkich metod dostawy.
 
 ## Kolejność wyszukiwania szablonów
 
-Szablony są rozwiązywane w następującej kolejności priorytetowej:
+sCommerce przeszukuje katalogi w podanej kolejności.
 
-1. **Widoki projektów** (najwyższy priorytet)
+1. **Szablony projektu** (najwyższy priorytet)
    ```
    views/delivery/{delivery-name}.blade.php
    ```
 
-2. **Domyślna wartość dostawcy** (najniższy priorytet)
+2. **Szablony sCommercePro**
+   ```
+   core/custom/packages/seiger/views/sCommercePro/Delivery/{delivery-name}.blade.php
+   ```
+
+3. **Domyślne szablony sCommerce** (najniższy priorytet)
    ```
    core/vendor/seiger/scommerce/views/delivery/{delivery-name}.blade.php
    ```
 
-Pozwala to na nadporządkowanie szablonu dostawy po prostu skopiowanie go do katalogu widoków projektu.
+Aby zastąpić szablon dostawy, skopiuj go do katalogu szablonów projektu.
 
 ## Dostępne zmienne
 
-Wszystkie szablony widgetów dostawy otrzymują następujące zmienne:
+Wszystkie szablony widżetów dostawy otrzymują poniższe zmienne.
 
-### `$delivery`
-Informacje o metodzie dostawy zawierającej tablice:
-- `$delivery['name']` - Niepowtarzalny identyfikator dostawy (e.g., `courier`, `pickup`)
-- `$delivery['title']` - Nazwa metody lokalnego doręczania
-- `$delivery['description']` - Zlokalizowany opis metody dostawy
+### `$delivery` — tablica informacji o metodzie dostawy
 
-### `$checkout`
-Array z aktualnymi danymi z checkoutu:
-- `$checkout['user']` - Informacje o użytkowniku
-- `$checkout['user']['address']` - Dane adresowe (miasto, ulica, budynek, pokój, itp.)
-- `$checkout['cart']` - Dane koszyka handlowego
-- Inne informacje związane z kasą
+- `$delivery['name']` — unikatowy identyfikator metody dostawy (np. `courier`, `pickup`)
+- `$delivery['title']` — nazwa metody dostawy w bieżącym języku
+- `$delivery['description']` — opis metody dostawy w bieżącym języku
 
-### `$settings`
-Array z ustawieniami metody dostawy konfigurowanymi w panelu administracyjnym:
-- Ustawienia użytkownika różnią się w zależności od sposobu dostawy
-- Przykład dla kuriera: `$settings['cities']`, `$settings['info']`
-- Przykład odbioru: `$settings['locations']`
+### `$checkout` — tablica bieżących danych formularza zamówienia
 
-## Tworzenie widżetu niestandardowej dostawy
+- `$checkout['user']` — dane użytkownika
+- `$checkout['user']['address']` — dane adresowe (miasto, ulica, numer domu, mieszkanie itp.)
+- `$checkout['cart']` — zawartość koszyka
+- Pozostałe informacje dotyczące składania zamówienia
 
-### Krok 1: Utwórz klasę dostawy
+### `$settings` — tablica ustawień metody dostawy z panelu administracyjnego
 
-Utwórz nową klasę metody dostawy, która rozszerza `BaseDeliveryMethod`:
+- Każda metoda dostawy ma własne ustawienia.
+- Dla kuriera są to np. `$settings['cities']` i `$settings['info']`.
+- Dla odbioru osobistego przykładem jest `$settings['locations']`.
+
+## Tworzenie własnego widżetu dostawy
+
+### Krok 1. Utwórz klasę metody dostawy
+
+Utwórz klasę metody dostawy dziedziczącą po `BaseDeliveryMethod`.
 
 ```php
 <?php namespace App\Delivery;
@@ -72,7 +77,7 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function getType(): string
     {
-        return "<b>Custom Delivery</b> (custom)";
+        return "<b>Własna metoda dostawy</b> (custom)";
     }
 
     public function getValidationRules(): array
@@ -85,13 +90,13 @@ class CustomDelivery extends BaseDeliveryMethod
 
     public function calculateCost(array $order): float
     {
-        return 50.00; // In getCostCurrency(): the currency of the method's settings row
+        return 50.00; // W walucie wpisu konfiguracji metody, którą zwraca getCostCurrency()
     }
 
     public function defineFields(): array
     {
         return [
-            // Admin panel settings fields
+            // Pola ustawień w panelu administracyjnym
         ];
     }
 
@@ -104,15 +109,15 @@ class CustomDelivery extends BaseDeliveryMethod
 
 ### Krok 2. Utwórz szablon widżetu
 
-Utwórz szablon Blade dla swojego widżety dostawy:
+Utwórz szablon Blade widżetu dostawy.
 
 **Plik:** `views/delivery/custom.blade.php`
 
 ```blade
 {{--
-    Custom Delivery Widget
+    Własny widżet dostawy
 
-    Available variables: $delivery, $checkout, $settings
+    Dostępne zmienne: $delivery, $checkout, $settings
 --}}
 
 <label class="form-label">
@@ -120,103 +125,103 @@ Utwórz szablon Blade dla swojego widżety dostawy:
         type="text"
         name="delivery[{{$delivery['name']}}][address]"
         value="{{old('delivery.'.$delivery['name'].'.address', '')}}"
-        placeholder="Enter delivery address"
+        placeholder="Wpisz adres dostawy"
         required
     />
-    <span>Delivery Address</span>
+    <span>Adres dostawy</span>
 </label>
 
 <label class="form-label">
     <input
         type="tel"
         name="delivery[{{$delivery['name']}}][phone]"
-        placeholder="Phone number"
+        placeholder="Numer telefonu"
         required
     />
-    <span>Contact Phone</span>
+    <span>Telefon kontaktowy</span>
 </label>
 ```
 
 ### Krok 3. Zarejestruj metodę dostawy
 
-Metoda dostawy zostanie automatycznie zarejestrowana po dodaniu do bazy danych o prawidłowej nazwie klasy.
+System automatycznie zarejestruje metodę dostawy po dodaniu jej do bazy danych z prawidłową nazwą klasy.
 
 ## Przykłady
 
 ### Dostawa kurierem
 
-Domyślna lokalizacja szablonu: `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`
+Domyślny szablon znajduje się w `core/vendor/seiger/scommerce/views/delivery/courier.blade.php`.
 
-Cechy:
-- Wejście do miasta z szybkim wyborem miasta
-- Ulica, budynek, pola mieszkalne
-- Wybór odbiorcy (samodzielny lub inny)
+Widżet udostępnia poniższe pola.
+- Pole miasta z opcją szybkiego wyboru
+- Pola ulicy, numeru domu i mieszkania
+- Wybór odbiorcy (kupujący lub inna osoba)
 
-Aby dostosować, skopiuj do: `views/delivery/courier.blade.php`
+Aby dostosować szablon, skopiuj go do `views/delivery/courier.blade.php`.
 
 ### Odbiór osobisty
 
-Domyślna lokalizacja szablonu: `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`
+Domyślny szablon znajduje się w `core/vendor/seiger/scommerce/views/delivery/pickup.blade.php`.
 
-Cechy:
-- Przyciski radiowe do wyboru lokalizacji odbioru
-- Wyświetla wszystkie skonfigurowane adresy odbioru
+Widżet udostępnia poniższe funkcje.
+- Przyciski jednokrotnego wyboru punktu odbioru
+- Wyświetlanie adresów wszystkich skonfigurowanych punktów odbioru
 
-Aby dostosować, skopiuj do: `views/delivery/pickup.blade.php`
+Aby dostosować szablon, skopiuj go do `views/delivery/pickup.blade.php`.
 
 ## Nazewnictwo pól
 
-Dla pól wejściowych zawsze należy używać następującego wzoru nazw:
+Zawsze nadawaj polom formularza nazwy według poniższego wzorca.
 
 ```html
 name="delivery[{{$delivery['name']}}][field_name]"
 ```
 
-Zapewnia to odpowiednią strukturę danych dla:
-- Przetwarzanie walidacyjne
-- Przechowywanie danych zamówienia
-- Obsługa wielu dostaw
+Taka struktura danych jest potrzebna do obsługi następujących funkcji.
+- Walidacja danych
+- Zapis danych zamówienia
+- Obsługa wielu metod dostawy
 
-## Korzystanie z widżetów w systemie Checkout
+## Widżety w formularzu zamówienia
 
-W widoku zamówienia, po prostu wypuść widget:
+W widoku formularza zamówienia wyświetl widżet.
 
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
 
-        {{-- Info message from settings --}}
+        {{-- Komunikat z ustawień --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
                 {!! nl2br(e($delivery['info'])) !!}
             </div>
         @endif
 
-        {{-- Delivery widget --}}
+        {{-- Widżet dostawy --}}
         {!! $delivery['widget'] !!}
 
     </div>
 @endforeach
 ```
 
-`$delivery['widget']` zawiera pre-rendered HTML z szablonu metody dostawy.
+Pole `$delivery['widget']` zawiera gotowy kod HTML wygenerowany z szablonu metody dostawy.
 
 ## Zaawansowane użycie
 
 ### Dodawanie JavaScript
 
-Użyj dyrektywy `@push('scripts')`, aby dodać JavaScript dla swojego widgetu:
+Aby dodać JavaScript do widżetu, użyj dyrektywy `@push('scripts')`.
 
 ```blade
 <div id="delivery-{{$delivery['name']}}">
-    {{-- Your form fields --}}
+    {{-- Własne pola formularza --}}
 </div>
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Your JavaScript code
-    console.log('Delivery widget initialized');
+    // Własny kod JavaScript
+    console.log('Zainicjowano widżet dostawy');
 });
 </script>
 @endpush
@@ -228,18 +233,18 @@ document.addEventListener('DOMContentLoaded', function() {
 <div x-data="{ showAdvanced: false }">
     <label>
         <input type="checkbox" x-model="showAdvanced">
-        Show advanced options
+        Pokaż opcje zaawansowane
     </label>
 
     <div x-show="showAdvanced" x-transition>
-        {{-- Additional fields --}}
+        {{-- Dodatkowe pola --}}
     </div>
 </div>
 ```
 
-### Integracja API
+### Integracja z API
 
-W przypadku usług dostarczania przez osoby trzecie:
+Poniższy przykład dotyczy zewnętrznych usług dostawy.
 
 ```blade
 <div id="delivery-api-widget-{{$delivery['name']}}"></div>
@@ -251,7 +256,7 @@ DeliveryServiceWidget.init({
     container: '#delivery-api-widget-{{$delivery['name']}}',
     apiKey: '{{$settings['api_key'] ?? ''}}',
     onSelect: function(data) {
-        // Handle delivery selection
+        // Obsługa wyboru metody dostawy
     }
 });
 </script>
@@ -260,48 +265,48 @@ DeliveryServiceWidget.init({
 
 ## Najlepsze praktyki
 
-1. **Zawsze sprawdzaj wejście** - Zdefiniuj zasady walidacji w `getValidationRules()`
-2. **Użyj klawiszy tłumaczeniowych** - Wykonaj widżety wielojęzyczne z `__('key')`
-3. **Zachowaj dane użytkownika** - Użyj helpera `old()` do repopulacji postaci
-4. **Z wdziękiem zwalczaj błędy** - Sprawdź, czy ustawienia istnieją przed ich użyciem
-5. **Zachowaj skupienie widżetów** - Jeden widget = jedna metoda dostawy
-6. **Udokumentuj swój kod** - Dodaj komentarze wyjaśniające złożoną logikę
-7. **Testuj wszystkie przeglądarki** - Zapewnienie zgodności z przeglądarkami docelowymi
+1. **Sprawdzaj dane wejściowe.** Zdefiniuj reguły walidacji w `getValidationRules()`.
+2. **Używaj kluczy tłumaczeń.** Wyświetlaj widżety w różnych językach za pomocą `__('key')`.
+3. **Zachowuj dane użytkownika.** Przywracaj wartości pól formularza za pomocą `old()`.
+4. **Obsługuj błędy.** Przed użyciem ustawienia sprawdź, czy istnieje.
+5. **Rozdzielaj metody dostawy.** Każdej przypisz osobny widżet.
+6. **Dokumentuj kod.** Wyjaśniaj złożoną logikę w komentarzach.
+7. **Testuj w różnych przeglądarkach.** Sprawdź zgodność ze wszystkimi docelowymi przeglądarkami.
 
 ## Rozwiązywanie problemów
 
 ### Widżet się nie wyświetla
 
-1. Sprawdź, czy plik szablonu istnieje w jednej ze ścieżek wyszukiwania
-2. Weryfikacja klasy metody dostawy implements `DeliveryMethodInterface`
-3. Sprawdź dzienniki Laravel dla błędów renderowania: `storage/logs/scommerce.log`
+1. Sprawdź, czy plik szablonu istnieje w jednym z przeszukiwanych katalogów.
+2. Upewnij się, że klasa metody dostawy implementuje `DeliveryMethodInterface`.
+3. Poszukaj błędów renderowania w dzienniku Laravel `storage/logs/scommerce.log`.
 
-### Błędy w weryfikacji
+### Błędy walidacji
 
-1. Zapewnienie zgodności nazw pól z zasadami walidacji
-2. Sprawdź metodę `getValidationRules()` w klasie dostawy
-3. Sprawdź wszystkie wymagane pola są obecne w widget
+1. Upewnij się, że nazwy pól odpowiadają regułom walidacji.
+2. Sprawdź metodę `getValidationRules()` w klasie dostawy.
+3. Sprawdź, czy widżet zawiera wszystkie wymagane pola.
 
 ### Problemy ze stylami
 
-1. Sprawdź, czy klasy CSS Twojego projektu pasują do HTML widgeta
-2. Rozważ stworzenie własnego szablonu w `views/delivery/`
-3. Użyj narzędzi programistów przeglądarki do kontroli stosowanych stylów
+1. Porównaj klasy CSS projektu z kodem HTML widżetu.
+2. Rozważ utworzenie własnego szablonu w `views/delivery/`.
+3. Sprawdź zastosowane style w narzędziach deweloperskich przeglądarki.
 
-## Migracja formularzy osadzonych w kodzie
+## Przenoszenie formularzy wpisanych na stałe w kodzie
 
-Jeśli masz już zakodowane formularze dostawy w `checkout.blade.php`:
+Jeśli formularze dostawy są zapisane bezpośrednio w `checkout.blade.php`, przenieś je do widżetów.
 
-1. Utwórz szablon widget: `views/delivery/{name}.blade.php`
-2. Kopiuj formularz HTML z checkout do szablonu widget
-3. Zamień wartości zakodowane na zmienne szablonu
-4. Aktualizuj nazwy wejść do formatu `delivery[{{$delivery['name']}}][field]`
-5. Proces dokładnego zapisywania testów
-6. Usuń stary kodowany formularz z checkout.blade.php
+1. Utwórz szablon widżetu `views/delivery/{name}.blade.php`.
+2. Skopiuj do niego kod HTML formularza z widoku zamówienia.
+3. Zastąp wartości wpisane na stałe zmiennymi szablonu.
+4. Nadaj polom nazwy w formacie `delivery[{{$delivery['name']}}][field]`.
+5. Dokładnie przetestuj cały proces składania zamówienia.
+6. Usuń stary formularz z checkout.blade.php.
 
 ## Przesyłki i śledzenie (API i zdarzenia)
 
-Od 1.4.0 zamówienie może mieć przesyłki: paczki lub dostawy z przewoźnikiem, numer śledzenia i wysłane ilości. Menadżerowie dodają je na ekranie zamówienia (blok **Przesyłki**, **Dodaj śledzenie**). Integracje z ERP i przewoźnikami korzystają z `Seiger\sCommerce\Services\OrderShipments` i nigdy nie zapisują danych bezpośrednio w `s_orders`. Uruchom migracje sCommerce, aby utworzyć tabelę `s_order_shipments`.
+Od wersji 1.4.0 zamówienie może mieć przypisane przesyłki — paczki lub dostawy z przewoźnikiem, numerem śledzenia i wysłanymi ilościami produktów. Pracownicy dodają je na stronie zamówienia w sekcji **Przesyłki** przyciskiem **Dodaj śledzenie**. ERP i integracje z przewoźnikami zapisują je przez `Seiger\sCommerce\Services\OrderShipments`. Nigdy nie zapisują danych bezpośrednio w `s_orders`. Uruchom migracje sCommerce, aby utworzyć tabelę `s_order_shipments`.
 
 ### Zapisywanie przesyłek
 
@@ -323,38 +328,38 @@ EventScope::run('erp', 0, fn () => $shipments->upsert($order, new ShipmentData(
     externalRef: 'SH-2026-0042',
 )), integrationActor: 'erp-sync');
 
-// Later updates from the same system:
+// Kolejne aktualizacje z tego samego systemu
 $shipment = $shipments->findByExternalRef('erp', 'SH-2026-0042');
 $shipments->setStatus($shipment, 'delivered', new DateTimeImmutable('2026-10-21 10:15', new DateTimeZone('UTC')));
 ```
 
 | Metoda | Cel |
 |---|---|
-| `upsert(sOrder $order, ShipmentData $data)` | Tworzy przesyłkę, lub aktualizuje ją z tym samym `(source, externalRef)`. Nieodzowny: powtarzanie tych samych danych nic nie zmienia. Bez `externalRef` każde połączenie tworzy przesyłkę |
-| `update(sOrderShipment $shipment, ShipmentData $data)` | Stosuje dane dotyczące znanej wysyłki z tymi samymi zasadami |
-| `setStatus(sOrderShipment $shipment, string $status, ?DateTimeImmutable $at = null, array $metadata = [])` | Przenosi przesyłkę na inny status |
+| `upsert(sOrder $order, ShipmentData $data)` | Tworzy przesyłkę lub aktualizuje tę z identyczną parą `(source, externalRef)`. Powtórny zapis tych samych danych niczego nie zmienia. Bez `externalRef` każde wywołanie tworzy przesyłkę |
+| `update(sOrderShipment $shipment, ShipmentData $data)` | Aktualizuje wskazaną przesyłkę według tych samych reguł |
+| `setStatus(sOrderShipment $shipment, string $status, ?DateTimeImmutable $at = null, array $metadata = [])` | Zmienia status przesyłki |
 | `findByExternalRef(string $source, string $externalRef)` | Znajduje przesyłkę zapisaną przez system źródłowy |
-| `OrderShipments::coverage(sOrder $order)` | `fullyShipped`, `fullyDelivered` i `anySent` zamówienia |
-| `project(int $orderId)` | Odbudowuje `delivery_info.tracking` i status zamówienia z przechowywanych przesyłek, na przykład w pracy godzenia |
+| `OrderShipments::coverage(sOrder $order)` | Zwraca `fullyShipped`, `fullyDelivered` i `anySent` dla zamówienia |
+| `project(int $orderId)` | Odtwarza `delivery_info.tracking` i status zamówienia na podstawie zapisanych przesyłek, np. w zadaniu uzgadniania danych |
 
-Pola `ShipmentData`: `status`, `carrier`, `service`, `trackingNumber`, `trackingUrl`, `items`, `source`, `externalRef`, `metadata`, `shippedAt`, `deliveredAt`. Gdy przesyłka już istnieje, `null` zachowuje przechowywany nośnik, serwis, śledzenie, elementy i daty, a `metadata` jest połączone.
+Obiekt `ShipmentData` zawiera pola `status`, `carrier`, `service`, `trackingNumber`, `trackingUrl`, `items`, `source`, `externalRef`, `metadata`, `shippedAt` i `deliveredAt`. Jeśli przesyłka już istnieje, wartość `null` zachowuje zapisane dane przewoźnika, usługi, śledzenia, pozycji i dat. System scala `metadata` z zapisanymi metadanymi.
 
-Zasady:
+Przy zapisie obowiązują poniższe zasady.
 
-- **Statusy**, dalej `pending → ready → shipped → in_transit → delivered`. `failed`, `returned` i `canceled` kończą wszelkie niedokończone dostawy. Powrót lub zmiana gotowej przesyłki jest ignorowana i zalogowana jako ostrzeżenie do kanału `scommerce`.
-- Dotarcie do `shipped`, `in_transit` lub `delivered` bez zestawów dat `shipped_at` do chwili obecnej; `delivered` również ustawia `delivered_at`.
-- **Pozycje** odnosi się do linii zamówień wg `line` (wskaźnik w `s_orders.products`) i/lub `line_key`. `product_id` i `sku` są opcjonalne i sprawdzane pod linią. Ilość to liczby całkowite dodatnie; podsumowuje się tę samą linię, która została dwukrotnie wymieniona. Linie z `requires_shipping = false` (usługi) nie mogą być wysyłane. `items = null` wysyła cały rozkaz i nie może być połączony z innymi aktywnymi przesyłkami zamówienia.
-- Przesyłki przesyłek aktywnych (wszystkie z wyjątkiem `failed`, `returned` i `canceled`) nie mogą przekraczać zamówionych ilości.
-- Linie produktów sprzedawanych według pomiaru są wysyłane w jednostkach bazowych (gramy, milimetry, mililitry). Po ustawieniu rzeczywistej ilości zastępuje ona zamówioną ilość dla pokrycia. Użyj linii `line_weight` (gramy dla całej linii) zamiast `weight × quantity`; patrz [Ilości mierzone](measured-quantities.md#pozycje-zamówienia).
-- Anulowanie wysłanej paczki jest korektą: jej ilości są uwalniane, `metadata.voided_after` zapisuje poprzedni status, zalogowane jest ostrzeżenie i status zamówienia nie jest cofany.
-- Błędy: `InvalidArgumentException` dla błędnych danych, `Seiger\sCommerce\Shipping\ShipmentConflictException` gdy odniesienie należy do innego zamówienia lub ilości przekraczają lub pokrywają zamówienie.
-- Zapisy zamykają rząd zamówień. Wykrywa się i stosuje się do istniejącego przemieszczenia jednoczesny wkład tego samego odniesienia.
+- **Statusy** zmieniają się tylko w jednym kierunku — `pending → ready → shipped → in_transit → delivered`. Statusy `failed`, `returned` i `canceled` kończą każdą niezakończoną przesyłkę. System ignoruje próby cofnięcia statusu lub zmiany zakończonej przesyłki i zapisuje ostrzeżenie w kanale `scommerce`.
+- Gdy przesyłka osiąga status `shipped`, `in_transit` lub `delivered` bez podanej daty, system ustawia `shipped_at` na bieżący czas. Przy `delivered` ustawia także `delivered_at`.
+- **Pozycje** wskazują pozycje zamówienia przez `line` (indeks w `s_orders.products`), `line_key` lub oba pola. Opcjonalne `product_id` i `sku` muszą odpowiadać danej pozycji. Ilości muszą być dodatnimi liczbami całkowitymi. Przy dwukrotnym wskazaniu tej samej pozycji system sumuje ilości. Pozycji z `requires_shipping = false` (usługi) nie można wysłać. Wartość `items = null` oznacza wysyłkę całego zamówienia i wyklucza inne aktywne przesyłki tego zamówienia.
+- Łączne ilości w aktywnych przesyłkach (wszystkich poza `failed`, `returned` i `canceled`) nie mogą przekroczyć zamówionych ilości.
+- Ilości produktów na miarę podawaj w jednostkach bazowych (gramach, milimetrach, mililitrach). Jeśli podano rzeczywistą ilość, przy sprawdzaniu kompletności wysyłki zastępuje ona zamówioną. Używaj `line_weight` (masa całej pozycji w gramach) zamiast `weight × quantity`. Zobacz [Ilości mierzone](measured-quantities.md#pozycje-zamówienia).
+- Anulowanie wysłanej paczki jest korektą. System zwalnia przypisane jej ilości, zachowuje poprzedni status w `metadata.voided_after` i zapisuje ostrzeżenie. Nie cofa statusu zamówienia.
+- Nieprawidłowe dane powodują wyjątek `InvalidArgumentException`. Wyjątek `Seiger\sCommerce\Shipping\ShipmentConflictException` występuje, gdy identyfikator należy do innego zamówienia, ilości przekraczają zamówione lub pokrywają się z innymi przesyłkami tego zamówienia.
+- Zapis blokuje rekord zamówienia. System wykrywa równoczesne dodanie tego samego identyfikatora i aktualizuje istniejącą przesyłkę.
 
-Otwórz [Zakres zdarzeń](events.md#zakres-zdarzeń) z własnymi `source` i `integrationActor` tak, aby słuchacze mogli zignorować echo własnych pism.
+Otwórz [zakres zdarzeń](events.md#zakres-zdarzeń) z własnymi wartościami `source` i `integrationActor`, aby procedury obsługi mogły pomijać zmiany wynikające z zapisów tej samej integracji.
 
 ### Śledzenie w szablonach
 
-Po każdej zmianie, w zamówieniu `delivery_info['tracking']` znajduje się lista przesyłek o numerze śledzenia lub URL (przesyłki wywieszone są pominięte):
+Po każdej zmianie pole `delivery_info['tracking']` zamówienia zawiera listę przesyłek z numerem lub linkiem do śledzenia. Lista pomija przesyłki anulowane.
 
 ```php
 [
@@ -362,7 +367,7 @@ Po każdej zmianie, w zamówieniu `delivery_info['tracking']` znajduje się list
 ]
 ```
 
-Szablony zamówień i powiadomienia e-maile mogą pokazać go bez nowego kodu. Pozostałe klucze `delivery_info` są przechowywane.
+Szablony zamówień i powiadomienia e-mail mogą wyświetlać listę bez dodatkowego kodu. Pozostałe klucze `delivery_info` pozostają bez zmian.
 
 ```blade
 @foreach($order->delivery_info['tracking'] ?? [] as $parcel)
@@ -370,74 +375,74 @@ Szablony zamówień i powiadomienia e-maile mogą pokazać go bez nowego kodu. P
 @endforeach
 ```
 
-### Status zamówienia z przesyłek
+### Status zamówienia na podstawie przesyłek
 
-Domyślnie wyłączone. Włącz **Status zamówienia z przesyłek** w *Ustawienia → Zamówienia* (`shipping.sync_order_status = 1`) kiedy sCommerce powinien ustawić status zamówienia:
+Domyślnie funkcja jest wyłączona. Jeśli sCommerce ma ustalać status zamówienia, włącz **Status zamówienia według przesyłek** w sekcji *Ustawienia → Zamówienia* (`shipping.sync_order_status = 1`).
 
-- **Dostarczone**, jeżeli wszystkie wysłane produkty są objęte dostarczonymi paczkami; w przeciwnym razie **Wysyłka**, gdy są one objęte wysłanymi paczkami (`shipped`, `in_transit` lub `delivered`).
-- Tylko linie, które wymagają wysyłki liczą. Tylko zamówienie usług nie jest wysyłane ani dostarczane przez przesyłki.
-- **Przesyłki częściowe** (`shipping.partial_policy`): `on_complete` (domyślnie) czeka na wszystkie paczki; `on_first` ustawia **Wysyłka** z pierwszą wysłaną paczką. **Dostarczone** zawsze potrzebuje wszystkich ilości, więc jedna dostarczona paczka nigdy nie rozlicza zamówienia gotówkowego na dostawę wcześniej.
-- Status nigdy się nie cofa i nigdy nie zmienia się z **Ukończono** lub późniejszego statusu (w trybie wstrzymania, powrotnego, nieudanego). Zmiana jest rejestrowana w historii zamówienia przez użytkownika systemu i wysyła zwykłe zdarzenia zlecenia, więc rozrachunek offline na **Dostarczone** działa tak jak manualna zmiana statusu.
+- Zamówienie otrzymuje status **Dostarczono**, gdy dostarczono wszystkie produkty wymagające dostawy w pełnych ilościach. W przeciwnym razie otrzymuje status **Wysłano**, jeśli wszystkie te produkty objęto wysłanymi przesyłkami (`shipped`, `in_transit` lub `delivered`).
+- Liczą się tylko pozycje wymagające dostawy. Zamówienie obejmujące wyłącznie usługi nigdy nie otrzyma w ten sposób statusu wysłanego ani dostarczonego.
+- **Przesyłki częściowe** (`shipping.partial_policy`). Domyślna opcja `on_complete` czeka na wszystkie paczki. Opcja `on_first` ustawia **Wysłano** przy pierwszej wysłanej paczce. Status **Dostarczono** zawsze wymaga dostarczenia pełnej ilości wszystkich produktów wymagających dostawy. Dostarczenie jednej z kilku paczek nie zamknie więc przedwcześnie zamówienia płatnego przy odbiorze.
+- System nigdy nie cofa statusu ani nie zmienia go po osiągnięciu statusu **Zakończono** lub późniejszego (anulowane, odłożone, zwrot, nieudane). Zmiana trafia do historii zamówienia w imieniu użytkownika systemowego i wywołuje zwykłe zdarzenia zamówienia. Dzięki temu automatyczne rozliczenie offline przy statusie **Dostarczono** działa tak samo jak przy ręcznej zmianie statusu.
 
-Zostaw go, gdy ERP lub inna integracja ustala status zamówienia; dokładnie jeden komponent powinien go ustawić.
+Jeśli status ustala ERP lub inna integracja, pozostaw tę opcję wyłączoną. Za status powinien odpowiadać dokładnie jeden komponent.
 
 ### Zdarzenia
 
-Każda zmiana wysyła `sCommerce.ShipmentUpdated` po commit. Patrz: [Zdarzenia](events.md#zdarzenia-przesyłek).
+Po zatwierdzeniu transakcji każda zmiana wywołuje `sCommerce.ShipmentUpdated`. Zobacz [Zdarzenia](events.md#zdarzenia-przesyłek).
 
-## Obliczanie kosztów dostawy przy zamówieniu
+## Koszt dostawy obliczony przy składaniu zamówienia
 
-Od 1.5.0, `sCheckout::getDeliveries()` i `sCheckout::getDelivery($name)` obejmują:
+Od wersji 1.5.0 `sCheckout::getDeliveries()` i `sCheckout::getDelivery($name)` zwracają poniższe pola.
 
 | Pole | Znaczenie |
 | --- | --- |
-| `cost` | Świeża ilość dostawy obliczana przez serwer, przeliczana na walutę zamówienia i zaokrąglona do dwóch miejsc po przecinku. |
-| `currency` | Kod waluty dużych liter tej kwoty, z bieżącego migawki checkout. |
+| `cost` | Aktualny koszt dostawy obliczony na serwerze, przeliczony na walutę zamówienia i zaokrąglony do dwóch miejsc po przecinku. |
+| `currency` | Kod waluty tej kwoty zapisany wielkimi literami, pobrany z bieżącego stanu formularza zamówienia. |
 
 ```php
 $delivery = sCheckout::getDelivery('courier');
-// Example: 150 UAH configured on the method, checkout in EUR at 0.025:
+// Przykład z kosztem dostawy 150 UAH i zamówieniem w EUR przy kursie 0,025.
 // $delivery['cost'] === 3.75; $delivery['currency'] === 'EUR';
 ```
 
-Wyświetl te pola razem; nie konwertuj ponownie skonfigurowanej taryfy na froncie. Kwoty dostawcy wykorzystują opcjonalne `getCostCurrency()` (waluta wiersza metody dla `BaseDeliveryMethod`) lub główną walutę sklepu dla starszych metod tylko interfejsów. Kwoty ujemne/nieskończone przed konwersją lub po konwersji stają się zerowe. Wyjątki dostawcy propagują; niedostępna wycena nie jest zastępowana bezpłatną taryfą.
+Wyświetlaj oba pola razem. Nie musisz ponownie przeliczać stawki w przeglądarce. Walutę kwoty źródłowej określa opcjonalna metoda `getCostCurrency()`. W `BaseDeliveryMethod` jest to waluta zapisana w rekordzie metody dostawy. Starsze metody implementujące wyłącznie interfejs używają waluty bazowej sklepu. Kwoty ujemne, nieskończone oraz NaN przed przeliczeniem lub po nim dają zero. Wyjątek operatora trafia do kodu wywołującego. Niedostępna stawka nie oznacza bezpłatnej dostawy.
 
-Lista zachowuje swój widget HTML; pojedyncza odpowiedź pomija go. Inne ustawienia dostawcy pozostają płaskie, ale nie mogą zastąpić `name`, `title`, `description`, `widget`, `cost` lub `currency`.
+Lista zachowuje kod HTML widżetu. Zapytanie o pojedynczą metodę go nie zwraca. Pozostałe ustawienia operatora są nadal dostępne na tym samym poziomie, ale nie mogą zastąpić `name`, `title`, `description`, `widget`, `cost` ani `currency`.
 
-Podglądy nie wybierają metody ani nie aktualizują stanu checkout/session. Wybrana metoda wykorzystuje przyjęte bieżące pola adresowe. Inna metoda zaczyna się od własnej pustej gałęzi dostawy, jak to możliwe, że realny przełącznik metody; adres starej metody nigdy nie jest ponownie używany. Brakujące pola pozwalają na wycenę bazową, gdy jest obsługiwana przez dostawcę, podczas gdy niepoprawne obecne pola są odrzucane. Metody muszą wspierać niekompletne podglądy adresowe bez tworzenia przesyłek. Wózki bez transportu zwracają zero bez powoływania się do cen przewoźnika.
+Podgląd stawki nie wybiera metody ani nie zmienia formularza zamówienia lub sesji. Wybrana metoda korzysta z bieżących dozwolonych pól adresu. Inna metoda dostaje własną pustą sekcję danych dostawy, tak jak przy rzeczywistym przełączeniu. Adres poprzedniej metody nie jest przenoszony. Przy brakujących polach można użyć taryfy podstawowej, jeśli operator ją obsługuje. Błędne wartości przekazanych pól są odrzucane. Metoda musi umożliwiać wstępne obliczenie kosztu dla niepełnego adresu bez tworzenia przesyłek. Dla koszyka bez fizycznej dostawy kwota wynosi zero i system nie odpytuje przewoźnika o koszt.
 
-Po zmianie adresu, wywołaj `setOrderData()` i pobierz listę lub jeden cytat ponownie. Są to metody kasowania elewacji, a nie nowe trasy HTTP. `set-order-data` nadal dostarcza obliczony przez serwer koszt dostawy i walutę zamówienia korota. Ostateczne zgłoszenie zawsze odświeża autorytatywny koszyk, zatwierdza pełny adres i ponownie oblicza dostawę; zmieniony koszyk/waluta może wymagać istniejącego `cart_changed` ponownie spróbować zamiast ładowania czerstwego podglądu.
+Po zmianie adresu wywołaj `setOrderData()` i ponownie pobierz listę lub pojedynczą stawkę. To metody fasady obsługi zamówień. Nie dodano nowych tras HTTP. Odpowiedź `set-order-data` nadal zawiera na najwyższym poziomie koszt dostawy obliczony przez serwer i walutę zamówienia. Przy finalizacji system aktualizuje koszyk na podstawie danych źródłowych, sprawdza pełny adres i ponownie oblicza koszt dostawy. Zmiana koszyka lub waluty może wymagać ponowienia zamówienia po `cart_changed` zamiast zastosowania poprzedniej stawki.
 
-W przypadku wyszukiwania tylko metadanych, użyj `sCheckout::getDeliveries(false)`: pomija `cost`/`currency` i nie wykonuje połączenia cenowego. Lista zamówień menedżera, drukowanie i eksport CSV używają tego trybu. Tworzenie wysyłek, formaty pól kurierskich i API śledzenia nie uległy zmianie.
+Aby pobrać same opisy metod, użyj `sCheckout::getDeliveries(false)`. Wynik nie zawiera `cost` ani `currency`, a system nie wywołuje kalkulacji przewoźnika. Z tego trybu korzystają lista zamówień w panelu, wydruk i eksport CSV. Tworzenie przesyłek, formaty pól adresu kurierskiego i API śledzenia pozostają bez zmian.
 
 ## Pola adresu dostawy kurierskiej
 
-Od 1.5.0 wysyłany widget Courier i walidator używają tych samych nazw adresów pod `delivery.courier`:
+Od wersji 1.5.0 wbudowany widżet kurierski i walidator używają tych samych nazw pól adresu w `delivery.courier`.
 
 | Pola | Akceptowane wartości |
 | --- | --- |
-| `country`, `state`, `city`, `street` | Opcjonalny tekst Unicode, do 255 znaków; pusty łańcuch i null są akceptowane. |
-| `build`, `room` | Nieobowiązkowy tekst do znaków 32, e.g. `101`, `12B`, `10/2`. Stare liczby całkowite JSON pozostają akceptowane i zachowują swój typ. |
-| `zip` | Opcjonalne ciągi do 10 znaków. Wysyłać kody pocztowe, takie jak `01001` jako ciągi, w tym w JSON. |
-| `receiver` | Opcjonalnie `self` lub `other`. Ominięte wartości pozostają zgodne ze starszymi formami. |
-| `first_name`, `last_name`, `phone` | Wymagane przy ostatecznym zgłoszeniu, gdy `receiver=other`; w przeciwnym razie nieobowiązkowe. Nazwy pozwalają na znaki 255, telefon 32, w tym wspólne separatory wyświetlaczy. |
-| `middle_name` | Opcjonalny tekst Unicode do znaków 255. |
+| `country`, `state`, `city`, `street` | Opcjonalny tekst Unicode do 255 znaków. Dozwolone są pusty ciąg znaków i null. |
+| `build`, `room` | Opcjonalny tekst do 32 znaków, np. `101`, `12B`, `10/2`. Starsze wartości całkowite w JSON również są akceptowane i zachowują swój typ. |
+| `zip` | Opcjonalny ciąg do 10 znaków. Kody pocztowe takie jak `01001` przekazuj jako tekst, również w JSON. |
+| `receiver` | Opcjonalnie `self` lub `other`. Brak wartości jest zgodny ze starszymi formularzami. |
+| `first_name`, `last_name`, `phone` | Wymagane przy finalizacji zamówienia dla `receiver=other`, w pozostałych przypadkach opcjonalne. Imię i nazwisko do 255 znaków każde, telefon do 32 znaków ze zwykłymi separatorami. |
+| `middle_name` | Opcjonalny tekst Unicode do 255 znaków. |
 
-Standardowy widget nadal pyta o miasto/ulica z HTML `required`; backend zachowuje opcjonalne pola adresowe dla dotychczasowych integracji. Integracje mogą dodawać bardziej rygorystyczne wymagania dotyczące miejsca przeznaczenia poprzez walidację zlecenia. Aktualizacje wieloetapowe pozwalają na wybranie innego odbiornika przed wypełnieniem brakujących kontaktów, ale finalne zamówienie odrzuca niekompletne dane o wyraźnym zastępstwie. Widget przywraca wybrany odbiornik i przesyłane kontakty; `self` nie pokazuje lub wymaga alternatywnych kontaktów tylko dlatego, że jest to niepusta wartość radiowa.
+Wbudowany widżet nadal wymaga miasta i ulicy przez atrybut HTML `required`. Na serwerze pola adresowe pozostają opcjonalne ze względu na starsze integracje. Surowsze reguły można dodać przez zdarzenie walidacji zamówienia. Przy aktualizacji krok po kroku można najpierw wybrać innego odbiorcę, ale finalizacja z takim wyborem wymaga kompletnych danych kontaktowych. Widżet przywraca wybór i przesłane dane kontaktowe. Niepusta wartość `self` przycisku radiowego nie wyświetla pól innego odbiorcy ani nie czyni ich obowiązkowymi.
 
-Wartości harmonogramu mają te dokładne formaty:
+Data i godzina muszą mieć dokładnie podane formaty.
 
-| Pole | Nowy format | Akceptowany format spuścizny |
+| Pole | Nowy format | Dopuszczalny starszy format |
 | --- | --- | --- |
 | `date` | `YYYY-MM-DD` | `YYYY-MM-DD HH:mm` |
 | `time` | `HH:mm` | `YYYY-MM-DD HH:mm` |
 | `datetime` | `YYYY-MM-DDTHH:mm` | `YYYY-MM-DD HH:mm` |
 
-Są to lokalne wartości zegara ściennego: nie jest wykonywana konwersja strefy czasowej, wywnioskowanie offsetowe, automatyczne połączenie lub przeformatowywanie pamięci masowej. Opcjonalne wartości puste/znull są; niepoprawne daty kalendarza, niewłaściwe czasy, zwroty w formie wolnej i przesunięcia strefy czasowej są odrzucane.
+Są to lokalne daty i godziny. Przy zapisie system nie przelicza stref czasowych, nie ustala przesunięcia, nie łączy automatycznie pól ani nie zmienia formatu. Dopuszcza puste wartości i null. Odrzuca nieistniejące daty, nieprawidłowe godziny, dowolne frazy oraz przesunięcia względem strefy czasowej.
 
-Widget preferuje wyraźne pola Kuriera, w tym wartości puste/znull, następnie dziedzictwo `recipient_region`, `recipient_city`, `recipient_street`, `recipient_build`, `recipient_room`, `recipient_zip`, a następnie `user.address`. Klawisze spadkowe zachowują swoje nazwiska w zapisanych zamówieniach. Profile `country/state/city/street/build/room/zip` pola pozostają obsługiwane. Ceny w mieście kurierskim są zgodne z tym samym priorytetem kanonicznym/legitymacyjnym/profilowym; wyraźne rozliczanie miasta dostaw ogranicza jego profile.
+Widżet najpierw używa jawnie podanych pól adresu kurierskiego, w tym wartości pustych i null. Następnie sprawdza starsze pola `recipient_region`, `recipient_city`, `recipient_street`, `recipient_build`, `recipient_room`, `recipient_zip`, a na końcu `user.address`. Starsze klucze pozostają w zamówieniach pod pierwotnymi nazwami. Obsługiwane są też pola profilu `country/state/city/street/build/room/zip`. Przy obliczaniu stawki dla miasta obowiązuje ta sama kolejność — bieżące pole, starsze pole, profil. Jawne wyczyszczenie miasta dostawy wyłącza podstawianie miasta z profilu.
 
-Wszystkie rzeczywiste nazwy widżetu zawierają zasady walidacji, w tym kod kraju/stanu/poczty, odbiornik i telefon. Komunikaty walidacyjne settera używają pasujących w nawiasie nazw wejść, takich jak `delivery[courier][time]` i `user[address][zip]`. Akceptowane wartości adresowe przechodzą przez istniejącą projekcję, sesję i zapis zamówienia końcowego. Odrzucone wejście pozostawia zamówienie bez zmian. Istniejące zamówienia nie są przepisane, a obejście widget projektu wymaga ich własnej aktualizacji, aby przywrócić nowe pola i stan odbiornika.
+Każde pole wbudowanego widżetu ma regułę walidacji, w tym kraj, region, kod pocztowy, odbiorca i telefon. Komunikaty walidacji przy ustawianiu danych używają odpowiednich nazw pól z nawiasami kwadratowymi, np. `delivery[courier][time]` i `user[address][zip]`. Zaakceptowany adres przechodzi przez dotychczasowy mechanizm bezpiecznego wyboru danych dostawy, sesję i końcowy zapis zamówienia. Odrzucone dane nie zmieniają stanu formularza. Starsze zamówienia pozostają bez zmian. Własne wersje widżetu trzeba zaktualizować osobno, aby przywracały nowe pola i wybór odbiorcy.
 
 ## Zobacz także
 

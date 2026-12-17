@@ -8,11 +8,11 @@ sidebar_position: 13
 
 For configured account bindings, mixed payments, reservation capabilities and the PHP-only external refund API, see [Refund contracts](refunds.md).
 
-This guide explains how to create custom payment method integrations in sCommerce. You'll learn how to extend the base payment functionality to integrate with any payment gateway or implement custom payment logic.
+This guide shows how to create an sCommerce payment method, connect it to a gateway and implement custom payment logic.
 
 ## Overview
 
-sCommerce provides a flexible payment architecture that allows you to:
+Use the payment interfaces to do the following.
 
 - Integrate with external payment gateways (Stripe, PayPal, LiqPay, etc.)
 - Implement custom payment logic
@@ -88,7 +88,7 @@ class CashPayment extends BasePaymentMethod
      * Return true if the payment data is valid.
      *
      * @param array $data
-     * @return bool|array
+     * @return bool
      */
     public function validatePayment(array $data): bool
     {
@@ -96,7 +96,7 @@ class CashPayment extends BasePaymentMethod
     }
 
     /**
-     * Define credentials fields for admin panel.
+     * Define credential fields for the admin panel.
      *
      * Return an empty array if no credentials are needed.
      *
@@ -108,7 +108,7 @@ class CashPayment extends BasePaymentMethod
     }
 
     /**
-     * Define settings fields for admin panel.
+     * Define settings fields for the admin panel.
      *
      * These fields will be displayed in the payment method configuration.
      *
@@ -149,10 +149,10 @@ class CashPayment extends BasePaymentMethod
      * Process the payment.
      *
      * This method is called when the payment is being processed.
-     * Return true for success, false for failure, or an array with additional data (e.g. redirect URL).
+     * Return true for success, false for failure, or an array with additional data (e.g., a redirect URL).
      *
      * @param array $data
-     * @return bool
+     * @return bool|array
      */
     public function processPayment(array $data): bool|array
     {
@@ -170,7 +170,6 @@ class CashPayment extends BasePaymentMethod
 
 use Seiger\sCommerce\Payment\BasePaymentMethod;
 
-
 /**
  * Stripe Payment Gateway Integration
  */
@@ -187,7 +186,7 @@ abstract class StripePayment extends BasePaymentMethod
     }
 
     /**
-     * Define credentials that will be stored securely.
+     * Define the credential fields. Make sure your integration stores the values securely.
      * These are typically API keys and secrets.
      */
     public function defineCredentials(): array
@@ -327,7 +326,7 @@ public function getType(): string
 
 #### `getIdentifier(): string`
 
-Returns combined name and identifier (automatically handled by `BasePaymentMethod`).
+Returns the method name combined with the identifier. `BasePaymentMethod` builds this value automatically.
 
 #### `validatePayment(array $data): bool`
 
@@ -344,7 +343,7 @@ public function validatePayment(array $data): bool
 
 Processes the payment. Return `true`/`false` or an array with details.
 
-Since 1.4.0, `$data['checkout_context']` carries the order's trusted checkout context, from checkout and from pay links that send `order`. Use sandbox credentials when its `environment` is `test` and live credentials otherwise; never decide from the current user or from request data. See [Trusted checkout context](../events.md#trusted-checkout-context).
+Since 1.4.0, `$data['checkout_context']` contains the order’s trusted checkout context, both at checkout and for payment links that supply `order`. Use sandbox credentials when `environment` is `test` and live credentials otherwise. Never select credentials based on the current user or request data. See [Trusted checkout context](../events.md#trusted-checkout-context).
 
 ```php
 public function processPayment(array $data): array|bool
@@ -359,7 +358,7 @@ public function processPayment(array $data): array|bool
 
 #### `payButton(int|string|array $data): string`
 
-Render only for an authorized saved order. A lookup hint is not guest authorization; see the payment-view policy below.
+Check access to the saved order before rendering. A lookup value alone cannot authorize a guest. See the rendering rules below.
 
 ```php
 public function payButton(int|string|array $data): string
@@ -398,7 +397,7 @@ public function defineCredentials(): array
 
 When the manager saves the method, sCommerce calls `prepareCredentials(array $data): string` and stores the returned JSON. `BasePaymentMethod` already implements it and keeps only the fields declared in `defineCredentials()`. A class that does not extend `BasePaymentMethod` must provide this method too, although `PaymentMethodInterface` does not declare it in 1.x.
 
-Credentials are stored in `s_payment_methods.credentials`. Since 1.3.15 the migration `2026_10_20_000001_rename_payment_method_credentials_column` renames the legacy column whose first letter was Cyrillic U+0441. Read and write credentials through the model with `sPaymentMethod::CREDENTIALS`; the model maps both spellings to the existing column before and after the migration. Deploy the updated code before running the migration. Direct SQL and old code that bypass the model must use the new column name after migration. If both columns already exist, the migration copies values only into empty `credentials` fields. When the two columns hold different values, it keeps the legacy column and logs the affected payment method ids so that you can resolve them manually.
+Credentials are stored in `s_payment_methods.credentials`. Since 1.3.15 the migration `2026_10_20_000001_rename_payment_method_credentials_column` renames the legacy column whose first letter was Cyrillic U+0441. Read and write credentials through the model with `sPaymentMethod::CREDENTIALS`; the model maps both spellings to the existing column before and after the migration. Deploy the updated code before running the migration. Direct SQL and old code that bypass the model must use the new column name after migration. If both columns already exist, the migration copies values only into empty `credentials` fields. When the two columns hold different values, it keeps the legacy column and logs the affected payment method IDs so that you can resolve them manually.
 
 #### `defineSettings(): array`
 
@@ -516,7 +515,7 @@ The selected values are stored as a list. End the `name` with `[]`:
 
 ## Recording payments (ledger API)
 
-Every payment of an order is a row in the payments ledger (`s_order_payments`). `s_orders.payment_status` is derived from the ledger: never write it directly. Record payment results with `Seiger\sCommerce\Payment\PaymentFlow`:
+Each order payment has an entry in the payment ledger (`s_order_payments`). sCommerce calculates `s_orders.payment_status` from these entries. Never write that field directly. Record payment results through `Seiger\sCommerce\Payment\PaymentFlow`.
 
 ```php
 use Seiger\sCommerce\Payment\LedgerEntry;
@@ -531,7 +530,7 @@ $result = $flow->record($order, new LedgerEntry(
     amount: 49.90,               // positive; for refunds the amount returned
     currency: 'EUR',             // must equal $order->currency
     provider: 'mypsp-live',      // namespace of the PSP account and environment
-    providerRef: 'pay_123',      // PSP id of this payment, refund or charge
+    providerRef: 'pay_123',      // PSP ID of this payment, refund or charge
     metadata: ['event_id' => 'evt_456'],
 ));
 
@@ -556,7 +555,7 @@ $summary = $flow->summary($order); // totals in minor units, projected payment s
 | `authorized` | Funds reserved, not captured |
 | `captured` | Money received |
 | `failed`, `rejected`, `expired`, `canceled` | No money received |
-| `refunded`, `partially_refunded` | For `refund` rows: money returned. On a payment row: a legacy manager change |
+| `refunded`, `partially_refunded` | A `refund` entry records money returned to the customer. On a payment entry, these statuses reflect a legacy manual change in the manager. |
 | `disputed` | The customer disputed the payment |
 
 ### Idempotency and transitions
@@ -583,8 +582,8 @@ Without `providerRef`, every call inserts a new row. Use that only for manual en
 
 ### Choosing `provider` and `providerRef`
 
-- `provider` is a lowercase key of up to 32 characters (`a-z`, `0-9`, `_ . : -`). Use one key per PSP account and environment, for example `mypsp-live` and `mypsp-test`, so that identical ids in test and live never collide.
-- `providerRef` is the PSP id of the money movement: the payment intent, charge or transaction id, or the refund id. Reuse it for every status update of that payment. Do not use the webhook event id: one payment receives several events. Keep event ids in `metadata` if you need them.
+- `provider` is a lowercase key of up to 32 characters (`a-z`, `0-9`, `_ . : -`). Use a separate key for each provider account and environment, such as `mypsp-live` and `mypsp-test`. This prevents identical IDs in test and live environments from colliding.
+- `providerRef` identifies the movement of funds at the payment provider. Use the payment intent, charge, transaction or refund ID. Reuse it for every status update of that payment. A single payment can generate several webhook events, so an event ID cannot identify the payment. Store event IDs in `metadata` if needed.
 - For a refund, pass the original payment's `providerRef` as `parentProviderRef`. It must belong to the same order, currency and provider.
 
 ### Metadata
@@ -595,16 +594,16 @@ Set `environment` (`live` or `test`) to the environment of the PSP event. When i
 
 ### Order payment status
 
-After each change, sCommerce recalculates `payment_status` from the rows in the order currency and saves the order through the model, so `sCommerce.OrderPaymentStatusChanged` is dispatched:
+After each change, sCommerce recalculates `payment_status` using entries in the order currency. Saving the order through the model dispatches `sCommerce.OrderPaymentStatusChanged`.
 
-- captured money counts payment rows in `captured`, `disputed`, `refunded` and `partially_refunded`;
-- returned money counts `refund` rows and legacy `refunded` payment rows;
-- any disputed payment makes the order `disputed`;
-- rows in another currency are ignored and logged once.
+- The amount received includes payments with status `captured`, `disputed`, `refunded` or `partially_refunded`.
+- The amount returned includes `refund` entries and legacy payment entries marked `refunded`.
+- Any disputed payment sets the order’s payment status to `disputed`.
+- sCommerce ignores entries in other currencies and logs the mismatch once.
 
-A payment that a manager marked as partially refunded, without a recorded returned amount, shows the order as partially refunded but does not change the totals.
+If a manager marks a payment as partially refunded without recording the amount returned, the order shows a partial refund but the totals stay unchanged.
 
-When the order cost changes after payment (a manager edits the products, a surcharge, a weighed item), the status is recalculated once the change is committed: a higher cost makes a paid order *partially paid*, and a lower cost leaves it *paid* with an overpayment that the **Payments** panel shows. Editing the products in the manager keeps the delivery cost and any other amount checkout added on top of the products. The order form no longer accepts *Partially paid* as a status choice: the amount is recorded with **Record payment** instead (see below).
+If a manager edits products, adds a surcharge or enters the actual weight after payment, sCommerce recalculates the payment status once the cost change is committed. A higher cost makes a paid order *partially paid*. A lower cost leaves it *paid* and the **Payments** panel shows the overpayment. Product edits preserve delivery costs and other charges added at checkout. The form no longer offers *Partially paid* as a manual status. Use **Record payment** to enter the amount received.
 
 The ledger dispatches `sCommerce.PaymentRecorded` and `sCommerce.PaymentStatusChanged` (see [Events](../events.md)).
 
@@ -619,7 +618,7 @@ route('payment.callback', ['method' => 'mypsp']);                               
 route('payment.callback.identified', ['method' => 'mypsp', 'identifier' => 'eu']); // /payment-callback/mypsp/eu
 ```
 
-Use the identified URL when the same payment class is configured several times with different identifiers, for example for two accounts. That URL reaches only the row with this identifier. Inside a method, `sCommerce::paymentCallbackUrl($this)` returns the right URL to show in its settings or send to the provider. The routes have no CSRF check, so the method must authenticate every request itself.
+If you configure the same payment class more than once, for example for two accounts, use the callback URL that includes the instance identifier. Only the matching configuration receives the callback. Inside a payment method, call `sCommerce::paymentCallbackUrl($this)` to generate the URL for the settings screen or the provider. These routes have no CSRF check. The method must authenticate every request.
 
 Disabled methods still receive callbacks, because providers keep sending refund and dispute notifications for earlier payments.
 
@@ -779,7 +778,7 @@ The interfaces are in `Seiger\sCommerce\Interfaces` and extend `PaymentMethodInt
 ```php
 new PaymentOperationResult(
     outcome: 'succeeded',      // succeeded | pending | failed
-    providerRef: 're_789',     // provider id of the refund or capture
+    providerRef: 're_789',     // provider ID of the refund or capture
     message: '',               // safe to show to a manager
     metadata: [],              // stored with the ledger row
 );
@@ -823,18 +822,18 @@ class MyPspPayment extends BasePaymentMethod implements RefundablePaymentMethodI
 How sCommerce runs an operation:
 
 1. It checks the manager session, CSRF token, permissions and a form nonce bound to the order, payment and action.
-2. Under the order lock it checks the row and reserves the amount: a refund cannot exceed the captured amount minus refunds that are recorded, pending or still running. It stores the operation in `s_payment_operations` with the key `{action}/{orderId}/{paymentId}/{nonce}`, which is also the `$idempotencyKey`. No database lock is held while the provider is called.
+2. With the order locked, sCommerce checks the payment and reserves the amount. The maximum refund is the captured amount less recorded, pending and in-progress refunds. sCommerce stores the operation in `s_payment_operations` under `{action}/{orderId}/{paymentId}/{nonce}` and passes the same key as `$idempotencyKey`. It releases the database lock before calling the provider.
 3. It records the result through `PaymentFlow`:
-   - refund `succeeded`: a `refund` row with status `refunded`, `providerRef` = the returned refund id and `parentProviderRef` = the original payment. A succeeded refund must return its provider id;
-   - refund `pending`: a `refund` row with status `pending`; your webhook later records `refunded` (or `failed`) with the same `providerRef`. Without a `providerRef` the amount stays reserved in the operation;
+   - For a `succeeded` refund, the `refund` entry has status `refunded`. The provider must return a refund ID. This becomes `providerRef`, while `parentProviderRef` identifies the original payment.
+   - For a `pending` refund, the `refund` entry has status `pending`. The webhook later records `refunded` or `failed` using the same `providerRef`. Without a `providerRef`, the operation keeps the amount reserved.
    - capture `succeeded`: the same row becomes `captured`. After a partial capture its amount becomes the captured amount and the authorized amount is kept in `metadata._ledger.authorized_amount`;
    - cancel `succeeded`: the row becomes `canceled`;
-   - a `pending` capture or cancel and every `failed` outcome change no ledger row.
+   - A `pending` capture or cancellation leaves the ledger unchanged, as does any `failed` operation.
 4. Sending the same form again returns the stored operation and does not call the provider. The same nonce with another amount or reason is refused as a conflict.
 
-If the provider call throws (for example a timeout after the request was sent), the operation becomes `unknown`. sCommerce never repeats it blindly and keeps the amount reserved. Implement `PaymentOperationLookupInterface::findPaymentOperation(PaymentOperationRequest $request)` to let sCommerce ask the provider by the idempotency key: return the result, or `null` when the provider has definitely not received the request (it is then sent again with the same key). The hidden sTask worker **Payment reconciliation** (every 15 minutes) completes pending operations from the ledger and looks up unknown ones.
+If the provider call raises an exception, for example after a request times out, the operation becomes `unknown`. sCommerce keeps the amount reserved until it can determine the outcome. Implement `PaymentOperationLookupInterface::findPaymentOperation(PaymentOperationRequest $request)` to look up the operation by its idempotency key. Return the result. Return `null` only if the provider definitely did not receive the request. In that case, sCommerce resends it with the same key. Every 15 minutes, the hidden sTask worker **Payment reconciliation** completes pending operations from the ledger and looks up unknown operations.
 
-A method that already has its own durable operation store (for example a financial integration package) implements `DelegatedPaymentOperationsInterface` instead. sCommerce then checks the manager guards and passes a `PaymentOperationRequest` to `runPaymentOperation()` without creating a second operation. The implementation must deduplicate by `idempotencyKey`, reserve the amount, recover uncertain results and record confirmed money facts through `PaymentFlow` itself. `supportsPaymentOperation($action)` tells which buttons to show.
+If your integration already stores operations durably, implement `DelegatedPaymentOperationsInterface`. sCommerce checks manager access and passes a `PaymentOperationRequest` to `runPaymentOperation()` without creating a second operation. Your implementation must deduplicate requests by `idempotencyKey`, reserve the amount, resolve uncertain outcomes and record confirmed transactions through `PaymentFlow`. The manager uses `supportsPaymentOperation($action)` to determine which buttons to show.
 
 ### Partial capture (weighed goods)
 
@@ -848,10 +847,10 @@ Goods sold by length or weight may be cut or weighed above the ordered amount, w
 
 ### Recording offline payments
 
-Cash and bank transfers are not moved by a provider, so the manager records them. For an order paid with an offline method (one implementing `OfflineSettlementPaymentMethodInterface`, such as **Cash** and **Bank invoice**), the panel shows:
+Managers record cash and bank transfers because the payment provider does not process them. For methods that implement `OfflineSettlementPaymentMethodInterface`, such as **Cash** and **Bank invoice**, the panel offers two actions.
 
-- **Record payment**: the amount received (up to the balance due) and an optional receipt number or note. It is recorded as a `captured` row with `provider` = the method name; it is a `deposit` while it fits the open deposit installment, otherwise `final`;
-- **Record return**: money given back to the customer, for example after a lighter item or a lowered cost (up to the money this method received). It is recorded as a `refund` row with status `refunded`.
+- **Record payment** records the amount received up to the balance due, with an optional receipt number or note. The resulting entry has status `captured` and uses the method name as `provider`. Its kind is `deposit` if the amount fits within the outstanding deposit installment, otherwise `final`.
+- **Record return** records money already returned to the customer, for example after weighing an item or reducing its price. You can return up to the amount received through this method. The entry has kind `refund` and status `refunded`.
 
 Both need the permission `scommerce_payment_record`. The ledger reference is derived from the form nonce, so sending the same form again records nothing new, and the same form with another amount is refused. Offline settlement then records only what is still unpaid.
 
@@ -885,7 +884,7 @@ Event::listen('sCommerce.ResolvePaymentSchedule', function (array $payload) {
 | `due` | `checkout`: charged when the order is placed; `manual`: payable by payment link at any time; `on_status:<int>`: payable once the order has reached that status |
 | `label` | optional text for managers and e-mails |
 
-sCommerce validates the schedule and stores it in `payment_info.schedule` with stable item ids. An invalid schedule fails the checkout before the order is saved or charged; it never falls back to charging the full cost.
+sCommerce validates the schedule and stores it in `payment_info.schedule` with stable installment IDs. An invalid schedule stops checkout before the order is saved or any payment is taken. sCommerce never falls back to collecting the full order amount.
 
 The amount to charge is always computed on the server and passed to `processPayment()` and `payButton()` as `payment_request`:
 
@@ -901,11 +900,11 @@ The amount to charge is always computed on the server and passed to `processPaym
 ```
 
 - At checkout, only an installment due `checkout` is requested. When the first open installment is due later, `processPayment()` is not called.
-- `sCheckout::payOrder()` requires the saved `order` identifier and its authorized owner/guest capability. It builds provider data from storage; client financial fields are discarded. See [saved-order pay actions](../api.md#paying-a-saved-order-again).
-- `sCommerce::payButton()` reloads and authorizes all lookup shapes, then computes due data from the ledger. Paid/denied orders produce no action; array totals and payment requests are ignored.
-- Received, authorized and pending payments are allocated to the installments in order. A partially paid installment requests only its rest. Refunds do not reopen an installment: collecting again needs a new explicit request.
+- `sCheckout::payOrder()` requires the saved `order` identifier and either an authenticated owner or the opaque guest key. It builds gateway data from the saved order and ignores financial fields supplied by the client. See [Paying a saved order again](../api.md#paying-a-saved-order-again).
+- For every supported lookup format, `sCommerce::payButton()` reloads the order, checks access and calculates the amount due from the ledger. It ignores totals and payment_request supplied in an array. Paid or inaccessible orders show no payment action.
+- Received, authorized and pending payments apply to installments in sequence. A partially paid installment requires only the outstanding amount. Refunding an installment does not reopen it. Collecting it again requires a new explicit request.
 - The last installment absorbs cost changes made after checkout: it is the current order cost minus the earlier installments. A surcharge raises it, a lower weighed cost lowers it, and earlier installments stay as agreed. The panel shows the adjusted amount.
-- For methods implementing `InstallmentPaymentMethodInterface`, `payOrder()` computes the next due installment or the exact unpaid rest from the ledger. Full-cost methods cannot collect against received/held funds; unknown legacy partial amounts require reconciliation. `payButton()` behavior is documented separately.
+- For methods implementing `InstallmentPaymentMethodInterface`, `payOrder()` calculates the next installment due or the exact unpaid balance from the ledger. Once funds have been received or reserved, sCommerce will not request the full amount again. A legacy partial payment with an unknown amount requires reconciliation. The rules for `payButton()` are described separately.
 
 Payment methods must declare that they charge `payment_request.amount` by implementing the marker `InstallmentPaymentMethodInterface`, and record each payment with the requested `kind`. Checkout and pay links refuse a scheduled order for other methods. Offline methods (cash, bank invoice) accept schedules.
 
@@ -929,7 +928,7 @@ Third-party offline methods opt in by implementing the marker `OfflineSettlement
 
 ## Returnable container deposits
 
-Since 1.4.0, a product can carry a returnable container deposit, for example a water bottle. The deposit is not a discount and not part of the goods price: it is charged on top of the price and is outside VAT. When the customer hands over empty containers in exchange, the exchanged units carry no new deposit; the price of the goods does not change.
+Since 1.4.0, a product can carry a deposit for a returnable container such as a water bottle. The deposit is a separate charge on top of the price, outside VAT. It does not discount the goods. When a customer exchanges empty containers, the exchanged units incur no new deposit and the price of the goods stays the same.
 
 | Operation | Amount |
 |---|---|
@@ -941,13 +940,13 @@ Since 1.4.0, a product can carry a returnable container deposit, for example a w
 
 ### Setting up
 
-- Switch on **Returnable container deposits** in **Settings → Product** (`product.container_deposit_on`, off by default). While it is off, products have no deposit field, the **Containers** tab and the returnable container terms are hidden, no deposit is charged and `scommerce/container-exchange` answers `404`. Returns of deposits already on orders stay possible from the order.
+- Enable **Returnable container deposits** under **Settings → Product** (`product.container_deposit_on`, off by default). When disabled, sCommerce hides the product deposit field, the **Containers** tab and the returnable container terms. It charges no deposit and `scommerce/container-exchange` returns `404`. You can still return deposits already charged on existing orders from the order screen.
 - Enter **Container deposit** on the product (`s_products.deposit`, in the product currency). A `sCommerce.ResolveProductDeposit` listener can return another amount; see [Events](../events.md#scommerceresolveproductdeposit).
 - Enter **Returnable container terms** in **Settings → Product**: the contract wording that defines the containers as returnable, for example the clause of your public offer. In Ukraine this wording supports excluding the deposit from the VAT base under art. 189.2 of the Tax Code. It is copied to every deposit line and every container return, so later changes of the setting do not alter existing records.
 
 ### Checkout and exchange
 
-The customer declares how many empty containers they hand over. Such a declaration waives the deposit before anyone has seen the containers, so it needs **Customers declare exchanged containers** (`product.container_exchange_on`, off by default); otherwise the route answers `404`, `setContainerExchange()` fails and declared exchanges are ignored. Post `productId`, `optionId` and `quantity` to `scommerce/container-exchange` (route `sCommerce.containerExchange`) or call `sCart::setContainerExchange($productId, $optionId, $count)`; quick orders accept `exchange`. The count is capped at the line quantity. sCommerce keeps no balance of containers per customer: when the courier finds a different number, the manager changes **Exchanged containers** on the order line, and the deposit and the order cost are recalculated.
+Customers can declare how many empty containers they are exchanging. This waives the deposit for those units before anyone verifies the count. Enable **Customers declare exchanged containers** (`product.container_exchange_on`, off by default) to allow declarations. Otherwise the route returns `404`, `setContainerExchange()` fails and sCommerce ignores declared exchanges. Send `productId`, `optionId` and `quantity` in a POST request to `scommerce/container-exchange` (route `sCommerce.containerExchange`) or call `sCart::setContainerExchange($productId, $optionId, $count)`. Quick orders accept `exchange`. The count cannot exceed the line quantity. sCommerce does not track container balances per customer. If the courier reports a different count, adjust **Exchanged containers** on the order line. sCommerce recalculates the deposit and the order total.
 
 Cart lines and order lines with a deposit store:
 
@@ -970,7 +969,7 @@ Every return is a row in `s_container_returns` (`sContainerReturn`): product, qu
 - **From an order:** the order's **Payments** panel offers **Return containers** for lines whose deposit was paid. The order's deposit and cost are lowered, and the money leaves its ledger as a `refund` row with the provider `container_deposit`, so the order stays paid for its goods.
 - **Without an order:** the **Containers** tab of the module records a return for a customer (name, phone or account id) and a product with a deposit, or any deposit amount.
 - **Cash refund:** the money is paid out. For a return without an order, the `s_container_returns` row is the only record; the order payments ledger needs an order.
-- **Credit toward an order:** enter the order id. The amount is recorded there as a `manual` payment with the provider `container_deposit`, up to the order's balance due and in its currency. A return from another order moves the money: a `refund` on the source order and a payment on the target order.
+- **Credit toward an order:** enter the order ID. The amount is recorded there as a `manual` payment with the provider `container_deposit`, up to the order's balance due and in its currency. If you apply a return from another order, sCommerce records a `refund` on the original order and a payment on the target order.
 
 Returns need the `scommerce_payment_record` permission. `sCommerce::supportsIntegration('container-deposit')` reports support.
 
@@ -1003,7 +1002,7 @@ class StripePaymentTest extends TestCase
 ## Best Practices
 
 ### 1. **Security**
-- Store API keys in credentials (encrypted in database)
+- Store API keys in `credentials` and ensure that your integration encrypts them in the database.
 - Never expose secret keys in frontend code
 - Validate webhook signatures
 - Use HTTPS for all payment-related requests
@@ -1088,27 +1087,11 @@ Use `WebhookPaymentMethodInterface` and the verified webhook example above.
 
 ## Rendering payment on the thank-you page
 
-`sCommerce::payButton($lookup)` and direct method `payButton()` calls reload the
-order. An `int`, a string or an array are lookup hints only; caller amounts,
-currencies, owners, methods, URLs and `payment_request` are not authoritative.
-Orders with `user_id > 0` require their web owner, with no implicit manager bypass.
-Guests need the actual request's opaque `order` key or a receipt issued by this
-checkout session. Passing `$order->toArray()` from a controller is not guest
-authorization by itself.
+`sCommerce::payButton($lookup)` and direct `payButton()` calls reload the order. An `int`, a string or an array only helps locate the order. sCommerce ignores amounts, currencies, owners, methods, URLs and `payment_request` passed through the array. For orders with `user_id > 0`, the owner must be signed in to the storefront. A manager session alone grants no access. Guests must supply the opaque `order` key in the request or have a receipt for that order from the current checkout session. Passing `$order->toArray()` from a controller does not authorize a guest.
 
-Regular and quick checkout issue a receipt after saving their own guest order.
-The session retains up to 20 recent key hashes. Rendering reads these receipts
-without granting new ones. An explicitly wrong `order` key cannot fall back to a
-receipt. This preserves a checkout's own numeric thank-you handoff while denying
-other orders found by numeric ID. Links opened in another session need the
-generated opaque key, not a primary ID.
+Regular and quick checkout issue a receipt after saving a guest order. The session stores the 20 most recent receipts as key hashes. Rendering only reads receipts. It never creates one or falls back to a receipt if the request supplies an incorrect `order` key. This lets the thank-you page display instructions for a guest’s own order using the numeric order number without granting access to other orders. A link opened in another session requires the generated opaque key. A numeric ID alone is insufficient.
 
-Paid, refunded, disputed and pending-verification states expose no payment action.
-Only compatible methods receive an exact ledger balance; unknown legacy partial
-amounts require reconciliation. Invoice templates use the saved order currency,
-independently of the visitor's display currency. Unpaid orders may show a saved
-provider URL, a local CSRF POST preparation form or instructions. Rendering must
-not create/poll payments, handle callbacks, redirect or change financial state.
+Paid, refunded, disputed and unverified transactions show no payment action. Only methods that support partial payments receive the exact balance from the ledger. Unknown legacy amounts require reconciliation. Invoice templates use the saved order currency regardless of the visitor’s display currency. An unpaid order may show a saved payment link, a CSRF-protected POST form to prepare payment or payment instructions. Rendering must never create a payment, poll the API, process callbacks, redirect the customer or change financial state.
 
 Custom gateways should use `PaymentView::order()` and `PaymentView::data()`.
 Controllers must separately authorize access **before** displaying order numbers,
@@ -1120,12 +1103,12 @@ details, payment links or session CSRF tokens across visitors.
 
 `PaymentFlow::summary()` keeps financial history separate from collection policy:
 
-- `outstandingMinor()` is the arithmetic order cost minus net receipts. A refund can increase it even after closure.
-- `collectibleMinor()` is zero for canceled, returned, status-deleted or soft-deleted orders. Other statuses, including completed, retain their net balance due.
-- `receivableMinor()` also deducts authorized and pending payments across all methods. The manager receipt default and server limit use this amount.
+- `outstandingMinor()` subtracts net receipts (payments received less refunds) from the order cost. A refund can increase this balance even after the order closes.
+- `collectibleMinor()` is zero for canceled, returned or soft-deleted orders and orders with the Deleted status. Other statuses, including Completed, retain the actual balance due.
+- `receivableMinor()` also subtracts authorized and pending payments across all methods. This amount is the default in the manager’s payment form and the limit enforced by the server.
 
-Closed orders cannot start receipts, capture, payment links, automatic offline settlement or container credit payments. Refunds and authorization cancellation remain available within their existing permissions and limits. Capture is capped at the authorization and the current collectible balance; a full-only provider cannot capture an authorization above that balance.
+Closed orders block new payments, captures, payment links, automatic offline settlement and credits for returned containers. Refunds and authorization cancellations remain available subject to the existing permissions and limits. A capture cannot exceed either the authorization or the current collectible balance. A provider that supports only full capture cannot collect an authorization above that balance.
 
-A full refund on a canceled order remains refunded with zero collectible. A partial refund on an active order makes that amount collectible by an explicit manager receipt; overpayment leaves zero due. Reopening restores collection against net receipts without changing ledger rows. Automatic settlement and storefront payment links keep their refund safety checks: they do not automatically recollect returned money. Mixed-provider totals do not select credentials or change refund routing.
+A fully refunded canceled order retains the Refunded payment status with zero collectible. On an active order, a manager can explicitly record a new payment for the amount of a partial refund. An overpayment leaves zero due. Reopening an order restores collection based on the actual balance without changing the payment history. Automatic settlement and payment links never collect refunded amounts again automatically. Combining totals across methods does not select provider credentials or change how refunds are routed.
 
-The server reloads the order under its row lock before accepting a new manager receipt or capture. Previously completed requests can replay their saved result. Reconciliation may record a confirmed earlier capture after closure, but a null provider lookup cannot resend that capture on a closed order. Late callbacks remain accounting facts and never reopen collection by themselves.
+Before recording a new payment or capturing funds, the server locks and reloads the order. A repeated request may return the stored result of a completed operation. After closure, reconciliation may record a capture confirmed earlier, but an empty provider lookup cannot trigger another capture. Late callbacks still update the ledger without reopening collection.

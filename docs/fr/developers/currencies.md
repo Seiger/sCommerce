@@ -4,13 +4,13 @@ title: Devises
 sidebar_position: 8
 ---
 
-La liste des devises disponibles de ce magasin, ainsi que leur taux de change, est configurée dans l'onglet Paramètres.
+La liste des devises disponibles de ce magasin, ainsi que leur taux de change, est configurée dans l’onglet Paramètres.
 
 ## Devises disponibles
 
 La liste des devises disponibles est présentée selon la norme ISO 4217.
 
-Pour afficher la liste complète des devises disponibles dans votre contrôleur, appelez simplement la méthode `sCommerce::getCurrencies()`. Cela retournera la liste complète disponible pour ISO 4217.
+Pour obtenir la liste complète des devises de la norme ISO 4217, appelez `sCommerce::getCurrencies()` dans votre contrôleur.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -38,19 +38,19 @@ Illuminate\Support\Collection {#1351 ▼
 }
 ```
 
-Les données monétaires comprennent :
-- Nom de la monnaie
-- code alphanumérique de la monnaie
-- code monnaie numérique
-- un symbole international
-- le nombre de décimales
-- pays de distribution
+Chaque devise est décrite par les données suivantes.
+- Nom de la devise
+- Code alphanumérique
+- Code numérique
+- Symbole international
+- Nombre de décimales
+- Pays d’utilisation
 
-## Prix du produit et monnaie
+## Prix du produit et devise
 
-Vous avez la possibilité de fixer le prix du produit en fonction de la devise sélectionnée. La devise pour tous les prix des produits est sélectionnée pour le champ Prix. Si vous utilisez plus d'une devise dans votre magasin, vous devez vous assurer qu'une des devises disponibles pour le site est ajoutée à la session utilisateur, dont la liste est configurée dans l'onglet **Administration → Modules → Commerce → Paramètres**.
+Vous pouvez définir le prix du produit dans la devise de votre choix. Sélectionnez la devise de tous les prix du produit dans le champ **Prix**. Si la boutique utilise plusieurs devises, veillez à enregistrer dans la session de l’utilisateur l’une des devises disponibles sur le site. Configurez leur liste sous **Administration → Modules → Commerce → Paramètres**.
 
-Vous pouvez utiliser le contrôleur de base de votre site pour définir la monnaie de l'utilisateur par défaut.
+Le contrôleur de base du site peut définir la devise par défaut de l’utilisateur.
 
 ```php
 if (!isset($_SESSION['currency'])) {
@@ -58,28 +58,27 @@ if (!isset($_SESSION['currency'])) {
 }
 ```
 
-Si cela n'est pas fait, la monnaie par défaut de l'utilisateur sera la monnaie sélectionnée comme **Monnaie principale** dans la configuration du magasin.
+Sinon, la boutique utilise la devise définie comme **Devise principale** dans les paramètres.
 
-S'il est nécessaire d'afficher le prix du produit indépendamment de la sélection de devises de l'utilisateur, utilisez la fonction suivante:
+Pour afficher le prix du produit indépendamment de la devise choisie par l’utilisateur, utilisez la fonction suivante.
 
 ```php
 echo $product->priceTo('EUR');
 ```
 
-La méthode `priceTo('XXX')` affichera le prix du produit converti en monnaie sélectionnée sous la forme d'une chaîne formatée selon la configuration sCommerce.
+La méthode `priceTo('XXX')` affiche le prix du produit converti dans la devise choisie sous forme de chaîne formatée selon les paramètres de sCommerce.
 
-Si vous voulez obtenir seulement un numéro non formaté avec le prix dans la devise sélectionnée, utilisez la méthode `priceToNumber('XXX')`.
+Pour obtenir le prix dans la devise choisie sous forme de nombre sans mise en forme, utilisez `priceToNumber('XXX')`.
 
 ## Taux de change
 
 Dans les paramètres, choisissez les devises disponibles et la devise principale. L’onglet Devises apparaît dès que plusieurs devises sont actives. Le sens A → B a son propre coefficient, par exemple 50.55 ou 0.012345. Saisissez le taux inverse séparément. Les taux ne sont pas récupérés automatiquement. Ils sont enregistrés dans `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Une paire absente utilise le taux 1. Une valeur nulle saisie explicitement ne garantit pas une conversion à 1:1. Réglez la précision d’affichage des prix indépendamment de celle des taux.
 
-
 ## Sélecteur de devise de la boutique
 
-Activer les devises dans les paramètres Commerce et configurer les taux de conversion pour les paires que vous utilisez. Un taux d'absence par défaut est `1`. `getCurrencies()` retourne le répertoire des devises; le commutateur doit utiliser la liste de la boutique `basic.available_currencies`.
+Activez les devises dans les paramètres de Commerce et définissez les taux des paires nécessaires. Si un taux manque, la valeur `1` s’applique. La méthode `getCurrencies()` renvoie le répertoire des devises. Pour le sélecteur, utilisez la liste de la boutique `basic.available_currencies`.
 
-Ajoutez cette route POST à votre projet. `/shop/currency` est un itinéraire de projet; sCommerce ne l'enregistre pas. L'intergiciel `web` fournit la protection de formulaire CSRF. Enregistrez le choix dans `$_SESSION`. sCommerce lit cette valeur.
+Ajoutez cette route POST au fichier de routes chargé par le fournisseur de services du projet. Il appartient au projet d’enregistrer `/shop/currency`, car sCommerce ne le fait pas. Le middleware `web` protège le formulaire contre les attaques CSRF. Enregistrez le choix dans `$_SESSION`, d’où sCommerce le lit.
 
 ```php
 use Illuminate\Http\Request;
@@ -102,7 +101,7 @@ Route::middleware('web')->post('/shop/currency', function (Request $request) {
 })->name('shop.currency');
 ```
 
-Ajoutez le commutateur à votre modèle Blade :
+Ajoutez le sélecteur au modèle Blade.
 
 ```blade
 <form method="POST" action="{{ route('shop.currency') }}">
@@ -117,10 +116,10 @@ Ajoutez le commutateur à votre modèle Blade :
         @endforeach
     </select>
 
-    <button type="submit">Change currency</button>
+    <button type="submit">Changer de devise</button>
 </form>
 ```
 
-L'itinéraire valide le code sélectionné par rapport aux devises activées par la boutique, le stocke pour la session en cours et redirige. sCommerce lit la session d'abord, puis le cookie `currency`, et utilise autrement `basic.main_currency`. Cet exemple ne crée pas de cookie persistant.
+La route vérifie que le code correspond à une devise activée dans la boutique, l’enregistre dans la session en cours et redirige le visiteur vers la page précédente. sCommerce consulte d’abord la session, puis le cookie `currency`. En l’absence de choix, il utilise `basic.main_currency`. Cet exemple ne crée pas de cookie persistant.
 
-Gardez la redirection : `currentCurrency()` cache la monnaie pour la requête en cours. La demande suivante affiche les prix et recalcule les totaux du panier dans la devise sélectionnée. Pour une implémentation AJAX, rechargez la page après avoir réussi à écrire au lieu de rendre les prix dans la même demande. Placez la commutation de monnaie avant le départ; il ne change pas la monnaie d'une commande existante.
+Conservez la redirection, car `currentCurrency()` met la devise en cache pour la durée de la requête. La requête suivante affiche les prix et recalcule les totaux du panier dans la devise choisie. Avec AJAX, rechargez la page après l’enregistrement réussi, sans générer les prix dans la même requête. Placez le sélecteur avant le passage de commande. Il ne change pas la devise d’une commande déjà créée.
