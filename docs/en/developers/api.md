@@ -89,9 +89,21 @@ uploaded again or adopted by trusted server code through `TaskUploadStorage::reg
 $task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
 ```
 
-Receipts expire after seven days. The source must be a regular CSV, at most 100 MB,
-inside one of the two approved roots; symlinks and altered file contents are refused.
+Receipts expire after seven days. Use a regular CSV inside one of the two approved
+roots. The worker rejects symlinks and altered file contents.
 The worker parses the verified open stream. Update both sTask and sCommerce together.
+
+sTask accepts uploads up to 100 MiB. Split files larger than 50 MiB or with more
+than 1,000,000 data records before importing into sCommerce. Quoted line breaks
+stay within a record. Options are checked before queueing and again at execution.
+
+- Both actions accept a single printable ASCII character or tab for `delimiter`
+  (default `;`), one visible ASCII character for `enclosure` (default `"`), and
+  a backslash (default) or an empty string for `escape`. Use distinct characters.
+- For `import`, supply `upload_id`. Set `batch_size` to an integer from 1 to 1000
+  (default 100). Keep `use_temp_table` disabled.
+- For `export`, `add_bom` defaults to true. Boolean options accept `true`, `false`,
+  `1`, `0` or their string equivalents.
 
 ## Project overrides
 

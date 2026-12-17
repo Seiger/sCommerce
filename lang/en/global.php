@@ -1,4 +1,10 @@
 <?php return [
+    "csv_invalid_options" => "Unknown or unsupported CSV options.",
+    "csv_invalid_format" => "Check the CSV delimiter, enclosure and escape character. They must be distinct.",
+    "csv_invalid_batch" => "CSV batch size must be an integer from 1 to :max.",
+    "csv_invalid_boolean" => "Set :option to true, false, 1 or 0.",
+    "csv_temp_unsupported" => "Temporary table imports are not supported. Disable use_temp_table.",
+    "csv_import_limit" => "Split the CSV into files of up to 50 MiB and 1,000,000 records each.",
     "repeat_draft" => "Copy of order #:number. Review the original products and prices, then save to create a new order. Payments, tracking and previous history are not copied.",
     "repeat_invalid" => "Check products, quantities, prices and customer details.",
     "repeat_error" => "Could not confirm saving the copy. Retry in this same form.",

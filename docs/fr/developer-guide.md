@@ -21,9 +21,23 @@ non enregistrés ou adoptez-les avec du code serveur fiable via `TaskUploadStora
 $task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
 ```
 
-Les justificatifs expirent après sept jours. Seuls les CSV réguliers de 100 MB au
-maximum dans les deux répertoires sont acceptés ; liens symboliques et contenu modifié
-sont refusés. Le worker lit le flux ouvert vérifié. Mettez les deux paquets à jour ensemble.
+Les justificatifs expirent après sept jours. Utilisez un fichier CSV ordinaire dans
+l’un des deux répertoires. Le worker refuse les liens symboliques et les fichiers
+modifiés. Il lit le flux ouvert vérifié. Mettez les deux paquets à jour ensemble.
+
+sTask accepte les fichiers jusqu’à 100 Mio. Avant l’import dans sCommerce,
+divisez les fichiers de plus de 50 Mio ou de plus de 1 000 000 d’enregistrements
+hors en-tête. Les sauts de ligne entre guillemets font partie du même enregistrement.
+Les options sont vérifiées avant la mise en file puis à l’exécution.
+
+- Pour les deux actions, utilisez un caractère ASCII imprimable ou une tabulation
+  pour `delimiter` (par défaut `;`), un caractère ASCII visible pour `enclosure`
+  (par défaut `"`) et une barre oblique inverse (par défaut) ou une chaîne vide
+  pour `escape`. Les caractères doivent être distincts.
+- Pour `import`, fournissez `upload_id`. `batch_size` est un entier de 1 à 1000
+  (100 par défaut). Laissez `use_temp_table` désactivé.
+- Pour `export`, `add_bom` est activé par défaut. Les options booléennes acceptent
+  `true`, `false`, `1`, `0` ou leur équivalent sous forme de chaîne.
 
 ## CSRF pour les requêtes de la vitrine
 

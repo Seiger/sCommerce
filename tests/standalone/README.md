@@ -94,7 +94,9 @@ The new-order checks cover draft initialization and rendering, not order creatio
 can specify its `src` directory). It checks real regular/chunked/task uploads,
 stask permission, owner isolation, primary/legacy root selection, receipt-bound
 CSV admission and sessionless worker parsing with temporary files and SQLite.
-Background launch is replaced by a recording fixture; no queue or site is run.
+It also runs claimed tasks through the sTask executor in process, checks rejection
+before queueing or writing products, and reads exported CSV back to verify quoting,
+Unicode, newlines and BOM settings. No background process or site is started.
 
 `scommerce-storefront-csrf.php` registers the actual routes on an isolated Illuminate
 router with synthetic Evo sessions and replaces only domain handlers with side-effect

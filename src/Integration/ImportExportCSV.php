@@ -50,7 +50,12 @@ use Seiger\sTask\Contracts\TaskInterface;
 class ImportExportCSV extends BaseWorker
 {
     const ALLOWED_EXTENSIONS = ['csv'];
-    private const CSV_DELIMITER = ';';
+    private const CSV_FORMAT = ['delimiter' => ';', 'enclosure' => '"', 'escape' => '\\'];
+    private const IMPORT_OPTIONS = ['batch_size' => 100, 'use_temp_table' => false];
+    private const EXPORT_OPTIONS = ['add_bom' => true];
+    private const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
+    private const MAX_IMPORT_RECORDS = 1_000_000;
+    private const MAX_BATCH_SIZE = 1000;
     private const TEXT_FIELDS = ['pagetitle', 'longtitle', 'introtext', 'content'];
     private const SEO_FIELDS = ['meta_title', 'meta_description', 'meta_keywords', 'canonical_url'];
     /** Directory where this integration puts its CSV exports. */
@@ -79,7 +84,7 @@ class ImportExportCSV extends BaseWorker
     }
 
     /**
-     * Admit imports only for an authorized manager's server-registered upload.
+     * Validate CSV options before queueing and require a manager-owned upload for imports.
      *
      * Task creation and receipt binding complete before the database transaction
      * becomes visible to queue runners. Filename/path metadata cannot select a file.
@@ -91,12 +96,23 @@ class ImportExportCSV extends BaseWorker
      */
     public function createTask(string $action, ?array $options = null): sTaskModel
     {
-        if (strtolower($action) !== 'import') { return parent::createTask($action, $options); }
-        if ((int)evo()->getLoginUserID('mgr') < 1 || !evo()->hasPermission('stask', 'mgr')) {
+        $method = strtolower($this->resolveActionMethod($action));
+        if (!in_array($method, ['taskimport', 'taskexport'], true)) {
+            return parent::createTask($action, $options);
+        }
+        $import = $method === 'taskimport';
+        if ($import && ((int)evo()->getLoginUserID('mgr') < 1 || !evo()->hasPermission('stask', 'mgr'))) {
             throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Access denied');
         }
-        $options ??= (array)request()->input('options', request()->all());
-        unset($options['_token'], $options['filename'], $options['file_path'], $options['uploaded_file']);
+        $options ??= request()->input('options', request()->all());
+        if (!is_array($options)) {
+            throw new \RuntimeException(__('sCommerce::global.csv_invalid_options'));
+        }
+        unset($options['_token']);
+        $options = $this->validateCsvOptions($options, $import);
+        if (!$import) {
+            return parent::createTask('export', $options);
+        }
         $uploads = new TaskUploadStorage();
         $uploads->assertOwner($options['upload_id'] ?? null, (int)evo()->getLoginUserID('mgr'), $this->identifier());
         return (new sTaskModel())->getConnection()->transaction(function () use ($options, $uploads): sTaskModel {
@@ -108,6 +124,61 @@ class ImportExportCSV extends BaseWorker
             $uploads->bind($options['upload_id'], $task);
             return $task;
         });
+    }
+
+    /**
+     * Validate explicit settings both at admission and when replaying queued metadata.
+     * Keep omitted defaults out of the duplicate-task comparison.
+     *
+     * @throws \RuntimeException For unsupported options or incompatible CSV controls.
+     * @since 1.5.0
+     */
+    private function validateCsvOptions(array $options, bool $import): array
+    {
+        $allowed = self::CSV_FORMAT + ($import ? self::IMPORT_OPTIONS : self::EXPORT_OPTIONS);
+        if ($import) {
+            $allowed['upload_id'] = null;
+            // sTask may attach these fields when replacing an upload on an existing task.
+            unset($options['filename'], $options['file_path'], $options['uploaded_file'],
+                $options['original_filename'], $options['file_size'], $options['uploaded_at']);
+        }
+        if (array_diff_key($options, $allowed)) {
+            throw new \RuntimeException(__('sCommerce::global.csv_invalid_options'));
+        }
+
+        $format = $options + self::CSV_FORMAT;
+        $delimiter = $format['delimiter'];
+        $enclosure = $format['enclosure'];
+        $escape = $format['escape'];
+        if (!is_string($delimiter) || !preg_match('/\A[\t\x20-\x7E]\z/', $delimiter)
+            || !is_string($enclosure) || !preg_match('/\A[\x21-\x7E]\z/', $enclosure)
+            || !in_array($escape, ['', '\\'], true)
+            || $delimiter === $enclosure || $delimiter === $escape || $enclosure === $escape) {
+            throw new \RuntimeException(__('sCommerce::global.csv_invalid_format'));
+        }
+
+        if (array_key_exists('batch_size', $options)) {
+            $size = $options['batch_size'];
+            if (is_string($size) && preg_match('/\A[1-9][0-9]*\z/', $size)) {
+                $size = (int)$size;
+            }
+            if (!is_int($size) || $size < 1 || $size > self::MAX_BATCH_SIZE) {
+                throw new \RuntimeException(__('sCommerce::global.csv_invalid_batch', ['max' => self::MAX_BATCH_SIZE]));
+            }
+            $options['batch_size'] = $size;
+        }
+        $flag = $import ? 'use_temp_table' : 'add_bom';
+        if (array_key_exists($flag, $options)) {
+            $options[$flag] = match ($options[$flag]) {
+                true, 1, '1', 'true' => true,
+                false, 0, '0', 'false' => false,
+                default => throw new \RuntimeException(__('sCommerce::global.csv_invalid_boolean', ['option' => $flag])),
+            };
+        }
+        if ($options['use_temp_table'] ?? false) {
+            throw new \RuntimeException(__('sCommerce::global.csv_temp_unsupported'));
+        }
+        return $options;
     }
 
     /**
@@ -235,17 +306,9 @@ class ImportExportCSV extends BaseWorker
      */
     public function taskExport(sTaskModel $task, array $opt = []): void
     {
-        @ini_set('auto_detect_line_endings', '1');
-        @ini_set('output_buffering', '0');
-
         try {
-            // CSV defaults
-            $opt = array_merge([
-                'delimiter' => self::CSV_DELIMITER,
-                'enclosure' => '"',
-                'escape'    => '\\',
-                'add_bom'   => true,
-            ], $opt);
+            $opt = $this->validateCsvOptions($opt + ($task->meta ?? []), false) + self::CSV_FORMAT + self::EXPORT_OPTIONS;
+            @ini_set('output_buffering', '0');
 
             // Preparing
             $task->update([
@@ -275,7 +338,7 @@ class ImportExportCSV extends BaseWorker
                 throw new \RuntimeException('Cannot open file for writing: ' . $path);
             }
 
-            if (!empty($opt['add_bom'])) {
+            if ($opt['add_bom']) {
                 // UTF-8 BOM for Excel
                 fwrite($fh, "\xEF\xBB\xBF");
             }
@@ -326,14 +389,14 @@ class ImportExportCSV extends BaseWorker
                                     $parsed = $this->parseLangIndexedTextKey($field);
                                     if ($parsed) {
                                         $value = $this->getProductTranslateField($p, $parsed['lang'], $parsed['field']);
-                                        $a[$field] = $this->sanitizeCsvValue($value);
+                                        $a[$field] = (string)$value;
                                         continue;
                                     }
 
                                     $parsedSeo = $this->parseLangIndexedSeoKey($field);
                                     if ($parsedSeo) {
                                         $value = $this->getProductSeoField($p, $parsedSeo['lang'], $parsedSeo['field']);
-                                        $a[$field] = $this->sanitizeCsvValue($value);
+                                        $a[$field] = (string)$value;
                                         continue;
                                     }
                                 }
@@ -354,7 +417,7 @@ class ImportExportCSV extends BaseWorker
                                     case str_starts_with($field, 'attribute:'):
                                         $alias = substr($field, strlen('attribute:'));
                                         $value = $this->exportProductAttributeValue($p, $alias);
-                                        $a[$field] = $this->sanitizeCsvValue($value);
+                                        $a[$field] = (string)$value;
                                         break;
                                     case 'categories':
                                         $categories = [];
@@ -389,20 +452,20 @@ class ImportExportCSV extends BaseWorker
                                         $a[$field] = sProduct::MEASURE_ALIASES[(int)($p?->measure ?? 0)] ?? MeasuredQuantity::PIECE;
                                         break;
                                     case 'cover':
-                                        $a[$field] = $this->sanitizeCsvValue($this->normalizeCsvMediaPath($p?->{$field} ?? ''));
+                                        $a[$field] = $this->normalizeCsvMediaPath($p?->{$field} ?? '');
                                         break;
                                     case 'gallery':
-                                        $a[$field] = $this->sanitizeCsvValue($this->exportProductGallery($p));
+                                        $a[$field] = $this->exportProductGallery($p);
                                         break;
                                     case 'meta_title':
                                     case 'meta_description':
                                     case 'meta_keywords':
                                     case 'canonical_url':
-                                        $a[$field] = $this->sanitizeCsvValue($this->getProductSeoField($p, 'base', $field));
+                                        $a[$field] = $this->getProductSeoField($p, 'base', $field);
                                         break;
                                     default:
                                         $value = $p?->{$field} ?? '';
-                                        $a[$field] = $this->sanitizeCsvValue($value);
+                                        $a[$field] = (string)$value;
                                         break;
                                 }
                             } catch (\Exception $e) {
@@ -505,50 +568,31 @@ class ImportExportCSV extends BaseWorker
      * This method opens the upload assigned to the persisted task, then imports
      * product data. Paths and filenames from request options are never opened.
      * It handles both creating new products and updating existing ones based on ID or SKU.
-     * For large files, it uses streaming processing or temporary database table approach.
+     * Only streaming imports are supported. Reject oversized files before parsing.
      *
      * @param sTaskModel $task The task instance containing execution context
      * @param array $opt Additional options for import process
      * @return void
-     * @throws \RuntimeException If file cannot be opened or processed
      */
     public function taskImport(sTaskModel $task, array $opt = []): void
     {
         $fh = null;
-        @ini_set('auto_detect_line_endings', '1');
-        @ini_set('output_buffering', '0');
-        @ini_set('memory_limit', '2G');
-        @set_time_limit(0);
-
         try {
-            // CSV defaults
-            $opt = array_merge([
-                'delimiter' => self::CSV_DELIMITER,
-                'enclosure' => '"',
-                'escape'    => '\\',
-                'add_bom'   => true,
-                'batch_size' => 100,
-                'use_temp_table' => false,
-            ], $opt);
+            $opt = $this->validateCsvOptions($opt + ($task->meta ?? []), true) + self::CSV_FORMAT + self::IMPORT_OPTIONS;
 
             if ($task->identifier !== $this->identifier()) { throw new \RuntimeException('Invalid CSV import task.'); }
+            @ini_set('auto_detect_line_endings', '1');
             $fh = (new TaskUploadStorage())->openForTask($task);
 
-            // Check file size and decide processing method
-            $fileSize = fstat($fh)['size'];
-            $serverLimits = [
-                'maxFileSize' => 100 * 1024 * 1024,      // 100 MB
-                'chunkSize' => 1024 * 1024,               // 1 MB
-                'singleUploadLimit' => 2 * 1024 * 1024,  // 2 MB
-            ];
-            $useTempTable = $opt['use_temp_table'] || $fileSize > ($serverLimits['maxFileSize'] * 0.5); // 50% of max file size threshold
-
-            if ($useTempTable) {
-                Log::info('importWithTempTable');
-            } else {
-                $this->importWithStreaming($task, $fh, $opt);
+            $size = fstat($fh)['size'] ?? null;
+            if ($size === null || $size > self::MAX_IMPORT_BYTES) {
+                throw new \RuntimeException(__('sCommerce::global.csv_import_limit'));
             }
-        } catch (\Exception $e) {
+            @ini_set('output_buffering', '0');
+            @ini_set('memory_limit', '2G');
+            @set_time_limit(0);
+            $this->importWithStreaming($task, $fh, $opt);
+        } catch (\Throwable $e) {
             $this->markFailed($task, $e->getMessage());
         } finally {
             if (is_resource($fh)) { fclose($fh); }
@@ -565,6 +609,7 @@ class ImportExportCSV extends BaseWorker
      */
     protected function putCsv($fh, array $row, array $opt): void
     {
+        // Pass raw fields. fputcsv handles quoting, including embedded delimiters and newlines.
         $result = fputcsv($fh, $row, $opt['delimiter'], $opt['enclosure'], $opt['escape']);
         if ($result === false) {
             throw new \RuntimeException('Failed to write CSV row to file');
@@ -793,19 +838,17 @@ class ImportExportCSV extends BaseWorker
             throw new \RuntimeException('Cannot read CSV header');
         }
 
-        // Count total lines for progress tracking
+        // Count logical records, including quoted multiline fields, before any product writes.
+        $dataOffset = ftell($fh);
         $totalLines = 0;
         while (fgetcsv($fh, 0, $opt['delimiter'], $opt['enclosure'], $opt['escape']) !== false) {
-            $totalLines++;
+            if (++$totalLines > self::MAX_IMPORT_RECORDS) {
+                throw new \RuntimeException(__('sCommerce::global.csv_import_limit'));
+            }
         }
-        rewind($fh);
-
-        // Skip BOM and header again
-        $bom = fread($fh, 3);
-        if ($bom !== "\xEF\xBB\xBF") {
-            rewind($fh);
+        if (!feof($fh) || $dataOffset === false || fseek($fh, $dataOffset) !== 0) {
+            throw new \RuntimeException('Cannot read CSV data');
         }
-        fgetcsv($fh, 0, $opt['delimiter'], $opt['enclosure'], $opt['escape']);
 
         $processed = 0;
         $created = 0;
@@ -2490,18 +2533,6 @@ class ImportExportCSV extends BaseWorker
 
             $item->save();
         }
-    }
-
-    /**
-     * Sanitize scalar values before writing them to CSV cells.
-     *
-     * @param mixed $value Source value.
-     * @return string Sanitized CSV-safe string.
-     */
-    private function sanitizeCsvValue($value): string
-    {
-        $value = (string)($value ?? '');
-        return str_replace(['"', "'", "\n", "\r", "\t"], ['""', "''", ' ', ' ', ' '], $value);
     }
 
     /**

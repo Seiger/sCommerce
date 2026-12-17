@@ -15,14 +15,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Facade;
+use Seiger\sCommerce\Facades\sCommerce;
 use Seiger\sCommerce\Integration\ImportExportCSV;
+use Seiger\sCommerce\Models\sProduct;
 use Seiger\sTask\Controllers\sTaskActionController;
 use Seiger\sTask\Models\sTaskModel;
+use Seiger\sTask\Services\TaskExecutor;
 use Seiger\sTask\Services\TaskUploadStorage;
 use Seiger\sTask\Services\WorkerService;
 use Seiger\sTask\Workers\BaseWorker;
 
 function evo() { return Container::getInstance(); }
+function app($key = null) { return $key === null ? evo() : evo()->make($key); }
+function route($name, $params) { return EVO_SITE_URL . 'download/' . $params['id']; }
+function niceEta($seconds) { return 'fixture'; }
 function request() { return evo()->make('request'); }
 function storage_path($path = '') { return $GLOBALS['csvUploadRoot'] . ($path === '' ? '' : '/' . $path); }
 function __($key, $replace = []) { return $key; }
@@ -37,6 +43,10 @@ class CsvUploadApplication extends Container
 {
     public int $actor = 7;
     public bool $permission = true;
+    /** Use single-language defaults without a site configuration. @since 1.5.0 */
+    public function getConfig($key, $default = null) { return $default; }
+    /** Resolve product translations for the fixture. @since 1.5.0 */
+    public function getLocale(): string { return 'base'; }
     /** Return only the fixture manager. @since 1.5.0 */
     public function getLoginUserID($context = '') { return $this->actor; }
     /** Deny or allow only the fixture's task permission. @since 1.5.0 */
@@ -97,7 +107,7 @@ $db->table('s_workers')->insert([
 ]);
 $db->schema()->create('s_tasks', static function ($t): void {
     $t->increments('id'); $t->string('identifier'); $t->string('action'); $t->integer('status'); $t->text('meta');
-    $t->text('message')->nullable(); $t->integer('started_by')->default(0); $t->string('priority');
+    $t->text('message')->nullable(); $t->text('result')->nullable(); $t->integer('started_by')->default(0); $t->string('priority');
     $t->dateTime('finished_at')->nullable(); $t->timestamps();
 });
 $temporary = sys_get_temp_dir() . '/scommerce-csv-upload-' . bin2hex(random_bytes(8));
@@ -145,10 +155,45 @@ try {
     foreach ([['filename' => $uploaded['file_path']], ['filename' => '../../secret.csv'], ['upload_id' => ['bad']]] as $options) {
         $denied(fn () => $worker->createTask('import', $options));
     }
+    $invalidFormat = [
+        ['delimiter' => ''], ['delimiter' => 'ї'], ['delimiter' => ';;'], ['delimiter' => "\n"],
+        ['delimiter' => null], ['delimiter' => []], ['delimiter' => 1], ['delimiter' => '"'],
+        ['enclosure' => "\0"], ['enclosure' => '“'], ['enclosure' => ''], ['enclosure' => null],
+        ['enclosure' => []], ['enclosure' => ';'], ['enclosure' => '\\'], ['delimiter' => '\\'],
+        ['escape' => null], ['escape' => []], ['escape' => 'xx'], ['escape' => '"'], ['escape' => '!'],
+        ['unexpected' => true],
+    ];
+    foreach (['import', 'export'] as $action) {
+        $invalid = $invalidFormat;
+        $flag = $action === 'import' ? 'use_temp_table' : 'add_bom';
+        foreach ([null, [], 'no', '', 2, -1, 'yes', ' false ', 'on'] as $value) { $invalid[] = [$flag => $value]; }
+        if ($action === 'import') {
+            foreach ([0, -1, 1001, PHP_INT_MAX, '9999999999999999999999', '1.0', '1e2', true, null, [], 1.5] as $size) {
+                $invalid[] = ['batch_size' => $size];
+            }
+            foreach ([true, 'true', 1, '1'] as $value) { $invalid[] = ['use_temp_table' => $value]; }
+            $invalid[] = ['add_bom' => true];
+        } else {
+            $invalid[] = ['batch_size' => 1];
+            $invalid[] = ['use_temp_table' => false];
+        }
+        foreach ($invalid as $index => $options) {
+            if ($action === 'import') { $options['upload_id'] = $uploaded['upload_id']; }
+            $submit($index % 2 ? $options : ['options' => $options]);
+            $response = $controller->run($worker->identifier(), $action)->getData(true);
+            $check(!$response['success'] && str_starts_with($response['message'], 'sCommerce::global.csv_')
+                && $controller->launches === 0 && sTaskModel::count() === 0, "Rejected $action options #$index before queueing");
+        }
+    }
+    foreach ([null, 'invalid', [';']] as $bad) {
+        $submit(['options' => $bad]);
+        $check(!$controller->run($worker->identifier(), 'export')->getData(true)['success']
+            && sTaskModel::count() === 0, 'Malformed option containers cannot launch exports.');
+    }
     $task = $worker->createTask('import', ['upload_id' => $uploaded['upload_id'], 'filename' => '../../ignored.csv']);
     $check($task->started_by === 7 && $task->meta === ['upload_id' => $uploaded['upload_id']], 'Admission stores the receipt and strips path selectors.');
     $check($worker->createTask('import', ['upload_id' => $uploaded['upload_id']])->id === $task->id, 'Duplicate admission keeps the same task/receipt binding.');
-    $denied(fn () => $worker->createTask('import', ['upload_id' => $uploaded['upload_id'], 'other' => 'new-task']));
+    $denied(fn () => $worker->createTask('import', ['upload_id' => $uploaded['upload_id'], 'batch_size' => 1]));
     $check(sTaskModel::count() === 1, 'Reusing one receipt for another task rolls back admission.');
     $fh = $uploads->openForTask($task);
     $check(fgetcsv($fh, 0, ';', '"', '\\') === ['id', 'name'], 'The admitted CSV is readable through its verified descriptor.'); fclose($fh);
@@ -195,9 +240,110 @@ try {
     $submit([], "id\n2\n");
     $check($controller->upload($task->id)->getStatusCode() === 403, 'Uploading directly to another manager\'s task is denied.');
     $app->actor = 7;
-    $submit([], "id\n2\n");
+    $submit([], "id;sku\n1;default\n");
     $replacement = $controller->upload($task->id)->getData(true);
     $check($replacement['success'] && $task->fresh()->meta['upload_id'] === $replacement['upload_id'], 'Task-specific uploads bind their receipt and update task metadata.');
+    // Replay stored options through the actual executor, including its automatic finish fallback.
+    $runQueued = static function (sTaskModel $queued) use ($app): sTaskModel {
+        $queued->update(['status' => sTaskModel::TASK_STATUS_RUNNING]);
+        $app->actor = 0;
+        try { (new TaskExecutor())->runClaimed($queued->fresh()); }
+        finally { $app->actor = 7; }
+        return $queued->fresh();
+    };
+    foreach (['import' => ['batch_size' => null], 'export' => ['delimiter' => []]] as $action => $invalid) {
+        $queued = $action === 'import' ? $oldTask : $worker->createTask('export', []);
+        $queued->update(['meta' => $invalid + $queued->meta]);
+        $failed = $runQueued($queued);
+        $check($failed->status === sTaskModel::TASK_STATUS_FAILED && $failed->finished_at && !$failed->result
+            && str_contains($failed->message, 'csv_invalid_'), "Invalid stored $action options must fail before processing.");
+    }
+    $queued = $worker->createTask('export', []);
+    $queued->update(['meta' => ['add_bom' => 'no']]);
+    $failed = $runQueued($queued);
+    $check($failed->status === sTaskModel::TASK_STATUS_FAILED && str_contains($failed->message, 'csv_invalid_boolean'),
+        'The executor cannot treat an invalid stored BOM flag as true.');
+    $check(!glob(storage_path('stask/uploads/sCommerce_products_*.csv')), 'No partial export file for invalid settings.');
+    $root = $uploads->directory(TaskUploadStorage::ROOT);
+    $large = fopen($root . '/large.csv', 'wb');
+    ftruncate($large, 50 * 1024 * 1024 + 1);
+    fclose($large);
+    file_put_contents($root . '/records.csv', "id\n" . str_repeat("1\n", 1_000_001));
+    foreach (['large.csv', 'records.csv'] as $file) {
+        $receipt = $uploads->register($file, TaskUploadStorage::ROOT, 7, $worker->identifier());
+        $failed = $runQueued($worker->createTask('import', ['upload_id' => $receipt['upload_id']]));
+        $check($failed->status === sTaskModel::TASK_STATUS_FAILED && $failed->finished_at
+            && $failed->message === 'sCommerce::global.csv_import_limit', "$file fails before product processing.");
+    }
+    // Use the real streaming parser, Eloquent writes and CSV writer without a CMS site.
+    define('EVO_BASE_PATH', $temporary . '/');
+    define('EVO_CORE_PATH', $temporary . '/core/');
+    define('EVO_SITE_URL', 'https://fixture.invalid/');
+    class_alias(Illuminate\Support\Facades\View::class, 'View');
+    $app->instance('view', new class {
+        /** This fixture imports plain text without the rich text builder. @since 1.5.0 */
+        public function getFinder() { return $this; }
+        /** Ignore site template paths. @since 1.5.0 */
+        public function setPaths($paths): void {}
+    });
+    $app->instance('db', $db->getDatabaseManager());
+    $app->instance('db.schema', $db->schema());
+    sCommerce::swap(new class {
+        /** Use default product settings. @since 1.5.0 */
+        public function config($key, $default = null) { return $default; }
+        /** Load an existing product from SQLite. @since 1.5.0 */
+        public function getProduct(int $id): sProduct { return sProduct::withoutGlobalScopes()->findOrFail($id); }
+    });
+    $db->schema()->create('s_products', static function ($t) {
+        $t->increments('id'); $t->string('sku')->nullable(); $t->string('alias'); $t->string('currency')->default('USD'); $t->timestamps();
+    });
+    $db->schema()->create('s_product_translates', static function ($t) {
+        $t->increments('tid'); $t->integer('product'); $t->string('lang'); $t->string('pagetitle'); $t->timestamps();
+    });
+    $db->schema()->create('s_attributes', static function ($t) { $t->integer('id'); $t->integer('published'); });
+    $db->schema()->create('s_attribute_translates', static function ($t) { $t->integer('attribute'); $t->string('lang'); });
+    $db->schema()->create('site_content', static function ($t) { $t->integer('id'); $t->integer('deleted'); });
+    $db->schema()->create('s_product_category', static function ($t) {
+        $t->integer('product'); $t->integer('category'); $t->integer('position'); $t->string('scope');
+    });
+    $db->table('s_products')->insert(['id' => 1, 'alias' => 'fixture']);
+    $defaults = $runQueued($task->fresh());
+    $check($defaults->status === sTaskModel::TASK_STATUS_FINISHED && $db->table('s_products')->value('sku') === 'default'
+        && str_contains($defaults->message, '1 sCommerce::global.updated'),
+        'A replacement upload still imports using the bound receipt. ' . $defaults->message);
+    $title = "Кава, \"Арабіка\"\nобсмаження №2";
+    $format = ['delimiter' => ',', 'escape' => ''];
+    $submit([], "\xEF\xBB\xBF\"id\",sku,pagetitle\n1,\"L'viv, №1\",\"Кава, \"\"Арабіка\"\"\nобсмаження №2\"\n");
+    $upload = $controller->uploadFile($worker->identifier())->getData(true);
+    $import = $worker->createTask('import', $format + ['upload_id' => $upload['upload_id'], 'batch_size' => '1', 'use_temp_table' => 'false']);
+    $check($import->meta['use_temp_table'] === false && $import->meta['batch_size'] === 1, 'Form values are typed before queueing.');
+    $done = $runQueued($import);
+    $check($done->status === sTaskModel::TASK_STATUS_FINISHED && str_contains($done->message, '1 sCommerce::global.updated')
+        && $db->table('s_product_translates')->value('pagetitle') === $title
+        && $db->table('s_products')->value('sku') === "L'viv, №1", 'BOM and quoted multiline import. ' . $done->message);
+    $submit([], "id;sku\n1;must-not-change\n");
+    $upload = $controller->uploadFile($worker->identifier())->getData(true);
+    $queued = $worker->createTask('import', ['upload_id' => $upload['upload_id'], 'batch_size' => '1000']);
+    $check($queued->meta['batch_size'] === 1000, 'Maximum batch size accepted.');
+    $queued->update(['meta' => ['use_temp_table' => true] + $queued->meta]);
+    $failed = $runQueued($queued);
+    $check($failed->status === sTaskModel::TASK_STATUS_FAILED && $failed->message === 'sCommerce::global.csv_temp_unsupported'
+        && $db->table('s_products')->value('sku') === "L'viv, №1", 'Unsupported queued mode cannot update products or auto-finish.');
+    foreach ([[], $format + ['add_bom' => 'false'], ['add_bom' => '1', 'delimiter' => "\t", 'enclosure' => "'"]] as $options) {
+        $export = $worker->createTask('export', $options);
+        $done = $runQueued($export);
+        $check($done->status === sTaskModel::TASK_STATUS_FINISHED && is_file($done->result), 'CSV export. ' . $done->message);
+        $fh = fopen($done->result, 'rb');
+        $bom = fread($fh, 3) === "\xEF\xBB\xBF";
+        $check($bom === (($options['add_bom'] ?? true) !== 'false'), 'Explicit BOM options and default BOM.');
+        if (!$bom) { rewind($fh); }
+        $controls = [$options['delimiter'] ?? ';', $options['enclosure'] ?? '"', $options['escape'] ?? '\\'];
+        $header = fgetcsv($fh, 0, ...$controls);
+        $row = array_combine($header, fgetcsv($fh, 0, ...$controls));
+        $check($row['sCommerce::global.sku'] === "L'viv, №1" && $row['sCommerce::global.product_name'] === $title
+            && fgetcsv($fh, 0, ...$controls) === false, 'CSV export preserves literal quotes, Unicode and multiline values.');
+        fclose($fh);
+    }
     $view = file_get_contents(dirname(__DIR__, 2) . '/views/partials/widgetImportExportCSV.blade.php');
     $check(str_contains($view, '{upload_id: upload.upload_id}') && !str_contains($view, '{filename:'), 'The widget sends the upload receipt instead of a path.');
     echo "Passed {$checks} CSV/sTask upload integration checks (temporary files and SQLite only).\n";

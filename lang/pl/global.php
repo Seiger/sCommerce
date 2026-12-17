@@ -3,6 +3,12 @@
 $labels = include dirname(__DIR__) . '/en/global.php';
 
 return array_replace($labels, [
+    "csv_invalid_options" => "Nieznane lub nieobsługiwane opcje CSV.",
+    "csv_invalid_format" => "Sprawdź separator, ogranicznik tekstu i znak ucieczki CSV. Muszą być różne.",
+    "csv_invalid_batch" => "Rozmiar partii CSV musi być liczbą całkowitą od 1 do :max.",
+    "csv_invalid_boolean" => "Dla :option podaj true, false, 1 lub 0.",
+    "csv_temp_unsupported" => "Import przez tabelę tymczasową nie jest obsługiwany. Wyłącz use_temp_table.",
+    "csv_import_limit" => "Podziel CSV na pliki o rozmiarze do 50 MiB i maksymalnie 1 000 000 rekordów każdy.",
     "repeat_draft" => "Kopia zamówienia nr :number. Sprawdź pierwotne produkty i ceny, a następnie zapisz. Płatności, numery przesyłek i historia nie są kopiowane.",
     "repeat_invalid" => "Sprawdź produkty, ilości, ceny i dane klienta.",
     "repeat_error" => "Nie potwierdzono zapisu. Spróbuj ponownie w tym samym formularzu.",

@@ -21,9 +21,22 @@ kodem serwera przez `TaskUploadStorage::register()`.
 $task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
 ```
 
-Rejestracja wygasa po siedmiu dniach. Dozwolone są zwykłe CSV do 100 MB w dwóch
-katalogach; dowiązania i zmieniona zawartość są odrzucane. Worker czyta zweryfikowany
+Rejestracja wygasa po siedmiu dniach. Dozwolone są zwykłe pliki CSV w dwóch
+katalogach. Dowiązania i zmieniona zawartość są odrzucane. Worker czyta zweryfikowany
 otwarty strumień. Zaktualizuj oba pakiety razem.
+
+sTask przyjmuje pliki do 100 MiB. Przed importem do sCommerce podziel pliki
+większe niż 50 MiB lub zawierające ponad 1 000 000 rekordów danych. Podziały
+wiersza w cudzysłowach należą do tego samego rekordu. Opcje są sprawdzane
+przed dodaniem zadania do kolejki i przy jego uruchomieniu.
+
+- Obie akcje przyjmują jeden drukowalny znak ASCII lub tabulator jako `delimiter`
+  (domyślnie `;`), jeden widoczny znak ASCII jako `enclosure` (domyślnie `"`)
+  oraz ukośnik odwrotny (domyślnie) lub pusty ciąg jako `escape`. Znaki muszą się różnić.
+- Dla `import` podaj `upload_id`. `batch_size` to liczba całkowita od 1 do 1000
+  (domyślnie 100). Pozostaw `use_temp_table` wyłączone.
+- Dla `export` opcja `add_bom` jest domyślnie włączona. Opcje logiczne przyjmują
+  `true`, `false`, `1`, `0` lub ich odpowiedniki tekstowe.
 
 ## CSRF w żądaniach witryny
 

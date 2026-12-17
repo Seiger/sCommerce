@@ -21,9 +21,23 @@ vertrauenswürdigem Servercode über `TaskUploadStorage::register()` übernehmen
 $task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
 ```
 
-Upload-Nachweise gelten sieben Tage. Nur reguläre CSV-Dateien bis 100 MB aus den
-beiden Wurzeln sind erlaubt; Symlinks und veränderte Inhalte werden abgelehnt.
+Upload-Nachweise gelten sieben Tage. Nur reguläre CSV-Dateien aus den beiden
+Verzeichnissen sind erlaubt. Symlinks und veränderte Inhalte werden abgelehnt.
 Der Worker liest den geprüften offenen Stream. Beide Pakete gemeinsam aktualisieren.
+
+sTask akzeptiert Uploads bis 100 MiB. Dateien über 50 MiB oder mit mehr als
+1.000.000 Datensätzen vor dem Import in sCommerce aufteilen. Zeilenumbrüche
+in Anführungszeichen zählen zum selben Datensatz. Die Optionen werden vor dem
+Einreihen und erneut beim Start geprüft.
+
+- Beide Aktionen erlauben für `delimiter` ein druckbares ASCII-Zeichen oder einen
+  Tabulator (Standard `;`), für `enclosure` ein sichtbares ASCII-Zeichen (Standard `"`)
+  und für `escape` einen Backslash (Standard) oder eine leere Zeichenfolge.
+  Die Zeichen müssen unterschiedlich sein.
+- Für `import` die `upload_id` angeben. `batch_size` ist eine ganze Zahl von
+  1 bis 1000 (Standard 100). `use_temp_table` deaktiviert lassen.
+- Für `export` ist `add_bom` standardmäßig aktiv. Boolesche Optionen akzeptieren
+  `true`, `false`, `1`, `0` oder die entsprechenden Zeichenfolgen.
 
 ## CSRF bei Storefront-Anfragen
 
