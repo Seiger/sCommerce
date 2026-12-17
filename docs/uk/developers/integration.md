@@ -131,71 +131,15 @@ class CategoryController extends BaseController
     {
         parent::render();
         ...
-        $products = sCommerce::getCategoryProducts(evo()->documentIdentifier, 'base', 10);
+        $products = sCommerce::getCategoryProducts(24, evo()->documentIdentifier, 'base', 10);
         ...
     }
 }
 ```
 
-#### Аргументи методу getCategoryProducts()
+#### Аргументи й результат `getCategoryProducts()`
 
-З наведеного вище прикладу:
-
-Цей метод можна викликати без аргументів.
-В цьому випадку буде повернено список товарів, де кореневою категорією буде **поточна категорія**.
-Якщо використовується багатомовність, то дані текстових полів будуть представлені **поточною мовою**.
-Глибина вкладеності підкатегорій буде **10**.
-
-`evo()->documentIdentifier` - ID кореневої категорії, для якої потрібно отримати дані.
-Тип number integer або null. За замовчуванням null.
-
-`'base'` - Мова для відображення полів товару. Рядок коду мови або null. За замовчуванням null.
-
-`10` - Глибина вкладеності для отримання підкатегорій. Тип number integer. За замовчуванням 10.
-
-#### Результат виклику getCategoryProducts()
-
-```php
-Illuminate\Database\Eloquent\Collection {#1422 ▼
-  #items: array:3 [▼
-    0 => Seiger\sCommerce\Models\sProduct {#1359 ▼
-      #connection: "default"
-      #table: "s_products"
-      #primaryKey: "id"
-      #keyType: "int"
-      +incrementing: true
-      #with: []
-      #withCount: []
-      +preventsLazyLoading: false
-      #perPage: 15
-      +exists: true
-      +wasRecentlyCreated: false
-      #escapeWhenCastingToString: false
-      #attributes: array:35 [▶]
-      #original: array:35 [▶]
-      #changes: []
-      #casts: []
-      #classCastCache: []
-      #attributeCastCache: []
-      #dateFormat: null
-      #appends: array:2 [▶]
-      #dispatchesEvents: []
-      #observables: []
-      #relations: []
-      #touches: []
-      +timestamps: true
-      +usesUniqueIds: false
-      #hidden: []
-      #visible: []
-      #fillable: []
-      #guarded: array:1 [▶]
-    }
-    1 => Seiger\sCommerce\Models\sProduct {#1421 ▶}
-    2 => Seiger\sCommerce\Models\sProduct {#1370 ▶}
-  ]
-  #escapeWhenCastingToString: false
-}
-```
+Аргументи за порядком — кількість товарів на сторінку (типово `1000`), ID категорії (типово поточна), мова (типово поточна) й глибина (типово `10`). Приклад запитує по 24 товари мовою `base`. Метод повертає об’єкт пагінації. Щоб отримати поточну сторінку, використовуйте `$products->items()`, для загальної кількості — `$products->total()`.
 
 ## Атрибут товару
 
@@ -266,12 +210,12 @@ class SCommerceProductController extends BaseController
         $product = evo()->documentObject['product'];
         $brand = $product->attribute('brand');
         dd($brand);
-        
+
         ...
     }
-    
+
     ...
-    
+
 }
 ```
 

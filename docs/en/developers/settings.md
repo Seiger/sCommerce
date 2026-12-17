@@ -1,8 +1,7 @@
 ---
-layout: page
+id: settings
 title: Settings
-description: sCommerce Settings
-permalink: /settings/
+sidebar_position: 7
 ---
 
 ## Catalog root
@@ -12,6 +11,15 @@ permalink: /settings/
 The catalogue root is read from `basic.catalog_root` in
 `core/custom/config/seiger/settings/sCommerce.php`. Saving manager settings does
 not write the legacy `scom_catalog_root` key to `system_settings`.
+
+### Set the catalog root
+
+In **Commerce → Settings**, enter the ID of an active category in **Catalog root** and save. Assign products to this category or its descendants. Changing the root can change which products appear on the site.
+
+```php
+$catalogRoot = sCommerce::config('basic.catalog_root');
+$products = sCommerce::getCategoryProducts(24, $catalogRoot);
+```
 
 ## Saving manager settings
 
@@ -28,3 +36,22 @@ renames it over the destination. A failed write or replacement raises an excepti
 and retains the previous file. The PHP user needs permission to create and rename
 files in that directory. On POSIX filesystems new files use mode `0640`; existing
 stricter read/write permissions are retained. Symlink targets are refused.
+
+### Read settings
+
+```php
+$basicConfig = sCommerce::config('basic');
+$catalogRoot = sCommerce::config('basic.catalog_root');
+$friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
+```
+
+### Example configuration
+
+```php
+return [
+    'basic' => [
+        'catalog_root' => 10,
+        'friendlyUrlSuffix' => '.html',
+    ],
+];
+```

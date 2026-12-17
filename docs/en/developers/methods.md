@@ -1,46 +1,127 @@
 ---
-layout: page
+id: methods
 title: Methods
-description: sCommerce Core methods
-permalink: /methods/
+sidebar_position: 11
 ---
 
 ## Basic functionality
 
 ### getProduct
 
-Retrieves the product based on the given ID and language.
+Find a product by ID and language.
+
+```php
+$product = sCommerce::getProduct(1, 'uk');
+```
 
 ### getProductByAlias
 
-Retrieves a product by its alias.
+Find a product by alias.
+
+```php
+$product = sCommerce::getProductByAlias('my-product-alias');
+```
 
 ### getCategoryProducts
 
-Retrieves the products belonging to a specific category.
-
-### getTreeActiveCategories
-
-Builds a category tree starting from the given category ID.
+List products by page size, category and language.
 
 ```php
-$tree = sCommerce::getTreeActiveCategories(48, 5, ['menu_main', 'menu_footer']);
+$products = sCommerce::getCategoryProducts(5, 10, 'uk');
 ```
 
-- **First argument** – category ID.
-- **Second argument** – depth (optional, default `10`).
-- **Third argument** – array of TV names (optional). Requires the sLang module to populate translated TV values.
-
-## Technical functionality
+## Technical methods
 
 ### documentListing
 
-Retrieves the products listing from cache or sets it if not found.
+Read the product listing from cache or build it on a cache miss.
+
+```php
+$listing = sCommerce::documentListing();
+```
 
 ### moduleUrl
 
 `sCommerce::moduleUrl()` returns the manager path without a CSRF token. Use `\Seiger\sCommerce\Services\ManagerUrl::base(true)` for absolute links in emails. The web server must route `<manager>/modules/<id>` to `<manager>/index.php`.
 
+```php
+$url = sCommerce::moduleUrl();
+```
+
 ### config
 
-Retrieves the value from the config file based on the given key.
+Read a configuration value by key.
+
+```php
+$catalogRoot = sCommerce::config('basic.catalog_root');
+$friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
+```
+
+## Additional methods
+
+### getTreeActiveCategories
+
+Build a category tree in the current language. With **sLang**, you can also request translated template variables.
+
+```php
+$category = sCommerce::getTreeActiveCategories(10, 5, ['menu_main', 'menu_footer']);
+```
+
+- The first argument is the category ID.
+- The second argument is the depth (default `10`).
+- The third argument is an optional array of template variable names. Translated values require **sLang**.
+
+### getCurrencies
+
+List available currencies.
+
+```php
+$currencies = sCommerce::getCurrencies();
+```
+
+### tabRender
+
+Render a manager tab.
+
+```php
+$view = sCommerce::tabRender('mypage', 'template', $data, 'Title', 'icon', 'help');
+```
+
+## Examples
+
+### Products in a category
+
+```php
+use Seiger\sCommerce\Facades\sCommerce;
+
+class ProductController extends BaseController
+{
+    public function index()
+    {
+        $categoryId = evo()->documentIdentifier;
+        $products = sCommerce::getCategoryProducts(10, $categoryId, 'uk');
+
+        return view('products.index', compact('products'));
+    }
+}
+```
+
+### Reading configuration
+
+The second argument of `config()` is a fallback value. It does not write settings.
+
+```php
+$catalogRoot = sCommerce::config('basic.catalog_root');
+$mainCurrency = sCommerce::config('currencies.main', 'USD');
+
+$suffix = sCommerce::config('basic.friendlyUrlSuffix', '.html');
+```
+
+### Finding a currency
+
+```php
+$currencies = sCommerce::getCurrencies();
+
+$usd = $currencies->firstWhere('alpha', 'USD');
+echo $usd['name']; // United States Dollar
+```

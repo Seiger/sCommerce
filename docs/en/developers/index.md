@@ -6,7 +6,7 @@ sidebar_position: 4
 
 # Developer guide
 
-Use the service that owns the operation: sCommerce for catalog reads, sCart for cart state and sCheckout for checkout. getProduct expects a numeric product ID; getProducts expects product IDs or a query, not a filter-options array. Product text is stored through texts(), category assignments through categories(), attribute values through attrValues, and published reviews through activeReviews. The category accessor is an ID, not a category model.
+Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. `getProducts` accepts IDs or a query, not a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -23,7 +23,7 @@ $miniCart = sCart::getMiniCart();
 
 ## Frontend
 
-The package supplies data-sc-buy, data-sc-remove, data-sc-fast-buy and data-sc-quantity handlers. Put the quantity input beside the buy button, as read by the supplied script. Use callbacks after the package scripts have loaded. Legacy CustomEvent compatibility is deprecated.
+The package handles `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` and `data-sc-quantity`. Put the quantity input next to the buy button so the script can find it. Register callbacks after the package scripts load. Legacy `CustomEvent` support is deprecated.
 
 ```html
 <div>

@@ -11,19 +11,19 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 
 ## Screenshots
 
-![Dashboard](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
-![List of Orders](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
-![List of Products](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
-![Products by Category](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
-![sCommerce Settings block](https://github.com/user-attachments/assets/3c2283bf-a2b8-4af1-a01b-97e88b0ecc21)
+![Übersicht](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
+![Bestellliste](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Produktliste](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
+![Produkte nach Kategorie](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
+![sCommerce-Einstellungen](https://github.com/user-attachments/assets/3c2283bf-a2b8-4af1-a01b-97e88b0ecc21)
 
 ## Aktuelle Funktionen
 
-- Warenkorb, Checkout, Ein-Klick-Bestellungen und Wunschliste.
+- Warenkorb, Checkout, Ein-Klick-Bestellungen, Wunschliste und Favoriten.
 - Einfache und gruppierte Produkte; Attribute, Preisbereiche, Galerien, Bewertungen.
 - Haupt- und Zusatzkategorien, Produktpositionen, Filter und Sortierung.
 - Bestellungen, Status, Sammelaktionen, Export, Wiederholung und Zahlungsbuchungen.
-- Barzahlung und Bankrechnung; Kurier und Abholung. Weitere Anbieter werden separat integriert.
+- Barzahlung und Banküberweisung, Kurierdienst und Abholung. Weitere Anbieter lassen sich über Erweiterungen anbinden.
 - CSV-Import/Export mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Multisite-Kategorien.
 - Google-Merchant-XML-Feeds sowie Hintergrundaufgaben und Katalogcache über sTask.
 - Dashboard-Statistiken und historische Produkt-/Bewertungskennzahlen.
@@ -46,14 +46,27 @@ sApi und das separate sCommerce-API-Paket sind in der API-Anleitung beschrieben.
 - PHP **8.4+**
 - Evolution CMS **3.5.8+**
 - Composer
-- sGallery, sTask (Composer dependencies)
+- sGallery, sTask (Composer-Abhängigkeiten)
+
+## Installation
+
+Führen Sie die Befehle im Stammverzeichnis einer bestehenden Evolution CMS-Installation aus. Prüfen Sie vor dem Überschreiben projektspezifischer Anpassungen die zu veröffentlichenden Dateien. Verwenden Sie `--force` nur nach dieser Prüfung.
+
+```bash
+cd core
+php artisan package:installrequire seiger/scommerce "*"
+php artisan vendor:publish --provider="Seiger\sCommerce\sCommerceServiceProvider"
+php artisan migrate
+```
 
 ## Anleitungen
 
-- [Administration](./user-guide.md)
-- [Entwicklung](./developer-guide.md)
-- [Configuration](./configuration.md)
-- [Reference](./reference.md)
-- [Troubleshooting](./troubleshooting.md)
+- [Erste Schritte](./getting-started.md)
+- [Handbuch für Administratoren](./admin/index.md)
+- [Anleitung für Entwickler](./developers/index.md)
+- [Überprüfungsereignisse bei der Kasse](developers/events.md#scommercecheckoutvalidationrules)
+- [API / sApi](./developers/api.md)
+- [CSV Einfuhr und Ausfuhr](./admin/import-export.md)
+- [Gewicht und Abmessungen des Produkts](./attributes/physical-properties.md)
 
 Lizenz: GPL-3.0-or-later. Entwickelt und gepflegt von [Seiger IT](https://seigerit.com/).

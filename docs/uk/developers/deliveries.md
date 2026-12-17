@@ -35,7 +35,7 @@
 
 ### `$delivery`
 Масив з інформацією про метод доставки:
-- `$delivery['name']` - Унікальний ідентифікатор доставки (наприклад, 'courier', 'pickup')
+- `$delivery['name']` - Унікальний ідентифікатор доставки (наприклад, `courier`, `pickup`)
 - `$delivery['title']` - Локалізована назва методу доставки
 - `$delivery['description']` - Локалізований опис методу доставки
 
@@ -111,14 +111,14 @@ class CustomDelivery extends BaseDeliveryMethod
 ```blade
 {{--
     Віджет користувацької доставки
-    
+
     Доступні змінні: $delivery, $checkout, $settings
 --}}
 
 <label class="form-label">
-    <input 
-        type="text" 
-        name="delivery[{{$delivery['name']}}][address]" 
+    <input
+        type="text"
+        name="delivery[{{$delivery['name']}}][address]"
         value="{{old('delivery.'.$delivery['name'].'.address', '')}}"
         placeholder="Введіть адресу доставки"
         required
@@ -127,9 +127,9 @@ class CustomDelivery extends BaseDeliveryMethod
 </label>
 
 <label class="form-label">
-    <input 
-        type="tel" 
-        name="delivery[{{$delivery['name']}}][phone]" 
+    <input
+        type="tel"
+        name="delivery[{{$delivery['name']}}][phone]"
         placeholder="Номер телефону"
         required
     />
@@ -184,7 +184,7 @@ name="delivery[{{$delivery['name']}}][назва_поля]"
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
-        
+
         {{-- Інформаційне повідомлення з налаштувань --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
@@ -194,7 +194,7 @@ name="delivery[{{$delivery['name']}}][назва_поля]"
 
         {{-- Віджет доставки --}}
         {!! $delivery['widget'] !!}
-        
+
     </div>
 @endforeach
 ```
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <input type="checkbox" x-model="showAdvanced">
         Показати додаткові опції
     </label>
-    
+
     <div x-show="showAdvanced" x-transition>
         {{-- Додаткові поля --}}
     </div>
@@ -292,10 +292,10 @@ DeliveryServiceWidget.init({
 
 Якщо у вас є існуючі жорстко закодовані форми доставки в `checkout.blade.php`:
 
-1. Створіть шаблон віджета: `views/delivery/{назва}.blade.php`
+1. Створіть шаблон віджета: `views/delivery/{name}.blade.php`
 2. Скопіюйте HTML форми з checkout в шаблон віджета
 3. Замініть жорстко закодовані значення змінними шаблону
-4. Оновіть імена полів введення на формат `delivery[{{$delivery['name']}}][поле]`
+4. Оновіть імена полів введення на формат `delivery[{{$delivery['name']}}][field]`
 5. Ретельно протестуйте процес оформлення замовлення
 6. Видаліть стару жорстко закодовану форму з checkout.blade.php
 
@@ -444,4 +444,3 @@ $delivery = sCheckout::getDelivery('courier');
 - [Методи оплати](payments/methods.md)
 - [Події](events.md)
 - [Налаштування](settings.md)
-

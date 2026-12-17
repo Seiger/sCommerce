@@ -51,16 +51,16 @@ use Seiger\sCommerce\Payment\BasePaymentMethod;
 
 /**
  * Спосіб оплати готівкою
- * 
+ *
  * Простий спосіб оплати для платежів готівкою (наприклад, накладений платіж)
  */
 class CashPayment extends BasePaymentMethod
 {
     /**
      * Отримати унікальну назву способу оплати.
-     * 
+     *
      * Використовується як ідентифікатор у системі.
-     * 
+     *
      * @return string
      */
     public function getName(): string
@@ -70,9 +70,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Отримати тип відображення для панелі адміністратора.
-     * 
+     *
      * Показується в списку способів оплати в панелі адміністратора.
-     * 
+     *
      * @return string
      */
     public function getType(): string
@@ -84,9 +84,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Валідувати дані платежу.
-     * 
+     *
      * Повернути true, якщо дані платежу валідні.
-     * 
+     *
      * @param array $data
      * @return bool
      */
@@ -97,9 +97,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Визначити поля облікових даних для панелі адміністратора.
-     * 
+     *
      * Повернути порожній масив, якщо облікові дані не потрібні.
-     * 
+     *
      * @return array
      */
     public function defineCredentials(): array
@@ -109,9 +109,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Визначити поля налаштувань для панелі адміністратора.
-     * 
+     *
      * Ці поля будуть відображатися в конфігурації способу оплати.
-     * 
+     *
      * @return array
      */
     public function defineSettings(): array
@@ -134,9 +134,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Відобразити HTML кнопки оплати.
-     * 
+     *
      * Повернути HTML для кнопки оплати, яка буде відображатися на фронтенді.
-     * 
+     *
      * @param int|string|array $data ID замовлення, ключ замовлення або масив даних замовлення
      * @return string
      */
@@ -147,16 +147,16 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Обробити платіж.
-     * 
+     *
      * Цей метод викликається під час обробки платежу.
      * Поверніть true для успіху, false для помилки або масив з додатковими даними (наприклад, redirect URL).
-     * 
+     *
      * @param array $data
      * @return bool|array
      */
     public function processPayment(array $data): bool|array
     {
-        return true; // Припустимо, що платіж успішний
+        return true; // Приймаємо замовлення. Надходження коштів фіксуємо окремо.
     }
 }
 ```
@@ -169,25 +169,13 @@ class CashPayment extends BasePaymentMethod
 <?php namespace YourNamespace\Payment;
 
 use Seiger\sCommerce\Payment\BasePaymentMethod;
-use Seiger\sCommerce\Payment\PaymentFlow;
-use Stripe\StripeClient;
-use Seiger\sCommerce\Models\sOrder;
+
 
 /**
  * Інтеграція платіжного шлюзу Stripe
  */
-class StripePayment extends BasePaymentMethod
+abstract class StripePayment extends BasePaymentMethod
 {
-    private StripeClient $stripe;
-
-    public function __construct(string $identifier = '')
-    {
-        parent::__construct($identifier);
-        
-        // Ініціалізувати клієнт Stripe з обліковими даними
-        $this->stripe = new StripeClient($this->credentials['secret_key'] ?? '');
-    }
-
     public function getName(): string
     {
         return 'stripe';
@@ -286,204 +274,30 @@ class StripePayment extends BasePaymentMethod
 
     public function validatePayment(array $data): bool
     {
-        // Валідувати обов'язкові поля
-        if (empty($data['payment_method_id'])) {
-            return false;
-        }
-
-        if (empty($data['order_id'])) {
-            return false;
-        }
-
-        return true;
+        return !empty($data['order']);
     }
 
     public function payButton(int|string|array $data): string
     {
-        // Завантажити дані замовлення
-        if (is_int($data)) {
-            $order = sOrder::find($data);
-        } elseif (is_string($data)) {
-            $order = sOrder::whereKey($data)->first();
-        } else {
-            $order = (object) $data;
-        }
-
-        if (!$order) {
+        $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+        if (!$order || \Seiger\sCommerce\Payment\PaymentView::data($order, $this) === null) {
             return '';
         }
 
-        $publishableKey = $this->credentials['publishable_key'] ?? '';
-        $orderId = $order->id ?? 0;
-        $amount = $order->cost ?? 0;
-        $currency = $order->currency ?? '';
-
-        // Повернути HTML з інтеграцією Stripe Elements
-        return <<<HTML
-<div id="stripe-payment-form-{$orderId}">
-    <div id="card-element"></div>
-    <div id="card-errors" role="alert"></div>
-    <button id="stripe-submit-btn" type="button" class="btn btn-primary">
-        Сплатити {$amount} {$currency}
-    </button>
-</div>
-
-<script src="https://js.stripe.com/v3/"></script>
-<script>
-(function() {
-    const stripe = Stripe('{$publishableKey}');
-    const elements = stripe.elements();
-    const cardElement = elements.create('card');
-    cardElement.mount('#card-element');
-
-    document.getElementById('stripe-submit-btn').addEventListener('click', async () => {
-        const {paymentMethod, error} = await stripe.createPaymentMethod({
-            type: 'card',
-            card: cardElement,
-        });
-
-        if (error) {
-            document.getElementById('card-errors').textContent = error.message;
-            return;
-        }
-
-        // Надіслати платіж на ваш сервер
-        const response = await fetch('/checkout/pay/stripe', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-            },
-            body: JSON.stringify({
-                payment_method_id: paymentMethod.id,
-                order_id: {$orderId}
-            })
-        });
-
-        const result = await response.json();
-        
-        if (result.success) {
-            window.location.href = result.redirect_url;
-        } else {
-            document.getElementById('card-errors').textContent = result.message;
-        }
-    });
-})();
-</script>
-HTML;
+        return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
     }
 
-    public function processPayment(array $data): array|bool
-    {
-        try {
-            // Завантажити замовлення
-            // processOrder() передає збережене замовлення як масив.
-            $order = sOrder::find($data['id'] ?? $data['order_id'] ?? 0);
-            
-            if (!$order) {
-                return [
-                    'success' => false,
-                    'message' => 'Замовлення не знайдено',
-                ];
-            }
-
-            // Створити Payment Intent
-            $paymentIntent = $this->stripe->paymentIntents->create([
-                'amount' => $this->convertToCents((float) $order->cost),
-                'currency' => strtolower($order->currency),
-                'payment_method' => $data['payment_method_id'] ?? '',
-                'confirm' => true,
-                'metadata' => [
-                    'order_key' => $order->identifier,
-                    'customer_email' => $order->user_info['email'] ?? '',
-                ],
-                'statement_descriptor' => $this->getSettings()['statement_descriptor'] ?? null,
-            ]);
-
-            // Перевірити статус платежу
-            if ($paymentIntent->status === 'succeeded') {
-                // Записуємо списання в журнал платежів; payment_status обчислюється з нього.
-                (new PaymentFlow())->recordCaptured(
-                    $order,
-                    'final',
-                    $paymentIntent->amount_received / 100,
-                    strtoupper($paymentIntent->currency),
-                    'stripe-' . ($paymentIntent->livemode ? 'live' : 'test'),
-                    $paymentIntent->id
-                );
-
-                return [
-                    'success' => true,
-                    'redirect_url' => route('order.success', ['order' => $order->id]),
-                    'transaction_id' => $paymentIntent->id,
-                ];
-            }
-
-            if ($paymentIntent->status === 'requires_action') {
-                return [
-                    'success' => false,
-                    'requires_action' => true,
-                    'client_secret' => $paymentIntent->client_secret,
-                ];
-            }
-
-            return [
-                'success' => false,
-                'message' => 'Платіж не вдався',
-            ];
-
-        } catch (\Exception $e) {
-            \Log::error('Помилка платежу Stripe', [
-                'error' => $e->getMessage(),
-                'order_id' => $data['order_id'] ?? null,
-            ]);
-
-            return [
-                'success' => false,
-                'message' => $e->getMessage(),
-            ];
-        }
-    }
-
-    /**
-     * Конвертувати суму в копійки (для Stripe API)
-     */
-    private function convertToCents(float $amount): int
-    {
-        return (int) round($amount * 100);
-    }
+    abstract public function processPayment(array $data): array|bool;
 }
 ```
+
+Цей абстрактний приклад показує конфігурацію й відображення без зміни даних. Реалізуйте `processPayment()` у конкретному класі.
+
+Використовуйте збережені суму, валюту й середовище. Зарезервуйте спробу до звернення до провайдера. Для повтору збережіть той самий ключ ідемпотентності. Записуйте в журнал лише підтверджений результат.
 
 ### Крок 3: Реєстрація способу оплати
 
-Способи оплати автоматично виявляються та реєструються, коли вони реалізують `PaymentMethodInterface` та зберігаються в базі даних.
-
-**Реєстрація в Service Provider (опціонально):**
-
-```php
-<?php namespace YourNamespace\Providers;
-
-use Illuminate\Support\ServiceProvider;
-use Seiger\sCommerce\Facades\sCheckout;
-use YourNamespace\Payment\StripePayment;
-
-class PaymentServiceProvider extends ServiceProvider
-{
-    public function boot()
-    {
-        // Способи оплати автоматично виявляються з бази даних
-        // Ручна реєстрація не потрібна в більшості випадків
-        
-        // Для ручної реєстрації:
-        // sCheckout::registerPaymentMethod(new StripePayment());
-    }
-}
-```
-
-**Реєстрація в базі даних:**
-
-Способи оплати реєструються в таблиці `s_payment_methods`. sCommerce автоматично сканує класи платежів та дозволяє активувати їх через панель адміністратора.
+Реалізуйте `PaymentMethodInterface`. У налаштуваннях оплат запустіть **Зареєструвати доступні методи** з правом `scommerce_payments_manage`. Налаштуйте й активуйте екземпляр у `s_payment_methods` через менеджер. Сам перегляд списку не реєструє методів.
 
 ## Довідка інтерфейсу способу оплати
 
@@ -522,7 +336,7 @@ public function getType(): string
 ```php
 public function validatePayment(array $data): bool
 {
-    return !empty($data['payment_method_id']) && !empty($data['order_id']);
+    return !empty($data['order']);
 }
 ```
 
@@ -755,13 +569,13 @@ $summary = $flow->summary($order); // totals in minor units, projected payment s
 - та сама пара з іншим замовленням, видом (kind), сумою, валютою або батьківським платежем повернення викидає `LedgerConflictException`;
 - валюта, відмінна від валюти замовлення, викидає `InvalidArgumentException`.
 
-| З \ у | authorized | captured | failed, rejected, expired, canceled | refunded, partially_refunded | disputed |
+| З → у | `authorized` | `captured` | `failed`, `rejected`, `expired`, `canceled` | `refunded`, `partially_refunded` | `disputed` |
 |---|---|---|---|---|---|
-| pending | так | так | так | лише рядки повернень | ні |
-| authorized | – | так | так | ні | ні |
-| captured | ні | – | ні | лише форма менеджера | так |
-| disputed | ні | так (спір виграно) | ні | так (спір програно) | – |
-| failed, rejected, expired, canceled | ні | так (запізнілий успіх) | – | ні | ні |
+| `pending` | так | так | так | лише рядки повернень | ні |
+| `authorized` | – | так | так | ні | ні |
+| `captured` | ні | – | ні | лише форма менеджера | так |
+| `disputed` | ні | так (спір виграно) | ні | так (спір програно) | – |
+| `failed`, `rejected`, `expired`, `canceled` | ні | так (запізнілий успіх) | – | ні | ні |
 
 Рядки повернень починаються зі статусу `pending` або `refunded` і ніколи не стають `authorized` чи `captured`. `recordCanceled()` і `recordDisputed()` змінюють наявний рядок; для невідомого посилання (reference) вони викидають `OutOfBoundsException`, тож поверніть провайдеру помилку, після якої він повторить спробу.
 
@@ -1173,29 +987,15 @@ use Seiger\sCommerce\Models\sOrder;
 
 class StripePaymentTest extends TestCase
 {
-    public function test_payment_validation()
+    public function test_payment_validation(): void
     {
-        $payment = new StripePayment();
-        
-        $this->assertTrue($payment->validatePayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => 1,
-        ]));
-        
-        $this->assertFalse($payment->validatePayment([]));
-    }
+        $payment = $this->getMockBuilder(StripePayment::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['processPayment'])
+            ->getMock();
 
-    public function test_payment_processing()
-    {
-        $order = sOrder::factory()->create();
-        $payment = new StripePayment();
-        
-        $result = $payment->processPayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => $order->id,
-        ]);
-        
-        $this->assertTrue($result['success'] ?? false);
+        $this->assertTrue($payment->validatePayment(['order' => 'example-key']));
+        $this->assertFalse($payment->validatePayment([]));
     }
 }
 ```
@@ -1221,7 +1021,7 @@ try {
         'error' => $e->getMessage(),
         'data' => $data,
     ]);
-    
+
     return [
         'success' => false,
         'message' => 'Обробка платежу не вдалася. Спробуйте ще раз.',
@@ -1252,14 +1052,12 @@ try {
 ```php
 public function payButton(int|string|array $data): string
 {
-    $order = $this->loadOrder($data);
-    $redirectUrl = $this->createPaymentSession($order);
-    
-    return <<<HTML
-<form action="{$redirectUrl}" method="GET">
-    <button type="submit">Сплатити через PayPal</button>
-</form>
-HTML;
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
 }
 ```
 
@@ -1268,34 +1066,18 @@ HTML;
 ```php
 public function payButton(int|string|array $data): string
 {
-    $order = $this->loadOrder($data);
-    
-    return <<<HTML
-<div id="payment-form">
-    <!-- Елементи платіжної форми -->
-    <script>
-        // Ініціалізувати SDK платежу
-    </script>
-</div>
-HTML;
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return view('payment.form', ['order' => $stored])->render();
 }
 ```
 
 ### Платежі на основі зворотного виклику
 
-```php
-public function processPayment(array $data): array|bool
-{
-    // Ініціювати платіж
-    $response = $this->gateway->createPayment($data);
-    
-    return [
-        'success' => true,
-        'requires_action' => true,
-        'callback_url' => $response->callbackUrl,
-    ];
-}
-```
+Використовуйте `WebhookPaymentMethodInterface` і наведений вище приклад перевірки вебхука.
 
 ## Посилання
 
@@ -1309,7 +1091,7 @@ public function processPayment(array $data): array|bool
 `sCommerce::payButton($lookup)` і прямі `payButton()` способів оплати повторно
 завантажують замовлення. `int`, рядок та масив є лише підказками для пошуку;
 поля суми, валюти, власника, методу, URL і `payment_request` з масиву ігноруються.
-Для замовлення акаунта потрібен його web-власник. Manager-сесія сама по собі
+Для замовлення з `user_id > 0` потрібна вебсесія власника. Manager-сесія сама по собі
 цього права не дає. Гість повинен передати справжній непрозорий `order` у запиті
 або мати receipt цього замовлення, виданий поточним checkout у сесії.
 Передача `$order->toArray()` з контролера сама по собі не авторизує гостя.

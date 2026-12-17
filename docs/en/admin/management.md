@@ -4,13 +4,13 @@ title: Management
 sidebar_position: 10
 ---
 
-After installing the module, you can use it immediately. Path to the module in the 
+After installing the module, you can use it immediately. Path to the module in the
 administrator panel **Admin Panel -> Modules -> Commerce**.
 
-You can also fix quick access to the module through the main menu of the Admin Panel. 
+You can also fix quick access to the module through the main menu of the Admin Panel.
 This can be done on the configuration tab (only available for the administrator role).
 
-When moving to the middle of the store module, a list of tabs will be presented to 
+When moving to the middle of the store module, a list of tabs will be presented to
 your attention.
 
 Each tab has its own functionality and access level. Let's consider each tab in more detail.
@@ -122,14 +122,14 @@ switch (request()->input('get')) { // current tab id
     case 'mypage':
         $sCommerceExternalHandlerHandled = true;
         $tabs = ['products', 'attributes']; // tabs that should be displayed when this tab is shown
-        
+
         ...
-        
+
         $data['items'] = $items; // data to be passed to the view
         break;
     case 'mypageSave': // if the data needs to be saved
         ...
-        
+
         $back = request()->input('back', '&get=products');
         return \Seiger\sCommerce\Services\ManagerUrl::redirect($back);
 }

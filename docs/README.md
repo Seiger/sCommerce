@@ -19,3 +19,14 @@ and the localized entrypoint filenames when reorganizing content.
 Do not add Node dependencies, site themes, Docusaurus snapshots, or a second set
 of translations here. See the README on the `docs` branch for local builds and
 publishing instructions.
+
+## Keeping translations in sync
+
+Use the Ukrainian pages as the source for English, German, French and Polish.
+Keep the same page paths, sections, examples and technical terms. The ru tree
+contains a copy of the Ukrainian pages. Update all locales in the same change.
+
+Run `php tests/standalone/scommerce-documentation.php` to compare page sets,
+section structure, link targets and code identifiers. Review the meaning of
+each translated instruction separately, especially limits, exceptions and
+payment states. The site build checks localized heading anchors.

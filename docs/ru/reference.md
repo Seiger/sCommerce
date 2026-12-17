@@ -1,13 +1,13 @@
-# Справочник цен
+# Довідник цін
 
-`sPriceResolver` возвращает единые поля цен. События `sCommerce.ResolveProductPriceMode` и `sCommerce.ResolveProductPrice` сохраняют поддержку.
+`sPriceResolver` повертає узгоджені поля відображення ціни для всіх поверхонь sCommerce. Події `sCommerce.ResolveProductPriceMode` і `sCommerce.ResolveProductPrice` підтримують проєктні перевизначення.
 
-Приоритет: персональная или накопительная цена sPricing, акционная, базовая. Старая цена — основа предоставленной скидки.
+Пріоритет: застосовна персональна або накопичувальна ціна sPricing, далі акційна ціна, далі базова ціна. Старою ціною показується ціна, від якої фактично надано знижку.
 
-## События
+## Події
 
-Полный контракт и примеры: [события sCommerce](developers/events.md).
+Повний контракт і приклади: [події sCommerce](developers/events.md).
 
-- `sCommerce.CheckoutValidationRules` — Правила checkout по ссылке (`data`, `rules`); добавление, замена и удаление правил.
-- `sCommerce.ResolveProductPriceMode` — Режим цены товара (`product`, `optionId`, `priceMode`); первый непустой строковый ответ определяет `auto` или `wholesale`.
-- `sCommerce.ResolveProductPrice` — Цена товара (`product`, `optionId`, `priceMode`, `currency`, `pricing`); первый числовой ответ или массив переопределяет цену. Это событие слушает sPricing.
+- `sCommerce.CheckoutValidationRules` — Масив правил checkout за посиланням (`data`, `rules`); дозволяє додавати, замінювати й видаляти правила.
+- `sCommerce.ResolveProductPriceMode` — Режим ціни товару (`product`, `optionId`, `priceMode`); перший непорожній рядок визначає `auto` або `wholesale`.
+- `sCommerce.ResolveProductPrice` — Ціна товару (`product`, `optionId`, `priceMode`, `currency`, `pricing`); перша числова відповідь або масив перевизначає ціну. Цю подію слухає sPricing.

@@ -1,113 +1,50 @@
 ---
 id: custom
-title: Користувацький атрибут
+title: Користувацькі атрибути
 sidebar_position: 1
 ---
 
-Користувацькі атрибути дозволяють створювати власні типи полів для товарів.
+## Створення поля
 
-## Створення користувацького атрибута
+У менеджері відкрийте **Commerce → Атрибути**. Додайте атрибут, виберіть користувацький тип вводу й укажіть унікальний ключ, наприклад `custom_field`. Введіть назву, опис і підказку. Прив’яжіть атрибут до категорії товару.
 
-1. Перейдіть до **Панель адміністратора -> Модулі -> Commerce -> Атрибут**
-2. Натисніть "Додати атрибут"
-3. В полі "Тип вводу" виберіть "Користувацький"
-4. Заповніть необхідні поля:
-   - **Назва атрибута**: Назва атрибута
-   - **Ключ**: Унікальний ключ (наприклад, `custom_field`)
-   - **Опис**: Опис атрибута
-   - **Довідковий текст**: Підказка для користувача
+Обидві форми товару підключають шаблон Blade за псевдонімом. Для цього прикладу створіть `assets/modules/scommerce/attribute/custom_field.blade.php`. Менеджер передає `$attribute`. У назві поля вказуйте числовий ID атрибута. Після редагування поля позначайте форму як змінену.
 
-## Налаштування представлення
-
-Для користувацького атрибута необхідно створити файл представлення в:
-`assets/modules/scommerce/views/attributes/custom_field.php`
-
-### Приклад файлу представлення:
-
-```php
-<?php
-/**
- * Представлення для користувацького атрибута
- * Файл: assets/modules/scommerce/views/attributes/custom_field.php
- */
-
-$value = $attribute?->value ?? '';
-$label = $attribute?->label ?? '';
-?>
-
-<div class="form-group">
-    <label for="attribute_<?= $attribute->id ?>">
-        <?= htmlspecialchars($label) ?>
-    </label>
-    <input type="text" 
-           id="attribute_<?= $attribute->id ?>" 
-           name="attributes[<?= $attribute->alias ?>]" 
-           value="<?= htmlspecialchars($value) ?>"
-           class="form-control"
-           placeholder="<?= htmlspecialchars($attribute->helptext ?? '') ?>">
-</div>
+```blade
+<label>
+    {{ $attribute->pagetitle }}
+    <input type="text" name="attribute__{{ $attribute->id }}"
+           value="{{ $attribute->value ?? '' }}" onchange="documentDirty=true;">
+</label>
 ```
 
-## Використання в коді
+## Збереження кількох значень
 
-### Отримання значення атрибута:
+Форма атрибутів обрізає пробіли й зберігає непорожній рядок. Для групи полів передавайте масив. Менеджер збереже його як JSON. Для кожного повторюваного рядка використовуйте окремий індекс.
 
-```php
-$product = sProduct::find(1);
-$customValue = $product->attribute('custom_field');
-echo $customValue?->value ?? '';
+```blade
+@php($rows = json_decode($attribute->value ?? '[]', true) ?: [])
+@foreach($rows ?: [[]] as $i => $row)
+    <input type="number" name="attribute__{{ $attribute->id }}[{{ $i }}][width]"
+           value="{{ $row['width'] ?? '' }}" onchange="documentDirty=true;">
+    <textarea name="attribute__{{ $attribute->id }}[{{ $i }}][note]"
+              onchange="documentDirty=true;">{{ $row['note'] ?? '' }}</textarea>
+@endforeach
 ```
 
-### Відображення в Blade шаблоні:
+Дотримуйтеся такої самої схеми назв для прапорців і списків. Непозначений прапорець не надсилає значення. Перевіряйте отримані дані в проєкті перед обчисленнями чи фільтрацією.
+
+## Читання атрибута товару
+
+`$product->attribute('custom_field')` повертає перший відповідний атрибут або `null`. Для користувацького типу поля `value` і `label` містять збережений рядок. Декодуйте JSON лише для поля, у якому зберігаєте масив.
 
 ```php
-@if($product->attribute('custom_field'))
-    <div class="custom-attribute">
-        <strong>{{$product->attribute('custom_field')?->label ?? ''}}:</strong>
-        {{$product->attribute('custom_field')?->value ?? ''}}
-    </div>
-@endif
+$field = $product->attribute('custom_field');
+$rows = json_decode($field?->value ?? '[]', true) ?: [];
 ```
 
-## Фільтрація товарів
-
-Якщо атрибут налаштований як фільтр, він автоматично буде доступний для фільтрації:
-
-```php
-// Отримання товарів з певним значенням атрибута
-$products = sProduct::whereHas('attrValues', function($q) {$q->where('alias', 'custom_field')->where('value', 'specific_value');})->get();
-```
-
-## Приклади типів полів
-
-### Текстове поле:
-```php
-<input type="text" name="attributes[<?= $attribute->alias ?>]" value="<?= htmlspecialchars($value) ?>">
-```
-
-### Числове поле:
-```php
-<input type="number" name="attributes[<?= $attribute->alias ?>]" value="<?= htmlspecialchars($value) ?>">
-```
-
-### Список вибору:
-```php
-<select name="attributes[<?= $attribute->alias ?>]">
-    <option value="">Виберіть опцію</option>
-    <option value="option1" <?= $value === 'option1' ? 'selected' : '' ?>>Опція 1</option>
-    <option value="option2" <?= $value === 'option2' ? 'selected' : '' ?>>Опція 2</option>
-</select>
-```
-
-### Прапорець:
-```php
-<input type="checkbox" 
-       name="attributes[<?= $attribute->alias ?>]" 
-       value="1" 
-       <?= $value ? 'checked' : '' ?>>
-```
-
-### Багаторядковий текст:
-```php
-<textarea name="attributes[<?= $attribute->alias ?>]" rows="4"><?= htmlspecialchars($value) ?></textarea>
+```blade
+@foreach($rows as $row)
+    <p>{{ $row['note'] ?? '' }}</p>
+@endforeach
 ```

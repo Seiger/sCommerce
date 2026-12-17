@@ -35,7 +35,7 @@ All delivery widget templates receive the following variables:
 
 ### `$delivery`
 Array containing delivery method information:
-- `$delivery['name']` - Unique delivery identifier (e.g., 'courier', 'pickup')
+- `$delivery['name']` - Unique delivery identifier (e.g., `courier`, `pickup`)
 - `$delivery['title']` - Localized delivery method title
 - `$delivery['description']` - Localized delivery method description
 
@@ -111,14 +111,14 @@ Create a Blade template for your delivery widget:
 ```blade
 {{--
     Custom Delivery Widget
-    
+
     Available variables: $delivery, $checkout, $settings
 --}}
 
 <label class="form-label">
-    <input 
-        type="text" 
-        name="delivery[{{$delivery['name']}}][address]" 
+    <input
+        type="text"
+        name="delivery[{{$delivery['name']}}][address]"
         value="{{old('delivery.'.$delivery['name'].'.address', '')}}"
         placeholder="Enter delivery address"
         required
@@ -127,9 +127,9 @@ Create a Blade template for your delivery widget:
 </label>
 
 <label class="form-label">
-    <input 
-        type="tel" 
-        name="delivery[{{$delivery['name']}}][phone]" 
+    <input
+        type="tel"
+        name="delivery[{{$delivery['name']}}][phone]"
         placeholder="Phone number"
         required
     />
@@ -184,7 +184,7 @@ In your checkout view, simply output the widget:
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
-        
+
         {{-- Info message from settings --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
@@ -194,7 +194,7 @@ In your checkout view, simply output the widget:
 
         {{-- Delivery widget --}}
         {!! $delivery['widget'] !!}
-        
+
     </div>
 @endforeach
 ```
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <input type="checkbox" x-model="showAdvanced">
         Show advanced options
     </label>
-    
+
     <div x-show="showAdvanced" x-transition>
         {{-- Additional fields --}}
     </div>
@@ -444,4 +444,3 @@ All actual widget input names have validation rules, including country/state/pos
 - [Payment Methods](payments/methods.md)
 - [Events](events.md)
 - [Settings](settings.md)
-

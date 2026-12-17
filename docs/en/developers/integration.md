@@ -132,71 +132,15 @@ class CategoryController extends BaseController
     {
         parent::render();
         ...
-        $products = sCommerce::getCategoryProducts(evo()->documentIdentifier, 'base', 10);
+        $products = sCommerce::getCategoryProducts(24, evo()->documentIdentifier, 'base', 10);
         ...
     }
 }
 ```
 
-#### Arguments the getCategoryProducts() method
+#### Arguments and result of `getCategoryProducts()`
 
-From the example above:
-
-This method can be called with no arguments.
-In this case, a list of products will be returned, where the root category will be the **current category**.
-If a multi-language is used, then the data of the text fields will be presented in the **current language**.
-The nesting **depth of** subcategories will be **10**.
-
-`evo()->documentIdentifier` - The ID of the root category for which data is to be retrieved.
-Number type integer or null. Default null.
-
-`'base'` - Language for displaying product fields. String language code or null. Default null.
-
-`10` - Nesting depth to get subcategories. Number type integer. Default 10.
-
-#### Result of the getCategoryProducts() call
-
-```php
-Illuminate\Database\Eloquent\Collection {#1422 ▼
-  #items: array:3 [▼
-    0 => Seiger\sCommerce\Models\sProduct {#1359 ▼
-      #connection: "default"
-      #table: "s_products"
-      #primaryKey: "id"
-      #keyType: "int"
-      +incrementing: true
-      #with: []
-      #withCount: []
-      +preventsLazyLoading: false
-      #perPage: 15
-      +exists: true
-      +wasRecentlyCreated: false
-      #escapeWhenCastingToString: false
-      #attributes: array:35 [▶]
-      #original: array:35 [▶]
-      #changes: []
-      #casts: []
-      #classCastCache: []
-      #attributeCastCache: []
-      #dateFormat: null
-      #appends: array:2 [▶]
-      #dispatchesEvents: []
-      #observables: []
-      #relations: []
-      #touches: []
-      +timestamps: true
-      +usesUniqueIds: false
-      #hidden: []
-      #visible: []
-      #fillable: []
-      #guarded: array:1 [▶]
-    }
-    1 => Seiger\sCommerce\Models\sProduct {#1421 ▶}
-    2 => Seiger\sCommerce\Models\sProduct {#1370 ▶}
-  ]
-  #escapeWhenCastingToString: false
-}
-```
+The arguments are page size (default `1000`), category ID (current category by default), language (current language by default) and depth (default `10`). The example requests 24 products per page in `base`. The method returns a paginator. Use `$products->items()` for the current page and `$products->total()` for the total count.
 
 ## Product attribute
 
@@ -267,12 +211,12 @@ class SCommerceProductController extends BaseController
         $product = evo()->documentObject['product'];
         $brand = $product->attribute('brand');
         dd($brand);
-        
+
         ...
     }
-    
+
     ...
-    
+
 }
 ```
 

@@ -27,7 +27,7 @@ $product = sCommerce::getProductByAlias('my-product-alias');
 Отримує товари, що належать до певної категорії.
 
 ```php
-$products = sCommerce::getCategoryProducts(10, 'uk', 5);
+$products = sCommerce::getCategoryProducts(5, 10, 'uk');
 ```
 
 ## Технічна функціональність
@@ -99,22 +99,24 @@ class ProductController extends BaseController
     public function index()
     {
         $categoryId = evo()->documentIdentifier;
-        $products = sCommerce::getCategoryProducts($categoryId, 'uk', 10);
-        
+        $products = sCommerce::getCategoryProducts(10, $categoryId, 'uk');
+
         return view('products.index', compact('products'));
     }
 }
 ```
 
-### Робота з конфігурацією:
+### Робота з конфігурацією
+
+Другий аргумент `config()` задає запасне значення. Виклик не змінює налаштувань.
 
 ```php
 // Отримання налаштувань
 $catalogRoot = sCommerce::config('basic.catalog_root');
 $mainCurrency = sCommerce::config('currencies.main', 'USD');
 
-// Встановлення налаштувань
-sCommerce::config('basic.friendlyUrlSuffix', '.html');
+// Читання зі значенням за замовчуванням
+$suffix = sCommerce::config('basic.friendlyUrlSuffix', '.html');
 ```
 
 ### Робота з валютами:

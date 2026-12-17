@@ -51,16 +51,16 @@ use Seiger\sCommerce\Payment\BasePaymentMethod;
 
 /**
  * Cash Payment Method
- * 
+ *
  * A simple payment method for cash payments (e.g., cash on delivery)
  */
 class CashPayment extends BasePaymentMethod
 {
     /**
      * Get the unique name of the payment method.
-     * 
+     *
      * This is used as the identifier in the system.
-     * 
+     *
      * @return string
      */
     public function getName(): string
@@ -70,9 +70,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Get the admin display type for the payment method.
-     * 
+     *
      * This is shown in the admin panel payment methods list.
-     * 
+     *
      * @return string
      */
     public function getType(): string
@@ -84,9 +84,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Validate the payment data.
-     * 
+     *
      * Return true if the payment data is valid.
-     * 
+     *
      * @param array $data
      * @return bool|array
      */
@@ -97,9 +97,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Define credentials fields for admin panel.
-     * 
+     *
      * Return an empty array if no credentials are needed.
-     * 
+     *
      * @return array
      */
     public function defineCredentials(): array
@@ -109,9 +109,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Define settings fields for admin panel.
-     * 
+     *
      * These fields will be displayed in the payment method configuration.
-     * 
+     *
      * @return array
      */
     public function defineSettings(): array
@@ -134,9 +134,9 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Render payment button HTML.
-     * 
+     *
      * Return HTML for the payment button that will be displayed on the frontend.
-     * 
+     *
      * @param int|string|array $data Order ID, order key, or order data array
      * @return string
      */
@@ -147,16 +147,16 @@ class CashPayment extends BasePaymentMethod
 
     /**
      * Process the payment.
-     * 
+     *
      * This method is called when the payment is being processed.
      * Return true for success, false for failure, or an array with additional data (e.g. redirect URL).
-     * 
+     *
      * @param array $data
      * @return bool
      */
     public function processPayment(array $data): bool|array
     {
-        return true; // Assume payment is successful
+        return true; // Accept the order. Record receipt of funds separately.
     }
 }
 ```
@@ -169,25 +169,13 @@ class CashPayment extends BasePaymentMethod
 <?php namespace YourNamespace\Payment;
 
 use Seiger\sCommerce\Payment\BasePaymentMethod;
-use Seiger\sCommerce\Payment\PaymentFlow;
-use Stripe\StripeClient;
-use Seiger\sCommerce\Models\sOrder;
+
 
 /**
  * Stripe Payment Gateway Integration
  */
-class StripePayment extends BasePaymentMethod
+abstract class StripePayment extends BasePaymentMethod
 {
-    private StripeClient $stripe;
-
-    public function __construct(string $identifier = '')
-    {
-        parent::__construct($identifier);
-        
-        // Initialize Stripe client with credentials
-        $this->stripe = new StripeClient($this->credentials['secret_key'] ?? '');
-    }
-
     public function getName(): string
     {
         return 'stripe';
@@ -286,204 +274,30 @@ class StripePayment extends BasePaymentMethod
 
     public function validatePayment(array $data): bool
     {
-        // Validate required fields
-        if (empty($data['payment_method_id'])) {
-            return false;
-        }
-
-        if (empty($data['order_id'])) {
-            return false;
-        }
-
-        return true;
+        return !empty($data['order']);
     }
 
     public function payButton(int|string|array $data): string
     {
-        // Load order data
-        if (is_int($data)) {
-            $order = sOrder::find($data);
-        } elseif (is_string($data)) {
-            $order = sOrder::whereKey($data)->first();
-        } else {
-            $order = (object) $data;
-        }
-
-        if (!$order) {
+        $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+        if (!$order || \Seiger\sCommerce\Payment\PaymentView::data($order, $this) === null) {
             return '';
         }
 
-        $publishableKey = $this->credentials['publishable_key'] ?? '';
-        $orderId = $order->id ?? 0;
-        $amount = $order->cost ?? 0;
-        $currency = $order->currency ?? '';
-
-        // Return HTML with Stripe Elements integration
-        return <<<HTML
-<div id="stripe-payment-form-{$orderId}">
-    <div id="card-element"></div>
-    <div id="card-errors" role="alert"></div>
-    <button id="stripe-submit-btn" type="button" class="btn btn-primary">
-        Pay {$amount} {$currency}
-    </button>
-</div>
-
-<script src="https://js.stripe.com/v3/"></script>
-<script>
-(function() {
-    const stripe = Stripe('{$publishableKey}');
-    const elements = stripe.elements();
-    const cardElement = elements.create('card');
-    cardElement.mount('#card-element');
-
-    document.getElementById('stripe-submit-btn').addEventListener('click', async () => {
-        const {paymentMethod, error} = await stripe.createPaymentMethod({
-            type: 'card',
-            card: cardElement,
-        });
-
-        if (error) {
-            document.getElementById('card-errors').textContent = error.message;
-            return;
-        }
-
-        // Submit payment to your server
-        const response = await fetch('/checkout/pay/stripe', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-            },
-            body: JSON.stringify({
-                payment_method_id: paymentMethod.id,
-                order_id: {$orderId}
-            })
-        });
-
-        const result = await response.json();
-        
-        if (result.success) {
-            window.location.href = result.redirect_url;
-        } else {
-            document.getElementById('card-errors').textContent = result.message;
-        }
-    });
-})();
-</script>
-HTML;
+        return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
     }
 
-    public function processPayment(array $data): array|bool
-    {
-        try {
-            // Load order
-            // processOrder() passes the saved order as an array.
-            $order = sOrder::find($data['id'] ?? $data['order_id'] ?? 0);
-            
-            if (!$order) {
-                return [
-                    'success' => false,
-                    'message' => 'Order not found',
-                ];
-            }
-
-            // Create Payment Intent
-            $paymentIntent = $this->stripe->paymentIntents->create([
-                'amount' => $this->convertToCents((float) $order->cost),
-                'currency' => strtolower($order->currency),
-                'payment_method' => $data['payment_method_id'] ?? '',
-                'confirm' => true,
-                'metadata' => [
-                    'order_key' => $order->identifier,
-                    'customer_email' => $order->user_info['email'] ?? '',
-                ],
-                'statement_descriptor' => $this->getSettings()['statement_descriptor'] ?? null,
-            ]);
-
-            // Check payment status
-            if ($paymentIntent->status === 'succeeded') {
-                // Record the capture in the payment ledger; payment_status is derived from it.
-                (new PaymentFlow())->recordCaptured(
-                    $order,
-                    'final',
-                    $paymentIntent->amount_received / 100,
-                    strtoupper($paymentIntent->currency),
-                    'stripe-' . ($paymentIntent->livemode ? 'live' : 'test'),
-                    $paymentIntent->id
-                );
-
-                return [
-                    'success' => true,
-                    'redirect_url' => route('order.success', ['order' => $order->id]),
-                    'transaction_id' => $paymentIntent->id,
-                ];
-            }
-
-            if ($paymentIntent->status === 'requires_action') {
-                return [
-                    'success' => false,
-                    'requires_action' => true,
-                    'client_secret' => $paymentIntent->client_secret,
-                ];
-            }
-
-            return [
-                'success' => false,
-                'message' => 'Payment failed',
-            ];
-
-        } catch (\Exception $e) {
-            \Log::error('Stripe payment error', [
-                'error' => $e->getMessage(),
-                'order_id' => $data['order_id'] ?? null,
-            ]);
-
-            return [
-                'success' => false,
-                'message' => $e->getMessage(),
-            ];
-        }
-    }
-
-    /**
-     * Convert amount to cents (for Stripe API)
-     */
-    private function convertToCents(float $amount): int
-    {
-        return (int) round($amount * 100);
-    }
+    abstract public function processPayment(array $data): array|bool;
 }
 ```
+
+This abstract example covers configuration and read-only rendering. Implement `processPayment()` in a concrete class.
+
+Use the saved amount, currency and environment. Reserve a payment attempt before calling the provider and reuse its idempotency key on retries. Record only a verified result in the ledger.
 
 ### Step 3: Register Payment Method
 
-Payment methods are automatically discovered and registered when they implement `PaymentMethodInterface` and are stored in the database.
-
-**Service Provider Registration (Optional):**
-
-```php
-<?php namespace YourNamespace\Providers;
-
-use Illuminate\Support\ServiceProvider;
-use Seiger\sCommerce\Facades\sCheckout;
-use YourNamespace\Payment\StripePayment;
-
-class PaymentServiceProvider extends ServiceProvider
-{
-    public function boot()
-    {
-        // Payment methods are auto-discovered from database
-        // No manual registration needed in most cases
-        
-        // For manual registration:
-        // sCheckout::registerPaymentMethod(new StripePayment());
-    }
-}
-```
-
-**Database Registration:**
-
-Payment methods are registered in the `s_payment_methods` table. sCommerce automatically scans for payment classes and allows you to activate them through the admin panel.
+Implement `PaymentMethodInterface`. In the payment settings, run **Register available methods** with `scommerce_payments_manage`. Configure and activate the instance in `s_payment_methods` through the manager. Opening the list alone does not register methods.
 
 ## Payment Method Interface Reference
 
@@ -522,7 +336,7 @@ Validates payment data before processing.
 ```php
 public function validatePayment(array $data): bool
 {
-    return !empty($data['payment_method_id']) && !empty($data['order_id']);
+    return !empty($data['order']);
 }
 ```
 
@@ -755,13 +569,13 @@ Rows are identified by `(provider, providerRef)`. Repeating a call with the same
 - the same pair with another order, kind, amount, currency or refund parent throws `LedgerConflictException`;
 - a currency other than the order currency throws `InvalidArgumentException`.
 
-| From \ to | authorized | captured | failed, rejected, expired, canceled | refunded, partially_refunded | disputed |
+| From → to | `authorized` | `captured` | `failed`, `rejected`, `expired`, `canceled` | `refunded`, `partially_refunded` | `disputed` |
 |---|---|---|---|---|---|
-| pending | yes | yes | yes | refund rows only | no |
-| authorized | – | yes | yes | no | no |
-| captured | no | – | no | manager form only | yes |
-| disputed | no | yes (dispute won) | no | yes (dispute lost) | – |
-| failed, rejected, expired, canceled | no | yes (late success) | – | no | no |
+| `pending` | yes | yes | yes | refund rows only | no |
+| `authorized` | – | yes | yes | no | no |
+| `captured` | no | – | no | manager form only | yes |
+| `disputed` | no | yes (dispute won) | no | yes (dispute lost) | – |
+| `failed`, `rejected`, `expired`, `canceled` | no | yes (late success) | – | no | no |
 
 Refund rows start as `pending` or `refunded` and never become `authorized` or `captured`. `recordCanceled()` and `recordDisputed()` change an existing row; for an unknown reference they throw `OutOfBoundsException`, so return a retryable error to the provider.
 
@@ -1173,29 +987,15 @@ use Seiger\sCommerce\Models\sOrder;
 
 class StripePaymentTest extends TestCase
 {
-    public function test_payment_validation()
+    public function test_payment_validation(): void
     {
-        $payment = new StripePayment();
-        
-        $this->assertTrue($payment->validatePayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => 1,
-        ]));
-        
-        $this->assertFalse($payment->validatePayment([]));
-    }
+        $payment = $this->getMockBuilder(StripePayment::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['processPayment'])
+            ->getMock();
 
-    public function test_payment_processing()
-    {
-        $order = sOrder::factory()->create();
-        $payment = new StripePayment();
-        
-        $result = $payment->processPayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => $order->id,
-        ]);
-        
-        $this->assertTrue($result['success'] ?? false);
+        $this->assertTrue($payment->validatePayment(['order' => 'example-key']));
+        $this->assertFalse($payment->validatePayment([]));
     }
 }
 ```
@@ -1221,7 +1021,7 @@ try {
         'error' => $e->getMessage(),
         'data' => $data,
     ]);
-    
+
     return [
         'success' => false,
         'message' => 'Payment processing failed. Please try again.',
@@ -1252,14 +1052,12 @@ try {
 ```php
 public function payButton(int|string|array $data): string
 {
-    $order = $this->loadOrder($data);
-    $redirectUrl = $this->createPaymentSession($order);
-    
-    return <<<HTML
-<form action="{$redirectUrl}" method="GET">
-    <button type="submit">Pay with PayPal</button>
-</form>
-HTML;
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
 }
 ```
 
@@ -1268,34 +1066,18 @@ HTML;
 ```php
 public function payButton(int|string|array $data): string
 {
-    $order = $this->loadOrder($data);
-    
-    return <<<HTML
-<div id="payment-form">
-    <!-- Payment form elements -->
-    <script>
-        // Initialize payment SDK
-    </script>
-</div>
-HTML;
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return view('payment.form', ['order' => $stored])->render();
 }
 ```
 
 ### Callback-Based Payments
 
-```php
-public function processPayment(array $data): array|bool
-{
-    // Initiate payment
-    $response = $this->gateway->createPayment($data);
-    
-    return [
-        'success' => true,
-        'requires_action' => true,
-        'callback_url' => $response->callbackUrl,
-    ];
-}
-```
+Use `WebhookPaymentMethodInterface` and the verified webhook example above.
 
 ## Links
 
@@ -1307,16 +1089,16 @@ public function processPayment(array $data): array|bool
 ## Rendering payment on the thank-you page
 
 `sCommerce::payButton($lookup)` and direct method `payButton()` calls reload the
-order. Integers, strings and arrays are lookup hints only; caller amounts,
-currencies, owners, methods, URLs and payment requests are not authoritative.
-Account orders require their web owner, with no implicit manager bypass.
+order. An `int`, a string or an array are lookup hints only; caller amounts,
+currencies, owners, methods, URLs and `payment_request` are not authoritative.
+Orders with `user_id > 0` require their web owner, with no implicit manager bypass.
 Guests need the actual request's opaque `order` key or a receipt issued by this
-checkout session. Passing a model's `toArray()` from a controller is not guest
+checkout session. Passing `$order->toArray()` from a controller is not guest
 authorization by itself.
 
 Regular and quick checkout issue a receipt after saving their own guest order.
 The session retains up to 20 recent key hashes. Rendering reads these receipts
-without granting new ones. An explicitly wrong request key cannot fall back to a
+without granting new ones. An explicitly wrong `order` key cannot fall back to a
 receipt. This preserves a checkout's own numeric thank-you handoff while denying
 other orders found by numeric ID. Links opened in another session need the
 generated opaque key, not a primary ID.
@@ -1330,7 +1112,7 @@ not create/poll payments, handle callbacks, redirect or change financial state.
 
 Custom gateways should use `PaymentView::order()` and `PaymentView::data()`.
 Controllers must separately authorize access **before** displaying order numbers,
-items, contacts or other details. A protected payment fragment cannot protect
+items, contacts or other details. A protected `payButton()` fragment cannot protect
 fields rendered elsewhere. Never share-cache fragments containing payment
 details, payment links or session CSRF tokens across visitors.
 

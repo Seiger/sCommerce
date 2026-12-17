@@ -6,116 +6,13 @@ Jeżeli sPricing jest dostępny, otrzymuje kontekst bieżącego użytkownika. Gd
 
 Dane strony i produktu w cache pozostają neutralne dla użytkownika. Resolver nakłada cenę bieżącego użytkownika w żądaniu, więc wspólny cache nie ujawnia ceny innego klienta.
 
-## Moduł panelu administracyjnego
+## Bezpieczne przywracanie kart panelu
 
-`sCommerce::moduleUrl()` zwraca ścieżkę bez tokenu CSRF. Serwer musi kierować żądania z `<manager>/modules/<id>` do `<manager>/index.php`. Wbudowane widoki używają GET. Zmiany i strony rozszerzeń wymagają POST z polem `_token` w treści albo nagłówkiem `X-CSRF-TOKEN`. Do kart rozszerzeń użyj `sCommerce::tabRender()`.
+`sCommerce::moduleUrl()` zwraca ścieżkę modułu bez żetonu CSRF. Dla linków bezwzględnych w e-mailu użyj `\Seiger\sCommerce\Services\ManagerUrl::base(true)`. Serwer sieciowy musi przekierować `<manager>/modules/<id>` do `<manager>/index.php`.
 
-## Przesyłanie CSV
+Po aktualizacji, otwórz moduł z menu i zamień zakładki zawierające `a=112`. Przy przywracaniu karty, sCommerce usuwa `_token` menedżera z jego URL. Ponownie otwiera karty firm trzecich ręcznie, ponieważ menedżer nie odtwarza żądań POST.
 
-Import CSV wymaga sTask 2.3.3 lub nowszego. Nowe CSV trafiają do `storage/uploads`.
-`storage/stask/uploads` jest deprecated dla nowych plików, ale nadal obsługuje
-jawnie zarejestrowane stare pliki. Inne workery migrują niezależnie.
-Przekaż `upload_id` z odpowiedzi przesyłania do akcji `import`. ID należy do
-zalogowanego menedżera, workera i jednego zadania. Ścieżka lub `filename`
-nie autoryzują importu. Uruchamianie i przesyłanie wymagają sesji manager oraz prawa
-`stask`. Niezarejestrowane stare pliki prześlij ponownie albo zarejestruj zaufanym
-kodem serwera przez `TaskUploadStorage::register()`.
-
-```php
-$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
-```
-
-Rejestracja wygasa po siedmiu dniach. Dozwolone są zwykłe pliki CSV w dwóch
-katalogach. Dowiązania i zmieniona zawartość są odrzucane. Worker czyta zweryfikowany
-otwarty strumień. Zaktualizuj oba pakiety razem.
-
-sTask przyjmuje pliki do 100 MiB. Przed importem do sCommerce podziel pliki
-większe niż 50 MiB lub zawierające ponad 1 000 000 rekordów danych. Podziały
-wiersza w cudzysłowach należą do tego samego rekordu. Opcje są sprawdzane
-przed dodaniem zadania do kolejki i przy jego uruchomieniu.
-
-- Obie akcje przyjmują jeden drukowalny znak ASCII lub tabulator jako `delimiter`
-  (domyślnie `;`), jeden widoczny znak ASCII jako `enclosure` (domyślnie `"`)
-  oraz ukośnik odwrotny (domyślnie) lub pusty ciąg jako `escape`. Znaki muszą się różnić.
-- Dla `import` podaj `upload_id`. `batch_size` to liczba całkowita od 1 do 1000
-  (domyślnie 100). Pozostaw `use_temp_table` wyłączone.
-- Dla `export` opcja `add_bom` jest domyślnie włączona. Opcje logiczne przyjmują
-  `true`, `false`, `1`, `0` lub ich odpowiedniki tekstowe.
-
-## CSRF w żądaniach witryny
-
-Żądania POST do `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
-`process-order`, `pay-order/{method?}`, `quick-order`, `wishlist`, `vat-display`
-i `container-exchange` wymagają bieżącego tokena CSRF sesji Evo. Dotyczy to gości
-i zalogowanych klientów, z sufiksem URL i bez niego. Oddzielne trasy integracji
-`/api/v1/*` zachowują własne uwierzytelnianie.
-
-Wyślij `csrf_token()` jako `_token` w treści formularza/JSON albo w nagłówku
-`X-CSRF-TOKEN`, razem z cookie sesji. Token w treści ma pierwszeństwo.
-Parametry URL, cookie z samym tokenem i `X-Requested-With` nie wystarczają.
-Brak lub nieprawidłowy token powoduje odpowiedź JSON HTTP `403` z `success: false`
-i `error_code: csrf_token_mismatch` przed uruchomieniem obsługi. Po zmianie tokena
-odśwież stronę; nie ponawiaj automatycznie odrzuconych operacji.
-
-```blade
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<form method="post" action="{{ route('sCommerce.processOrder') }}">
-    @csrf
-    <button type="submit">Złóż zamówienie</button>
-</form>
-```
-
-```javascript
-fetch('/scommerce/set-order-data', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-    },
-    body: JSON.stringify({email: 'customer@example.com'})
-});
-```
-
-Skrypty koszyka i `callApi()` wysyłają token meta lub token wyrenderowany w widoku
-Blade. Fragmenty HTML/skryptów z tokenem generuj dla bieżącej sesji i wyklucz je
-ze wspólnego cache stron/CDN. Własne formularze i skrypty zamówień również muszą
-wysyłać token. Trasy `payment-callback/*` nie używają tego middleware przeglądarki;
-metoda płatności uwierzytelnia callback.
-
-## Ponowna płatność za zapisane zamówienie
-
-`POST /scommerce/pay-order/{method?}` wymaga tokenu CSRF i pola `order` z nieprzejrzystym
-identyfikatorem zamówienia zamiast liczbowego ID. Zamówienie konta wymaga sesji web
-właściciela; dla gościa uprawnieniem jest tajny identyfikator. Nieznane lub cudze
-zamówienie zwraca `404` przed wywołaniem płatności. Metoda musi dokładnie odpowiadać
-`payment_info.method`, łącznie ze skonfigurowaną instancją.
-
-Bramka otrzymuje zapisane kwoty, produkty, walutę, dane klienta i kontekst test/live.
-Pola klienta nie zastępują tych danych. Płatność otrzymana, zwrócona, sporna lub
-oczekująca weryfikacji nie rozpoczyna nowego pobrania. Płatności częściowe wymagają
-`InstallmentPaymentMethodInterface` i salda obliczonego z ledger. Nieznana stara
-kwota częściowa wymaga uzgodnienia. Kody odmowy `404`/`409`/`422` i błędy bramki
-`503` pozostają w statusie HTTP; odpowiedzi błędów nie ujawniają wewnętrznych linków.
-Bramka odpowiada za blokady, ponowną weryfikację i trwałą rezerwację przed
-utworzeniem płatności albo udokumentowaną idempotencję operatora.
-
-## Wyświetlanie płatności na stronie potwierdzenia
-
-`payButton()` ponownie wczytuje zapisane dane. ID, klucze i tablice są tylko
-wskazówkami wyszukiwania. Zamówienie konta wymaga właściciela web; sama sesja
-managera nie wystarcza. Gość potrzebuje rzeczywistego klucza `order` w żądaniu
-lub potwierdzenia swojej sesji checkout. Tablica wczytana przez kontroler nie
-nadaje dostępu. Checkout i szybkie zamówienie zapisują do 20 ostatnich skrótów
-kluczy; renderer tylko je odczytuje. Jawnie błędny klucz jest odrzucany także
-przy istniejącym potwierdzeniu sesji.
-
-Płatności otrzymane, zwrócone lub sporne nie pokazują akcji płatności. Kwota i waluta
-pochodzą z zamówienia lub ledger. Wyświetlanie nie wywołuje API płatności, callbacku,
-przekierowania ani zapisu finansowego. Bramki używają `PaymentView::order()`
-i `PaymentView::data()`. Kontrolery osobno autoryzują dane przed ich pokazaniem;
-linków płatności i fragmentów CSRF nie wolno współdzielić w cache między gośćmi.
-
+Wbudowany widok używaj GET. Strony trzecie i pisma wymagają POST z `_token` w korpusie lub nagłówku `X-CSRF-TOKEN`. Użyj `sCommerce::tabRender()` dla własnych kart. Sprawdź uprawnienia użytkownika w interfejsie i przekieruj do wbudowanego widoku po zapisaniu.
 
 ## Uprawnienia do działań managera
 
@@ -130,7 +27,7 @@ linków płatności i fragmentów CSRF nie wolno współdzielić w cache między
 
 Uruchom migracje pakietu przez `php artisan migrate` w core CMS. Sześć nowych uprawnień otrzymuje automatycznie tylko rola administratora 1. Pozostałym rolom przypisz potrzebne uprawnienia jawnie, a następnie zaloguj się ponownie do managera, aby odświeżyć sesję.
 
-Każde działanie wymaga potwierdzonej sesji managera i `exec_module`. Istniejące zamówienia, katalog i opinie pozostają czytelne; przyciski zmian odpowiadają uprawnieniom. Widoki konfiguracji wymagają odpowiedniego prawa zarządzania. Usuwanie zamówień i ustawienia globalne nadal wymagają `settings`. Operacje finansowe zachowują uprawnienia capture/refund/cancel/record. Ręczna zmiana statusu płatności wymaga record oraz refund/capture dla stanów zwrotu/autoryzacji i cancel przy resetowaniu lub odrzuceniu płatności; sprawdzany jest stary i nowy stan.
+Każde działanie wymaga potwierdzonej sesji managera i `exec_module`. Istniejące zamówienia, katalog i opinie pozostają czytelne; przyciski zmian odpowiadają uprawnieniom. Widoki konfiguracji wymagają odpowiedniego prawa zarządzania. Usuwanie zamówień i ustawienia globalne nadal wymagają `settings`. Operacje finansowe zachowują uprawnienia capture/refund/cancel/record. Ręczna zmiana statusu płatności wymaga `scommerce_payment_record` oraz refund/capture dla stanów zwrotu/autoryzacji i cancel przy resetowaniu lub odrzuceniu płatności; sprawdzany jest stary i nowy stan.
 
 Zmiany wymagają rzeczywistego POST z tokenem CSRF w treści lub nagłówku `X-CSRF-TOKEN`; token tylko w URL nie wystarcza. Dostosuj własne odnośniki usuwania/duplikowania i formularze. Testy połączenia także używają POST. Odczyt list płatności i dostaw nie rejestruje już metod: użyj **Zarejestruj dostępne metody**.
 
@@ -146,6 +43,8 @@ Ocena jest liczbą całkowitą 1–5, a widoczność 0/1. Nazwa, tytuł, zalety 
 Nowe opinie otrzymują `user=0`, czas serwera i język `base`; odpowiedzi dziedziczą język zweryfikowanego rodzica. Istniejący autor, język i data utworzenia pozostają zachowane. Data w formularzu jest tylko do odczytu. Zdjęcie można zachować lub usunąć jego referencję; nowe dowolne ścieżki/URL są odrzucane. Plik nie jest usuwany.
 
 Walidacja poprzedza zapis. Opinia i jej wkład w głosy są zapisywane lub wycofywane razem w transakcji z blokadami wierszy. Edycja tekstu i ponowny zapis nie dodają głosów. Cache jest unieważniany po commit w standardowym bootstrapie CMS. Nowa migracja ani zależność Composer nie jest potrzebna; własne formularze muszą przestrzegać tego samego kontraktu pól.
+
+Pole `image` można pozostawić bez zmian lub wyczyścić.
 
 ## Wyszukiwanie produktów i trafność
 
@@ -207,11 +106,9 @@ Standardowe i szybkie zamówienie zwracają tłumaczenie istniejącego klucza `s
 
 Opcje, wybór i SQL używają pełnego `key` z `getIdentifier()` (nazwa wraz z identyfikatorem dla BasePaymentMethod), rozdzielając instancje o tej samej nazwie. Ustawienia dostawcy nie mogą nadpisać `key` w `getPayments()` ani `getPayment()`. Nowe URL używają `payment_method[]=card_A&payment_method[]=card_B`, zachowując wartości; starsze klucze skalarne i adresy CSV metod wbudowanych, np. `payment_method=cash,bank_invoice`, nadal działają. Nazwa bazowa nie wybiera dowolnych instancji. Zmiana/reset menu zachowuje inne filtry i resetuje paginację. Format zapisanych kluczy pozostaje bez zmian; migracja nie jest potrzebna. Testy i ograniczenia: `tests/standalone/README.order-payment-filter.md`.
 
-
 ## Miniatury produktów w panelu
 
 Oba warianty Top products na pulpicie oraz lista produktów używają `ManagerProductImage::url()`. Lokalne okładki i zdalne obrazy rastrowe zachowują skalowanie oraz obrazy zastępcze sGallery. Adresy SVG HTTP(S) pozostają zewnętrznymi źródłami img wraz z parametrami zapytania. Usuwa to błędne dodawanie adresu witryny przed URL, odtworzone w sGallery 1.5.2. Blade koduje atrybut URL. Migracja nie jest potrzebna. Testy katalogu głównego i podkatalogu, rzeczywistego przetwarzania sGallery/GD oraz PHP 8.4/8.5/8.6 i ich ograniczenia: `tests/standalone/README.manager-product-images.md`.
-
 
 ## Oznaczenia wersji API
 
@@ -221,4 +118,4 @@ Ostatni tag wydania sprawdzony 10 grudnia 2026 roku to **1.4.2** (`242cf995`). *
 
 Zespół planuje usunięcie po trzech wersjach minor od ogłoszenia wycofywania. `@todo [remove@1.5] Remove in sCommerce v1.5` jest uzgodnionym terminem usunięcia. Jawne wersje `@deprecated` i terminy usunięcia pozostają zachowane. Pierwsze wystąpienie komentarza w Git nie określa uzgodnionej daty ogłoszenia.
 
-Przesyłanie CSV wymaga **sTask 2.3.3 lub nowszego** z `TaskUploadStorage` i potwierdzeniami przesłania po stronie serwera; 2.3.2 nie zawiera tej usługi. Composer wymaga `^2.3.3`. Używane API plików i buildera są dostępne w **sGallery 1.5.0**; opcjonalna polityka jest rejestrowana tylko wtedy, gdy istnieje usługa dostępu. Dowody dla deklaracji wraz z tagami i commitami, poprawione wersje oraz planowane oznaczenia znajdują się w [version-history.json](../version-history.json).
+Przesyłanie CSV wymaga **sTask 2.3.3 lub nowszego** z `TaskUploadStorage` i potwierdzeniami przesłania po stronie serwera; 2.3.2 nie zawiera tej usługi. Composer wymaga `^2.3.3`. Używane API plików i buildera są dostępne w **sGallery 1.5.0**; opcjonalna polityka jest rejestrowana tylko wtedy, gdy istnieje usługa dostępu. Dowody dla deklaracji wraz z tagami i commitami, poprawione wersje oraz planowane oznaczenia znajdują się w [version-history.json](https://github.com/Seiger/sCommerce/blob/1.x/docs/version-history.json).

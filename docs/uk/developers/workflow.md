@@ -15,7 +15,7 @@ sidebar_position: 1
 
 ## Встановлення
 
-Виконуйте команди у встановленому проєкті Evolution CMS. Перед заміною локальних перевизначень перевіряйте опубліковані файли; не застосовуйте --force без потреби.
+Виконуйте команди у встановленому проєкті Evolution CMS. Перед заміною локальних перевизначень перевіряйте опубліковані файли; не застосовуйте `--force` без потреби.
 
 ```bash
 cd core
@@ -26,7 +26,7 @@ php artisan migrate
 
 ## Product
 
-Використовуйте сервіс відповідної операції: sCommerce для каталогу, sCart для кошика, sCheckout для оформлення. getProduct приймає числовий ID; getProducts — список ID або запит, а не масив параметрів фільтрації. Тексти товару зберігаються через texts(), прив’язки категорій — через categories(), значення атрибутів — attrValues, опубліковані відгуки — activeReviews. Аксесор category повертає ID, а не модель категорії.
+Для каталогу використовуйте `sCommerce`, для кошика — `sCart`, для оформлення — `sCheckout`. Метод `getProduct` приймає числовий ID. У `getProducts` передавайте ID або запит замість масиву фільтрів. Тексти товару доступні через `texts()`, прив’язки категорій через `categories()`, значення атрибутів через `attrValues`, опубліковані відгуки через `activeReviews`. Аксесор `category` повертає ID.
 
 ```php
 use Illuminate\Support\Facades\DB;
@@ -77,7 +77,7 @@ if ($product->id) {
 $miniCart = sCart::getMiniCart();
 ```
 
-Пакет надає обробники data-sc-buy, data-sc-remove, data-sc-fast-buy та data-sc-quantity. Поле кількості розміщуйте поряд із кнопкою купівлі, як очікує скрипт. Призначайте callbacks після завантаження скриптів пакета. Сумісність зі старими CustomEvent позначена deprecated.
+Пакет обробляє `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` та `data-sc-quantity`. Розмістіть поле кількості поруч із кнопкою купівлі, щоб скрипт знайшов його. Реєструйте обробники після завантаження скриптів пакета. Підтримка старого механізму `CustomEvent` застаріла.
 
 ```javascript
 sCommerce.onAddedToCart = (data) => console.log(data);
@@ -91,8 +91,8 @@ sCommerce.onWishlist = (data) => console.log(data);
 
 - [Основна й додаткові категорії](../admin/products.md)
 - [CSV-імпорт та експорт](../admin/import-export.md)
-- [Events](./events.md)
-- [Payment](./payments/index.md)
+- [Події](./events.md)
+- [Оплата](./payments/index.md)
 - [API / sApi](./api.md)
 
 sApi та окремий пакет sCommerce API описані в посібнику інтеграції API. Авторизацію й профіль клієнта, зовнішні платіжні шлюзи та провайдерів доставки додає проєкт або інтеграційні пакети.

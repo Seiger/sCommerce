@@ -12,10 +12,10 @@ sCommerce provides a product catalog, cart, checkout and order management for Ev
 ## Screenshots
 
 ![Dashboard](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
-![List of Orders](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
-![List of Products](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
-![Products by Category](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
-![sCommerce Settings block](https://github.com/user-attachments/assets/3c2283bf-a2b8-4af1-a01b-97e88b0ecc21)
+![List of orders](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![List of products](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
+![Products by category](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
+![sCommerce settings](https://github.com/user-attachments/assets/3c2283bf-a2b8-4af1-a01b-97e88b0ecc21)
 
 ## Current capabilities
 
@@ -50,7 +50,7 @@ Use the API integration guide for sApi and the separate sCommerce API package. C
 
 ## Installation
 
-Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use --force indiscriminately.
+Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use `--force` indiscriminately.
 
 ```bash
 cd core
@@ -64,7 +64,9 @@ php artisan migrate
 - [Getting started](./getting-started.md)
 - [Admin guide](./admin/index.md)
 - [Developer guide](./developers/index.md)
+- [Checkout validation events](developers/events.md#scommercecheckoutvalidationrules)
 - [API / sApi](./developers/api.md)
 - [CSV import and export](./admin/import-export.md)
+- [Product weight and dimensions](./attributes/physical-properties.md)
 
 License: GPL-3.0-or-later. Developed and maintained by [Seiger IT](https://seigerit.com/).

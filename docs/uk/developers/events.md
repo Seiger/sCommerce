@@ -38,31 +38,16 @@ Event::listen('evolution.sCommerceAfterProductDuplicate', function($params) {
 });
 ```
 
-### sCommerceAfterProductDelete
+## Реєстрація слухача
+
+Зареєструйте плагін у проєкті до виклику події. Подія збереження товару передає `product` і `text`. Для змін кошика використовуйте `sCommerce.onAddedToCart` та `sCommerce.onRemovedFromCart` у браузері. Для обробки замовлень на сервері слухайте `sCommerce.OrderCreated` та `sCommerce.OrderUpdated`.
 
 ```php
-Event::listen('evolution.sCommerceAfterProductDelete', function($params) {
-    dd($params);
-});
-```
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 
-## Події кошика
-
-### sCommerceAfterAddToCart
-
-```php
-Event::listen('evolution.sCommerceAfterAddToCart', function($params) {
-    // $params містить інформацію про доданий товар
-    dd($params);
-});
-```
-
-### sCommerceAfterRemoveFromCart
-
-```php
-Event::listen('evolution.sCommerceAfterRemoveFromCart', function($params) {
-    // $params містить інформацію про видалений товар
-    dd($params);
+Event::listen('evolution.sCommerceAfterProductSave', static function (array $params) {
+    Log::info('Product saved', ['product_id' => $params['product']->id]);
 });
 ```
 
@@ -306,73 +291,6 @@ Listener може повернути числову ціну або масив �
 - `oldPriceAsFloat`
 
 Якщо форматовані `price` або `oldPrice` не передані, sCommerce сформатує їх із числових значень.
-
-## Події замовлень
-
-### sCommerceAfterOrderCreate
-
-```php
-Event::listen('evolution.sCommerceAfterOrderCreate', function($params) {
-    // $params містить інформацію про створене замовлення
-    dd($params);
-});
-```
-
-### sCommerceAfterOrderUpdate
-
-```php
-Event::listen('evolution.sCommerceAfterOrderUpdate', function($params) {
-    // $params містить інформацію про оновлене замовлення
-    dd($params);
-});
-```
-
-## Приклад використання
-
-### Створення плагіну для обробки подій:
-
-```php
-<?php
-// Файл: core/custom/packages/main/plugins/sCommerceEvents.php
-
-use Illuminate\Support\Facades\Event;
-
-// Обробка збереження товару
-Event::listen('evolution.sCommerceAfterProductSave', function($params) {
-    $product = $params['product'] ?? null;
-    if ($product) {
-        // Логування збереження товару
-        Log::info('Товар збережено', ['product_id' => $product->id]);
-        
-        // Додаткова обробка (наприклад, оновлення індексу пошуку)
-        // SearchIndex::update($product);
-    }
-});
-
-// Обробка додавання товару в кошик
-Event::listen('evolution.sCommerceAfterAddToCart', function($params) {
-    $productId = $params['product_id'] ?? null;
-    $quantity = $params['quantity'] ?? 1;
-    
-    if ($productId) {
-        // Відправка аналітики
-        Analytics::track('add_to_cart', [
-            'product_id' => $productId,
-            'quantity' => $quantity
-        ]);
-    }
-});
-```
-
-### Реєстрація плагіну:
-
-Додайте файл до списку плагінів у конфігурації Evolution CMS або зареєструйте його в `core/custom/config/app.php`:
-
-```php
-'plugins' => [
-    'sCommerceEvents' => MODX_BASE_PATH . 'core/custom/packages/main/plugins/sCommerceEvents.php',
-],
-```
 
 ## Доменні події замовлень
 

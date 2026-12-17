@@ -6,120 +6,13 @@ Wenn sPricing verfügbar ist, erhält es den Kontext des aktuellen Benutzers. An
 
 Gecachte Produkt- und Seitendaten bleiben benutzerneutral. Der Resolver wendet den Preis des aktuellen Benutzers erst in der Anfrage an, damit der gemeinsame Cache keinen Kundenpreis weitergibt.
 
-## Manager-Modul
+## Manager-Tabs sicher wiederherstellen
 
-`sCommerce::moduleUrl()` liefert den Pfad ohne CSRF-Token. Der Webserver muss `<manager>/modules/<id>` an `<manager>/index.php` weiterleiten. Integrierte Ansichten verwenden GET. Änderungen und externe Seiten erfordern POST mit `_token` im Anfragetext oder `X-CSRF-TOKEN` im Header. Öffnen Sie externe Tabs über `sCommerce::tabRender()`.
+`sCommerce::moduleUrl()` gibt den Modulpfad ohne CSRF-Token zurück. Für absolute Links in E-Mail verwenden Sie `\Seiger\sCommerce\Services\ManagerUrl::base(true)`. Der Webserver muss `<manager>/modules/<id>` auf `<manager>/index.php` führen.
 
-## CSV-Uploads
+Öffnen Sie nach dem Upgrade das Modul aus dem Menü und ersetzen Sie Lesezeichen mit `a=112`. Bei der Wiederherstellung einer Registerkarte entfernt sCommerce die `_token` des Managers aus seinem URL. Tabs von Drittanbietern manuell wieder öffnen, weil der Manager POST Anfragen nicht wiederholt.
 
-CSV-Import benötigt sTask 2.3.3 oder neuer. Neue CSV-Dateien liegen in `storage/uploads`.
-`storage/stask/uploads` ist für Uploads deprecated, bleibt aber für ausdrücklich
-registrierte Altdateien erlaubt. Andere Worker wechseln unabhängig davon.
-Übergeben Sie die `upload_id` der Upload-Antwort an die Aktion `import`.
-Sie gehört dem angemeldeten Manager, Worker und genau einer Aufgabe. Pfade und
-`filename` autorisieren keinen Import. Start und Upload erfordern Manager-Anmeldung
-und `stask`-Berechtigung. Nicht registrierte Altdateien erneut hochladen oder mit
-vertrauenswürdigem Servercode über `TaskUploadStorage::register()` übernehmen.
-
-```php
-$task = $worker->createTask('import', ['upload_id' => $uploadResponse['upload_id']]);
-```
-
-Upload-Nachweise gelten sieben Tage. Nur reguläre CSV-Dateien aus den beiden
-Verzeichnissen sind erlaubt. Symlinks und veränderte Inhalte werden abgelehnt.
-Der Worker liest den geprüften offenen Stream. Beide Pakete gemeinsam aktualisieren.
-
-sTask akzeptiert Uploads bis 100 MiB. Dateien über 50 MiB oder mit mehr als
-1.000.000 Datensätzen vor dem Import in sCommerce aufteilen. Zeilenumbrüche
-in Anführungszeichen zählen zum selben Datensatz. Die Optionen werden vor dem
-Einreihen und erneut beim Start geprüft.
-
-- Beide Aktionen erlauben für `delimiter` ein druckbares ASCII-Zeichen oder einen
-  Tabulator (Standard `;`), für `enclosure` ein sichtbares ASCII-Zeichen (Standard `"`)
-  und für `escape` einen Backslash (Standard) oder eine leere Zeichenfolge.
-  Die Zeichen müssen unterschiedlich sein.
-- Für `import` die `upload_id` angeben. `batch_size` ist eine ganze Zahl von
-  1 bis 1000 (Standard 100). `use_temp_table` deaktiviert lassen.
-- Für `export` ist `add_bom` standardmäßig aktiv. Boolesche Optionen akzeptieren
-  `true`, `false`, `1`, `0` oder die entsprechenden Zeichenfolgen.
-
-## CSRF bei Storefront-Anfragen
-
-POST-Anfragen an `scommerce/add-to-cart`, `remove-from-cart`, `set-order-data`,
-`process-order`, `pay-order/{method?}`, `quick-order`, `wishlist`, `vat-display`
-und `container-exchange` benötigen das aktuelle CSRF-Token der Evo-Sitzung.
-Das gilt für Gäste und angemeldete Kunden, mit und ohne URL-Suffix.
-Die getrennten Integrationsrouten `/api/v1/*` behalten ihre eigene Authentifizierung.
-
-Senden Sie `csrf_token()` als `_token` im Formular-/JSON-Body oder im Header
-`X-CSRF-TOKEN`, zusammen mit dem Sitzungscookie. Ein Token im Body hat Vorrang.
-Query-Parameter, ein Cookie nur mit einem Token und `X-Requested-With` genügen nicht.
-Fehlende oder ungültige Token führen vor dem Handler zu JSON mit HTTP `403`,
-`success: false` und `error_code: csrf_token_mismatch`. Nach einem Tokenwechsel
-die Seite neu laden; abgelehnte Vorgänge nicht automatisch wiederholen.
-
-```blade
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<form method="post" action="{{ route('sCommerce.processOrder') }}">
-    @csrf
-    <button type="submit">Bestellung abschicken</button>
-</form>
-```
-
-```javascript
-fetch('/scommerce/set-order-data', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-    },
-    body: JSON.stringify({email: 'customer@example.com'})
-});
-```
-
-Die Warenkorbskripte und `callApi()` verwenden das Meta-Token oder das im
-Blade-Template gerenderte Token. HTML und Skripte mit Token pro Sitzung rendern
-und vom gemeinsamen Seiten-/CDN-Cache ausschließen. Eigene Checkout-Formulare
-und Skripte müssen das Token ebenfalls senden. `payment-callback/*` verwendet
-diese Browser-Middleware nicht; die Zahlungsmethode authentifiziert den Callback.
-
-## Erneute Zahlung einer gespeicherten Bestellung
-
-`POST /scommerce/pay-order/{method?}` benötigt ein CSRF-Token und `order`, den
-undurchsichtigen Bestellschlüssel statt der numerischen Datenbank-ID.
-Kontobestellungen erfordern die Web-Sitzung ihres Eigentümers; bei Gastbestellungen
-berechtigt der geheime Bestellschlüssel. Unbekannte oder fremde Bestellungen
-werden vor dem Zahlungsaufruf mit `404` abgewiesen. Die Methode muss exakt mit
-`payment_info.method` übereinstimmen, einschließlich der konfigurierten Instanz.
-
-Der Zahlungsanbieter erhält gespeicherte Beträge, Produkte, Währung, Kundendaten
-und den gespeicherten Test-/Live-Kontext. Client-Felder überschreiben diese Daten
-nicht. Bezahlte, erstattete, strittige oder noch zu prüfende Zahlungen starten
-keinen neuen Einzug. Teilzahlungen benötigen `InstallmentPaymentMethodInterface`
-und den im Ledger berechneten Restbetrag. Unbekannte Legacy-Teilbeträge erfordern
-einen Abgleich. Ablehnungscodes `404`/`409`/`422` und Anbieterfehler `503` bleiben
-im HTTP-Status erhalten; Fehlerantworten enthalten keine internen Zahlungslinks.
-Das Gateway muss seine Versuche sperren, erneut prüfen und vor der externen
-Erstellung dauerhaft reservieren oder dokumentierte Anbieter-Idempotenz nutzen.
-
-## Zahlungsanzeige auf der Bestätigungsseite
-
-`payButton()` lädt gespeicherte Daten neu. IDs, Schlüssel und Arrays sind nur
-Suchhinweise. Kontobestellungen erfordern ihren Web-Eigentümer; eine Manager-Sitzung
-allein reicht nicht. Gäste benötigen den tatsächlichen `order`-Schlüssel im Request
-oder einen Beleg ihrer Checkout-Sitzung. Ein vom Controller geladenes Array erteilt
-kein Zugriffsrecht. Checkout und Schnellbestellung speichern höchstens 20 aktuelle
-Schlüssel-Hashes; die Anzeige liest diese nur. Ein ausdrücklich falscher Schlüssel
-wird auch mit vorhandenem Sitzungsbeleg abgewiesen.
-
-Bezahlte, erstattete oder strittige Zahlungen zeigen keine Zahlungsaktion.
-Betrag und Währung stammen aus der Bestellung bzw. dem Ledger. Die Anzeige darf
-keinen Zahlungs-API-Aufruf, Callback, Redirect oder Finanzschreibzugriff auslösen.
-Eigene Gateways verwenden `PaymentView::order()` und `PaymentView::data()`.
-Controller müssen Bestelldetails zusätzlich vor deren Ausgabe autorisieren;
-Zahlungslinks und CSRF-Fragmente dürfen nicht besucherübergreifend gecacht werden.
-
+Eingebaute Ansichten verwenden GET. Third-Party-Seiten und schreibt erfordern POST mit `_token` im Körper oder der `X-CSRF-TOKEN` Header. Verwenden Sie `sCommerce::tabRender()` für benutzerdefinierte Tabs. Überprüfen Sie die Benutzerberechtigungen im Handler und leiten Sie nach dem Speichern zu einer integrierten Ansicht um.
 
 ## Berechtigungen für Manager-Aktionen
 
@@ -134,7 +27,7 @@ Zahlungslinks und CSRF-Fragmente dürfen nicht besucherübergreifend gecacht wer
 
 Führen Sie die Paketmigrationen mit `php artisan migrate` im CMS-Core aus. Nur Administratorrolle 1 erhält die sechs neuen Berechtigungen automatisch. Weisen Sie anderen Rollen die benötigten Rechte ausdrücklich zu und melden Sie sich danach im Manager erneut an.
 
-Jede Aktion erfordert eine bestätigte Manager-Sitzung und `exec_module`. Bestehende Bestellungen, Katalog und Bewertungen bleiben lesbar; Schreibschaltflächen folgen dem jeweiligen Aktionsrecht. Konfigurationsansichten benötigen das Verwaltungsrecht. Bestellungen löschen und globale Einstellungen erfordern weiterhin `settings`. Finanzaktionen behalten die vorhandenen capture/refund/cancel/record-Rechte. Manuelle Zahlungsstatusänderungen erfordern record sowie refund/capture für betroffene Rückerstattungs-/Autorisierungszustände und cancel beim Zurücksetzen oder Ablehnen; alter und neuer Zustand werden geprüft.
+Jede Aktion erfordert eine bestätigte Manager-Sitzung und `exec_module`. Bestehende Bestellungen, Katalog und Bewertungen bleiben lesbar; Schreibschaltflächen folgen dem jeweiligen Aktionsrecht. Konfigurationsansichten benötigen das Verwaltungsrecht. Bestellungen löschen und globale Einstellungen erfordern weiterhin `settings`. Finanzaktionen behalten die vorhandenen capture/refund/cancel/record-Rechte. Manuelle Zahlungsstatusänderungen erfordern `scommerce_payment_record` sowie refund/capture für betroffene Rückerstattungs-/Autorisierungszustände und cancel beim Zurücksetzen oder Ablehnen; alter und neuer Zustand werden geprüft.
 
 Änderungen benötigen einen tatsächlichen POST mit CSRF-Token im Body oder im Header `X-CSRF-TOKEN`; ein Token nur in der URL genügt nicht. Aktualisieren Sie eigene Lösch-/Duplikatlinks und Formulare entsprechend. Verbindungstests verwenden ebenfalls POST. Die Zahlungs-/Versandliste registriert beim Lesen keine Methoden mehr: Verwenden Sie **Verfügbare Methoden registrieren**.
 
@@ -150,6 +43,8 @@ Die Bewertung ist eine ganze Zahl von 1 bis 5, die Sichtbarkeit 0/1. Name, Titel
 Neue Bewertungen erhalten `user=0`, Serverzeitstempel und Sprache `base`; Antworten erben die Sprache der geprüften übergeordneten Bewertung. Bestehende Autoren, Sprachen und Erstellungsdaten bleiben erhalten. Das Datum im Formular ist schreibgeschützt. Ein Foto kann beibehalten oder entfernt werden; neue Pfade/URLs sind nicht erlaubt. Das Leeren löscht nur die Referenz.
 
 Validierung erfolgt vor Schreibzugriffen. Bewertung und Stimmenänderung werden gemeinsam unter Zeilensperren gespeichert oder zurückgerollt. Textänderungen und wiederholtes Speichern erzeugen keine weiteren Stimmen. Cache-Invalidierung erfolgt nach Commit im normalen CMS-Bootstrap. Keine neue Migration oder Composer-Abhängigkeit ist erforderlich; eigene Formulare müssen denselben Feldvertrag einhalten.
+
+Das Feld `image` darf nur unverändert bleiben oder geleert werden.
 
 ## Produktsuche und Relevanzbewertung
 
@@ -211,11 +106,9 @@ Standard- und Schnellbestellung geben den vorhandenen Schlüssel `sCommerce::ord
 
 Filteroptionen, Auswahl und SQL verwenden den vollständigen Zahlungswert `key` aus `getIdentifier()` (Name plus Kennung bei BasePaymentMethod); Instanzen mit gleichem Namen bleiben getrennt. Anbietereinstellungen können `key` in `getPayments()` oder `getPayment()` nicht überschreiben. Neue URLs nutzen `payment_method[]=card_A&payment_method[]=card_B` für unveränderte Werte; alte einzelne Schlüssel und CSV-URLs integrierter Methoden wie `payment_method=cash,bank_invoice` bleiben gültig. Ein Basisname wählt keine beliebigen Instanzen aus. Änderungen/Zurücksetzen erhalten andere Filter und setzen die Paginierung zurück. Gespeicherte Schlüssel behalten ihr Format; keine Migration erforderlich. Tests und Grenzen: `tests/standalone/README.order-payment-filter.md`.
 
-
 ## Produktvorschaubilder im Manager
 
 Beide Top-products-Ansichten im Dashboard und die Produktliste verwenden `ManagerProductImage::url()`. Lokale Titelbilder und externe Rasterbilder behalten die Skalierung und Platzhalter von sGallery. HTTP(S)-SVG-URLs bleiben externe img-Quellen einschließlich ihrer Abfrageparameter. Damit entfällt das mit sGallery 1.5.2 reproduzierte fehlerhafte Voranstellen der Website-URL. Blade maskiert das URL-Attribut. Eine Migration ist nicht erforderlich. Prüfungen für Stammverzeichnis und Unterverzeichnis, die echte sGallery/GD-Verarbeitung und PHP 8.4/8.5/8.6 sowie deren Grenzen: `tests/standalone/README.manager-product-images.md`.
-
 
 ## Versionsangaben für APIs
 
@@ -225,4 +118,4 @@ Der letzte am 10. Dezember 2026 geprüfte Release-Tag ist **1.4.2** (`242cf995`)
 
 Das Team plant die Entfernung drei Minor-Versionen nach der Ankündigung der Veraltung. `@todo [remove@1.5] Remove in sCommerce v1.5` ist ein vereinbarter Entfernungstermin. Explizite `@deprecated`-Versionen und Entfernungstermine bleiben erhalten. Das erste Auftreten eines Kommentars in Git bestimmt nicht das vereinbarte Ankündigungsdatum.
 
-CSV-Uploads benötigen **sTask ab 2.3.3** mit `TaskUploadStorage` und serverseitigen Upload-Nachweisen; 2.3.2 enthält diesen Dienst nicht. Composer verlangt `^2.3.3`. Die verwendeten Datei- und Builder-APIs sind in **sGallery 1.5.0** enthalten; die optionale Zugriffsrichtlinie wird nur bei vorhandenem Zugriffsdienst registriert. Belege je Deklaration mit Tags und Commits, korrigierte Versionen und geplante Angaben stehen in [version-history.json](../version-history.json).
+CSV-Uploads benötigen **sTask ab 2.3.3** mit `TaskUploadStorage` und serverseitigen Upload-Nachweisen; 2.3.2 enthält diesen Dienst nicht. Composer verlangt `^2.3.3`. Die verwendeten Datei- und Builder-APIs sind in **sGallery 1.5.0** enthalten; die optionale Zugriffsrichtlinie wird nur bei vorhandenem Zugriffsdienst registriert. Belege je Deklaration mit Tags und Commits, korrigierte Versionen und geplante Angaben stehen in [version-history.json](https://github.com/Seiger/sCommerce/blob/1.x/docs/version-history.json).

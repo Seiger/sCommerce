@@ -14,44 +14,16 @@ sidebar_position: 7
 `core/custom/config/seiger/settings/sCommerce.php`. Збереження налаштувань через
 manager більше не записує застарілий ключ `scom_catalog_root` у `system_settings`.
 
-### Приклад використання:
+### Вибір кореня каталогу
+
+У **Commerce → Налаштування** вкажіть ID активної категорії в полі **Корінь каталогу** й збережіть. Прив’яжіть товари до цієї категорії або її підкатегорій. Зміна кореня може вплинути на те, які товари з’являються на сайті.
 
 ```php
-// Отримання ID кореневої категорії
 $catalogRoot = sCommerce::config('basic.catalog_root');
-
-// Використання в контролері
-class CategoryController extends BaseController
-{
-    public function render()
-    {
-        parent::render();
-        
-        $catalogRoot = sCommerce::config('basic.catalog_root');
-        $this->data['catalogRoot'] = $catalogRoot;
-        
-        // Отримання всіх товарів каталогу
-        $products = sCommerce::getCategoryProducts($catalogRoot);
-    }
-}
+$products = sCommerce::getCategoryProducts(24, $catalogRoot);
 ```
 
-### Налаштування через адмін-панель:
-
-1. Перейдіть до **Панель адміністратора -> Модулі -> Commerce -> Налаштування**
-2. Знайдіть поле "Catalog root"
-3. Введіть ID сторінки, яка буде кореневою категорією
-4. Збережіть налаштування
-
-### Важливі зауваження:
-
-- Коренева категорія повинна існувати та бути активною
-- Всі товари каталогу повинні бути пов'язані з цією категорією або її підкатегоріями
-- Зміна кореневої категорії може вплинути на відображення товарів на сайті
-
-## Інші налаштування
-
-### Збереження через manager
+## Збереження через менеджер
 
 `sCommerceController::updateFileConfigs()` і `updateCurrenciesConfigs()` зберігають
 PHP-масиви у `core/custom/config/seiger/settings/sCommerce.php` та
@@ -67,26 +39,21 @@ PHP-масиви у `core/custom/config/seiger/settings/sCommerce.php` та
 права `0640`; суворіші наявні права читання/запису зберігаються. Цільові symlink
 не підтримуються.
 
-### Базова конфігурація:
+### Читання налаштувань
 
 ```php
-// Отримання всіх базових налаштувань
 $basicConfig = sCommerce::config('basic');
-
-// Окремі налаштування
 $catalogRoot = sCommerce::config('basic.catalog_root');
 $friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
 ```
 
-### Приклад повної конфігурації:
+### Приклад конфігурації
 
 ```php
 return [
     'basic' => [
-        'catalog_root' => 10,           // ID кореневої категорії
-        'friendlyUrlSuffix' => '.html', // Суфікс для дружніх URL
-        // інші налаштування...
+        'catalog_root' => 10,
+        'friendlyUrlSuffix' => '.html',
     ],
-    // інші секції налаштувань...
 ];
 ```

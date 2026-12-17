@@ -1,22 +1,22 @@
 ---
 id: methods
-title: Методы
+title: Методи
 sidebar_position: 11
 ---
 
-## Базовая функциональность
+## Базова функціональність
 
 ### getProduct
 
-Получает товар на основе заданного ID и языка.
+Отримує товар на основі заданого ID та мови.
 
 ```php
-$product = sCommerce::getProduct(1, 'ru');
+$product = sCommerce::getProduct(1, 'uk');
 ```
 
 ### getProductByAlias
 
-Получает товар по его алиасу.
+Отримує товар за його аліасом.
 
 ```php
 $product = sCommerce::getProductByAlias('my-product-alias');
@@ -24,17 +24,17 @@ $product = sCommerce::getProductByAlias('my-product-alias');
 
 ### getCategoryProducts
 
-Получает товары, принадлежащие к определенной категории.
+Отримує товари, що належать до певної категорії.
 
 ```php
-$products = sCommerce::getCategoryProducts(10, 'ru', 5);
+$products = sCommerce::getCategoryProducts(5, 10, 'uk');
 ```
 
-## Техническая функциональность
+## Технічна функціональність
 
 ### documentListing
 
-Получает список товаров из кеша или устанавливает его, если не найдено.
+Отримує список товарів з кешу або встановлює його, якщо не знайдено.
 
 ```php
 $listing = sCommerce::documentListing();
@@ -50,30 +50,30 @@ $url = sCommerce::moduleUrl();
 
 ### config
 
-Получает значение из конфигурационного файла на основе заданного ключа.
+Отримує значення з конфігураційного файлу на основі заданого ключа.
 
 ```php
 $catalogRoot = sCommerce::config('basic.catalog_root');
 $friendlyUrlSuffix = sCommerce::config('basic.friendlyUrlSuffix');
 ```
 
-## Дополнительные методы
+## Додаткові методи
 
 ### getTreeActiveCategories
 
-Рекурсивно получает дерево категорий с подкатегориями. Автоматически применяет текущий язык, если установлен **sLang**, и может загружать TV.
+Рекурсивно отримує дерево категорій з підкатегоріями. Автоматично застосовує поточну мову, якщо встановлено **sLang**, і може завантажувати TV.
 
 ```php
 $category = sCommerce::getTreeActiveCategories(10, 5, ['menu_main', 'menu_footer']);
 ```
 
-- Первый аргумент — идентификатор категории.
-- Второй аргумент — глубина (опционально, по умолчанию `10`).
-- Третий аргумент — массив TV (опционально). Требует **sLang**, чтобы заполнить переведённые значения.
+- Перший аргумент — ідентифікатор категорії.
+- Другий аргумент — глибина (опційно, типово `10`).
+- Третій аргумент — масив TV (опційно). Потребує **sLang**, щоб заповнити перекладені значення.
 
 ### getCurrencies
 
-Получает список всех доступных валют.
+Отримує список всіх доступних валют.
 
 ```php
 $currencies = sCommerce::getCurrencies();
@@ -81,15 +81,15 @@ $currencies = sCommerce::getCurrencies();
 
 ### tabRender
 
-Рендерит вкладку для административной панели.
+Рендерить вкладку для адміністративної панелі.
 
 ```php
 $view = sCommerce::tabRender('mypage', 'template', $data, 'Title', 'icon', 'help');
 ```
 
-## Примеры использования
+## Приклади використання
 
-### Получение товаров категории:
+### Отримання товарів категорії:
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -99,31 +99,33 @@ class ProductController extends BaseController
     public function index()
     {
         $categoryId = evo()->documentIdentifier;
-        $products = sCommerce::getCategoryProducts($categoryId, 'ru', 10);
-        
+        $products = sCommerce::getCategoryProducts(10, $categoryId, 'uk');
+
         return view('products.index', compact('products'));
     }
 }
 ```
 
-### Работа с конфигурацией:
+### Робота з конфігурацією
+
+Другий аргумент `config()` задає запасне значення. Виклик не змінює налаштувань.
 
 ```php
-// Получение настроек
+// Отримання налаштувань
 $catalogRoot = sCommerce::config('basic.catalog_root');
 $mainCurrency = sCommerce::config('currencies.main', 'USD');
 
-// Установка настроек
-sCommerce::config('basic.friendlyUrlSuffix', '.html');
+// Читання зі значенням за замовчуванням
+$suffix = sCommerce::config('basic.friendlyUrlSuffix', '.html');
 ```
 
-### Работа с валютами:
+### Робота з валютами:
 
 ```php
-// Получение списка валют
+// Отримання списку валют
 $currencies = sCommerce::getCurrencies();
 
-// Получение конкретной валюты
+// Отримання конкретної валюти
 $usd = $currencies->firstWhere('alpha', 'USD');
 echo $usd['name']; // United States Dollar
 ```

@@ -1,8 +1,7 @@
 ---
-layout: page
+id: events
 title: Events
-description: sCommerce Events list
-permalink: /events/
+sidebar_position: 9
 ---
 
 > Version 1.5.0 is planned and unreleased. See the [API release policy](../developer-guide.md).
@@ -11,7 +10,7 @@ Evo's events provide a simple observer pattern implementation, allowing you to s
 for various events that occur within your application. Using events, it is convenient to manage
 additional sCommerce parameters. Below is a list of reserved events.
 
-## Enhancement of interface management capabilities
+## Manager interface
 
 ### sCommerceManagerAddTabEvent
 
@@ -36,6 +35,19 @@ Event::listen('evolution.sCommerceAfterProductSave', function($params) {
 ```php
 Event::listen('evolution.sCommerceAfterProductDuplicate', function($params) {
     dd($params);
+});
+```
+
+## Register a listener
+
+Register the plugin in the project before the event fires. The product save event provides `product` and `text`. For cart changes use `sCommerce.onAddedToCart` and `sCommerce.onRemovedFromCart` in the browser. Listen for `sCommerce.OrderCreated` and `sCommerce.OrderUpdated` on the server to handle orders.
+
+```php
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+
+Event::listen('evolution.sCommerceAfterProductSave', static function (array $params) {
+    Log::info('Product saved', ['product_id' => $params['product']->id]);
 });
 ```
 
@@ -525,7 +537,7 @@ Event::listen('sCommerce.ResolveCheckoutContext', function (array $payload) {
 });
 ```
 
-The resolved context is stored once in `s_orders.meta.integration` and never changes afterwards, whatever later writes, logouts or role changes happen. Read it with `CheckoutContext::of($order)`; orders without a stored context are live.
+The resolved context is stored once in `s_orders.meta.integration` and never changes afterwards, whatever later writes, logouts or role changes happen. Read it with `CheckoutContext::of($order)`; orders without a stored context are `live`.
 
 - Payment methods receive it as `checkout_context` in `processPayment()`, from checkout and from pay links that send `order`, whoever opens the link. Choose sandbox or live credentials from it, never from the current user.
 - A test order sends its order e-mails only to `testRecipients` (none when empty), never to the shop or the customer.

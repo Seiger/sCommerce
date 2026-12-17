@@ -1,19 +1,19 @@
 ---
 id: integration
-title: Интеграция
+title: Інтеграція
 sidebar_position: 6
 ---
 
-Интегрируйте возможности sCommerce в ваш код, используя приведенные ниже примеры.
+Інтегруйте можливості sCommerce у ваш код, використовуючи наведені нижче приклади.
 
-## Дерево подкатегорий
+## Дерево підкатегорій
 
-Для получения нужной категории вместе с подкатегориями используйте метод для рекурсивного
-построения дерева категорий `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)`.
+Для отримання потрібної категорії разом з підкатегоріями використовуйте метод для рекурсивної
+побудови дерева категорій `sCommerce::getTreeActiveCategories(evo()->documentIdentifier, 10)`.
 
-Этот метод вернет искомую категорию вместе с рекурсивно построенными подкатегориями.
-Глубина вложенности зависит от параметра `$dept` (по умолчанию 10). Если установлен пакет **sLang**,
-текущая локаль применяется автоматически, а третьим аргументом можно передать список TV.
+Цей метод поверне шукану категорію разом з рекурсивно побудованими підкатегоріями.
+Глибина вкладеності залежить від параметра `$dept` (типово 10). Якщо встановлено пакет **sLang**,
+автоматично застосовується поточна локаль, а третім аргументом можна передати перелік TV.
 
 ```php
  Seiger\sCommerce\Models\sCategory {#1902 ▼
@@ -46,7 +46,7 @@ sidebar_position: 6
 }
 ```
 
-#### Вызов метода getTreeActiveCategories()
+#### Виклик методу getTreeActiveCategories()
 
 ```php
 namespace EvolutionCMS\Main\Controllers;
@@ -62,26 +62,26 @@ class CategoryController extends BaseController
         $this->data['category'] = sCommerce::getTreeActiveCategories(
             evo()->documentIdentifier,
             10,
-            ['menu_main', 'menu_footer'] // опциональный список TV
+            ['menu_main', 'menu_footer'] // опційно: перелік TV
         );
         ...
     }
 }
 ```
 
-#### Аргументы метода getTreeActiveCategories()
+#### Аргументи методу getTreeActiveCategories()
 
-Из приведенного выше примера:
+З наведеного вище прикладу:
 
-`evo()->documentIdentifier` - ID категории, для которой нужно получить данные. Тип number integer.
+`evo()->documentIdentifier` - ID категорії, для якої потрібно отримати дані. Тип number integer.
 
-`10` - Глубина вложенности для получения подкатегорий. Тип number integer. Типично 10.
+`10` - Глибина вкладеності для отримання підкатегорій. Тип number integer. Типово 10.
 
-`['menu_main', 'menu_footer']` *(опционально)* – Массив названий TV, которые нужно добавить к каждой категории (работает, если установлен **sLang**). По умолчанию пустой массив.
+`['menu_main', 'menu_footer']` *(опційно)* – Масив із назвами TV, які потрібно додати до кожної категорії (працює, якщо встановлено **sLang**). Типово порожній масив.
 
-#### Применение результата вызова getTreeActiveCategories()
+#### Застосування результату виклику getTreeActiveCategories()
 
-Ниже приведен пример использования результата вызова метода getTreeActiveCategories() в Blade шаблоне.
+Нижче наведено приклад використання результату виклику методу getTreeActiveCategories() в Blade шаблоні.
 
 ```php
 ...
@@ -99,9 +99,9 @@ class CategoryController extends BaseController
 @endif
 ```
 
-## Товары по категории
+## Товари за категорією
 
-Для получения всех товаров, связанных с текущей категорией, достаточно вызвать связанные модели товаров
+Для отримання всіх товарів, пов'язаних з поточною категорією, достатньо викликати пов'язані моделі товарів
 так:
 
 ```php
@@ -109,16 +109,16 @@ class CategoryController extends BaseController
 use Seiger\sCommerce\Models\sCategory;
 ...
 $category = sCategory::find(evo()->documentIdentifier);
-$products = $category->products()->count(); // Количество товаров
-$products = $category->products; // Список товаров
+$products = $category->products()->count(); // Кількість товарів
+$products = $category->products; // Список товарів
 ```
 
-## Товары категории и подкатегории
+## Товари категорії та підкатегорії
 
-Для отображения всех товаров корневой категории и её связанных подкатегорий,
-нужно использовать метод `getCategoryProducts()`.
+Для відображення всіх товарів кореневої категорії та її пов'язаних підкатегорій,
+потрібно використовувати метод `getCategoryProducts()`.
 
-#### Вызов метода getCategoryProducts()
+#### Виклик методу getCategoryProducts()
 
 ```php
 namespace EvolutionCMS\Main\Controllers;
@@ -131,77 +131,21 @@ class CategoryController extends BaseController
     {
         parent::render();
         ...
-        $products = sCommerce::getCategoryProducts(evo()->documentIdentifier, 'base', 10);
+        $products = sCommerce::getCategoryProducts(24, evo()->documentIdentifier, 'base', 10);
         ...
     }
 }
 ```
 
-#### Аргументы метода getCategoryProducts()
+#### Аргументи й результат `getCategoryProducts()`
 
-Из приведенного выше примера:
+Аргументи за порядком — кількість товарів на сторінку (типово `1000`), ID категорії (типово поточна), мова (типово поточна) й глибина (типово `10`). Приклад запитує по 24 товари мовою `base`. Метод повертає об’єкт пагінації. Щоб отримати поточну сторінку, використовуйте `$products->items()`, для загальної кількості — `$products->total()`.
 
-Этот метод можно вызвать без аргументов.
-В этом случае будет возвращен список товаров, где корневой категорией будет **текущая категория**.
-Если используется многоязычность, то данные текстовых полей будут представлены **текущим языком**.
-Глубина вложенности подкатегорий будет **10**.
+## Атрибут товару
 
-`evo()->documentIdentifier` - ID корневой категории, для которой нужно получить данные.
-Тип number integer или null. По умолчанию null.
+Ви можете отримати значення атрибута товару, передавши його [ключ](../attributes/index.md#ключ).
 
-`'base'` - Язык для отображения полей товара. Строка кода языка или null. По умолчанию null.
-
-`10` - Глубина вложенности для получения подкатегорий. Тип number integer. По умолчанию 10.
-
-#### Результат вызова getCategoryProducts()
-
-```php
-Illuminate\Database\Eloquent\Collection {#1422 ▼
-  #items: array:3 [▼
-    0 => Seiger\sCommerce\Models\sProduct {#1359 ▼
-      #connection: "default"
-      #table: "s_products"
-      #primaryKey: "id"
-      #keyType: "int"
-      +incrementing: true
-      #with: []
-      #withCount: []
-      +preventsLazyLoading: false
-      #perPage: 15
-      +exists: true
-      +wasRecentlyCreated: false
-      #escapeWhenCastingToString: false
-      #attributes: array:35 [▶]
-      #original: array:35 [▶]
-      #changes: []
-      #casts: []
-      #classCastCache: []
-      #attributeCastCache: []
-      #dateFormat: null
-      #appends: array:2 [▶]
-      #dispatchesEvents: []
-      #observables: []
-      #relations: []
-      #touches: []
-      +timestamps: true
-      +usesUniqueIds: false
-      #hidden: []
-      #visible: []
-      #fillable: []
-      #guarded: array:1 [▶]
-    }
-    1 => Seiger\sCommerce\Models\sProduct {#1421 ▶}
-    2 => Seiger\sCommerce\Models\sProduct {#1370 ▶}
-  ]
-  #escapeWhenCastingToString: false
-}
-```
-
-## Атрибут товара
-
-Вы можете получить значение атрибута товара, передав его [ключ](../attributes/index.md#ключ).
-
-#### Результат вызова attribute()
+#### Результат виклику attribute()
 
 ```php
  Seiger\sCommerce\Models\sAttribute {#1663 ▼
@@ -250,7 +194,7 @@ Illuminate\Database\Eloquent\Collection {#1422 ▼
 }
 ```
 
-#### Пример вызова attribute()
+#### Приклад виклику attribute()
 
 ```php
 <?php namespace EvolutionCMS\Main\Controllers;
@@ -266,16 +210,16 @@ class SCommerceProductController extends BaseController
         $product = evo()->documentObject['product'];
         $brand = $product->attribute('brand');
         dd($brand);
-        
+
         ...
     }
-    
+
     ...
-    
+
 }
 ```
 
-#### Представление атрибута в blade
+#### Представлення атрибута в blade
 
 ```php
 <div class="item-brand">
@@ -285,37 +229,37 @@ class SCommerceProductController extends BaseController
 </div>
 ```
 
-## Снимок строки заказа
+## Знімок рядка замовлення
 
-Начиная с 1.4.0, каждая новая строка заказа (корзина на сайте, быстрый заказ, редактор в менеджере и повторные заказы) хранит свою идентичность в JSON `products` заказа рядом с существующими ключами (`id`, `title`, `price`, `quantity` и другими):
+Починаючи з 1.4.0, кожен новий рядок замовлення (кошик на сайті, швидке замовлення, редактор у менеджері та повторні замовлення) зберігає свою ідентичність у JSON `products` замовлення поруч з наявними ключами (`id`, `title`, `price`, `quantity` та іншими):
 
-| Ключ | Тип | Значение |
+| Ключ | Тип | Значення |
 |---|---|---|
-| `line_key` | string | `"{productId}:{optionId}"`, например `"5:3"`; строки разделённой позиции корзины добавляют ключ части: `"5:0:lot-11"` |
-| `product_id` | int | id товара (совпадает с `id`) |
-| `option_id` | int | id опции корзины; `0` — опции нет |
-| `sku` | string | фактический SKU; равен `product_sku`, если слушатель `sCommerce.ResolveLineIdentity` не задал SKU варианта |
-| `product_sku` | string | собственный SKU товара |
-| `gtin` | string или null | GTIN товара |
-| `unit_price_net`, `tax_rate` | float или null | заготовки для налогов, заполняются только слушателями `sCommerce.ResolveOrderTaxes` |
-| `requires_shipping` | bool | строка доставляется |
-| `tracks_inventory` | bool | строка учитывается в остатках |
-| `retail_excise_rate`, `retail_excise_amount` | float | только в строках с розничным акцизом: его ставка и сумма, включённая в сумму строки, для чека |
-| `deposit_unit`, `exchange_quantity`, `deposit_quantity`, `deposit_amount`, `deposit_returnable`, `deposit_terms`, `deposit_returned_quantity` | mixed | только в строках с залогом за возвратную тару, см. [Залог за возвратную тару](payments/index.md#залог-за-возвратную-тару) |
-| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mixed | только в строках товаров, продаваемых по весу, длине, объёму или количеству; тогда `quantity` указывается в базовых единицах (граммы, миллиметры, миллилитры, штуки). См. [Измеряемые количества](measured-quantities.md#строки-заказа) |
-| `part_key`, `part_label`, `allocation` | string, string, array | только в строках позиции корзины, разделённой слушателем `sCommerce.SplitCartLine`, например по партиям остатков: ключ части, её метка и распределение слушателя. См. [Разделение строк корзины](events.md#разделение-строк-корзины) |
+| `line_key` | string | `"{productId}:{optionId}"`, наприклад `"5:3"`; рядки розділеної позиції кошика додають ключ частини: `"5:0:lot-11"` |
+| `product_id` | int | id товару (збігається з `id`) |
+| `option_id` | int | id опції кошика; `0` — опції немає |
+| `sku` | string | фактичний SKU; дорівнює `product_sku`, якщо слухач `sCommerce.ResolveLineIdentity` не задав SKU варіанта |
+| `product_sku` | string | власний SKU товару |
+| `gtin` | string або null | GTIN товару |
+| `unit_price_net`, `tax_rate` | float або null | заготовки для податків, заповнюються лише слухачами `sCommerce.ResolveOrderTaxes` |
+| `requires_shipping` | bool | рядок доставляється |
+| `tracks_inventory` | bool | рядок враховується в залишках |
+| `retail_excise_rate`, `retail_excise_amount` | float | лише в рядках із роздрібним акцизом: його ставка та сума, включена в суму рядка, для чека |
+| `deposit_unit`, `exchange_quantity`, `deposit_quantity`, `deposit_amount`, `deposit_returnable`, `deposit_terms`, `deposit_returned_quantity` | mixed | лише в рядках із заставною вартістю зворотної тари, див. [Заставна вартість зворотної тари](payments/index.md#заставна-вартість-зворотної-тари) |
+| `measure`, `base_unit`, `price_unit`, `price_per`, `factor`, `quantity_*`, `quantity_label`, `unit_price_label`, `line_weight`, `actual_quantity*` | mixed | лише в рядках товарів, що продаються на вагу, за довжиною, об’ємом або кількістю; тоді `quantity` вказується в базових одиницях (грами, міліметри, мілілітри, штуки). Див. [Вимірювані кількості](measured-quantities.md#рядки-замовлення) |
+| `part_key`, `part_label`, `allocation` | string, string, array | лише в рядках позиції кошика, розділеної слухачем `sCommerce.SplitCartLine`, наприклад за партіями залишків: ключ частини, її мітка та розподіл слухача. Див. [Розділення рядків кошика](events.md#розділення-рядків-кошика) |
 
-Налоговые слушатели также могут добавлять `tax_code`, `unit_price_gross`, `tax_amount` и `prices_include_tax`. См. [События](events.md#строки-заказа-исполнение-и-налоги).
+Податкові слухачі також можуть додавати `tax_code`, `unit_price_gross`, `tax_amount` і `prices_include_tax`. Див. [Події](events.md#рядки-замовлення-виконання-та-податки).
 
-Две строки корзины с одним товаром и разными опциями теперь различаются по `option_id` и `line_key`. Смысл id опции определяет проект, например его ценовые слушатели; он не указывает на строку `s_product_modifications`.
+Два рядки кошика з одним товаром і різними опціями тепер розрізняються за `option_id` і `line_key`. Значення id опції визначає проєкт, наприклад його цінові слухачі; воно не вказує на рядок `s_product_modifications`.
 
-Заказы, созданные до 1.4.0, не содержат этих ключей. Потребители должны использовать запасные значения:
+Замовлення, створені до 1.4.0, не містять цих ключів. Споживачі мають використовувати резервні значення:
 
 - `id` для `product_id`;
 - `0` для `option_id`;
-- `sku` для `sku` и `product_sku`;
-- `true` для `requires_shipping` и `tracks_inventory`.
+- `sku` для `sku` і `product_sku`;
+- `true` для `requires_shipping` і `tracks_inventory`.
 
-`line_key` уникален в пределах заказа, созданного из корзины. Менеджер может добавить один и тот же товар дважды, поэтому потребителям следует также использовать индекс строки. Строки, добавленные в менеджере, получают идентичность на сервере при сохранении заказа; строки, у которых уже есть `line_key`, сохраняют его.
+`line_key` унікальний у межах замовлення, створеного з кошика. Менеджер може додати той самий товар двічі, тому споживачам слід також використовувати індекс рядка. Рядки, додані в менеджері, отримують ідентичність на сервері під час збереження замовлення; рядки, що вже мають `line_key`, зберігають його.
 
-`sCommerce::supportsIntegration('line-identity')` сообщает о поддержке.
+`sCommerce::supportsIntegration('line-identity')` повідомляє про підтримку.

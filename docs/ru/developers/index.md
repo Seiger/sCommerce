@@ -1,12 +1,12 @@
 ---
 id: developers
-title: Руководство разработчика
+title: Посібник розробника
 sidebar_position: 4
 ---
 
-# Разработчику
+# Розробнику
 
-Используйте sCommerce для каталога, sCart для корзины, sCheckout для оформления. getProduct принимает числовой ID; getProducts — список ID или запрос, а не массив фильтров. Тексты хранятся через texts(), категории — categories(), атрибуты — attrValues, опубликованные отзывы — activeReviews. category возвращает ID, а не модель категории.
+Для каталогу використовуйте `sCommerce`, для кошика — `sCart`, для оформлення — `sCheckout`. Метод `getProduct` приймає числовий ID. У `getProducts` передавайте ID або запит замість масиву фільтрів. Тексти товару доступні через `texts()`, прив’язки категорій через `categories()`, значення атрибутів через `attrValues`, опубліковані відгуки через `activeReviews`. Аксесор `category` повертає ID.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -23,7 +23,7 @@ $miniCart = sCart::getMiniCart();
 
 ## Frontend
 
-Доступны обработчики data-sc-buy, data-sc-remove, data-sc-fast-buy и data-sc-quantity. Поле количества располагайте рядом с кнопкой покупки. Назначайте callbacks после загрузки скриптов. Старые CustomEvent помечены deprecated.
+Пакет обробляє `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` та `data-sc-quantity`. Розмістіть поле кількості поруч із кнопкою купівлі, щоб скрипт знайшов його. Реєструйте обробники після завантаження скриптів пакета. Підтримка старого механізму `CustomEvent` застаріла.
 
 ```html
 <div>
@@ -40,15 +40,15 @@ sCommerce.onFastOrder = (data) => console.log(data);
 sCommerce.onWishlist = (data) => console.log(data);
 ```
 
-## Руководства
+## Посібники
 
-- [Процесс разработки](./workflow.md)
-- [Catalog API](./integration.md)
+- [Процес розробки](./workflow.md)
+- [API каталогу](./integration.md)
 - [API / sApi](./api.md)
-- [Events](./events.md)
-- [Курсы валют](./currencies.md)
-- [Payment](./payments/index.md)
-- [Delivery](./delivery-widgets.md)
-- [CSV-импорт и экспорт](../admin/import-export.md)
+- [Події](./events.md)
+- [Курси валют](./currencies.md)
+- [Оплата](./payments/index.md)
+- [Доставка](./delivery-widgets.md)
+- [CSV-імпорт та експорт](../admin/import-export.md)
 
-sApi и отдельный пакет sCommerce API описаны в руководстве API. Авторизацию, профиль клиента, внешние платёжные шлюзы и службы доставки добавляет проект или интеграционные пакеты.
+sApi та окремий пакет sCommerce API описані в посібнику інтеграції API. Авторизацію й профіль клієнта, зовнішні платіжні шлюзи та провайдерів доставки додає проєкт або інтеграційні пакети.

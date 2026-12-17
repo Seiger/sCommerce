@@ -16,7 +16,7 @@ sCommerce provides a product catalog, cart, checkout and order management for Ev
 
 ## Installation
 
-Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use --force indiscriminately.
+Run these commands from an installed Evolution CMS project. Review published files before replacing project overrides; do not use `--force` indiscriminately.
 
 ```bash
 cd core
@@ -37,7 +37,7 @@ Category is the primary category. Additional categories contains only other assi
 
 ## Developer guide
 
-Use the service that owns the operation: sCommerce for catalog reads, sCart for cart state and sCheckout for checkout. getProduct expects a numeric product ID; getProducts expects product IDs or a query, not a filter-options array. Product text is stored through texts(), category assignments through categories(), attribute values through attrValues, and published reviews through activeReviews. The category accessor is an ID, not a category model.
+Use `sCommerce` for the catalog, `sCart` for the cart and `sCheckout` for checkout. `getProduct` takes a numeric ID. `getProducts` accepts IDs or a query, not a filter array. Use `texts()` for product texts, `categories()` for category assignments, `attrValues` for attribute values and `activeReviews` for published reviews. The `category` accessor returns an ID.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;

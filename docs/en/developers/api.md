@@ -94,7 +94,7 @@ roots. The worker rejects symlinks and altered file contents.
 The worker parses the verified open stream. Update both sTask and sCommerce together.
 
 sTask accepts uploads up to 100 MiB. Split files larger than 50 MiB or with more
-than 1,000,000 data records before importing into sCommerce. Quoted line breaks
+than 1,000,000 data records before importing into sCommerce. Repeat the header in each file. The header does not count towards the record limit. Quoted line breaks
 stay within a record. Options are checked before queueing and again at execution.
 
 - Both actions accept a single printable ASCII character or tab for `delimiter`
@@ -113,15 +113,15 @@ Project-specific endpoints can still be registered through `core/custom/composer
 
 `POST /scommerce/pay-order/{method?}` requires a session CSRF token and `order`,
 the opaque identifier of a saved order. A numeric primary ID is not a substitute.
-Account orders require their web owner; a guest order's opaque identifier is its
+Orders with `user_id > 0` require their web owner; a guest order's opaque identifier is its
 capability. Missing, deleted, ambiguous or foreign orders return `404` before
 the payment method is called.
 
 The method comes from `payment_info.method`. A conflicting URL method or body
 `payment_method` returns `409`, including another configured instance. The method
 receives saved order data and server-built `order`, `payment`, `payment_method`
-and `checkout_context`. Client totals, products, currency, owner, customer fields,
-payment metadata, payment requests and test/live flags cannot replace them;
+and `checkout_context`. Client fields `cost`, `products`, `currency`, owner, customer fields,
+`payment_info`, `payment_request` and test/live flags cannot replace them;
 arbitrary request fields are not forwarded to `processPayment()`.
 
 Received, refunded, disputed and pending-verification payments do not start a new
@@ -135,4 +135,4 @@ Failed responses expose only error fields, excluding internal bindings and URLs.
 Gateways own row locking, revalidation and attempt reuse. Persist a reservation
 before external creation or use documented provider idempotency. `payOrder()`
 does not wrap the bank request in a transaction that could roll back the durable
-reservation. Boolean offline outcomes are normalized to result arrays.
+reservation. Offline results `true` and `false` are normalized to result arrays.

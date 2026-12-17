@@ -112,9 +112,9 @@ class CustomDelivery extends BaseDeliveryMethod
 **Файл:** `views/delivery/custom.blade.php`
 
 ```blade
-{{-- 
+{{--
     Custom Delivery Widget
-    
+
     Доступні змінні: $delivery, $checkout, $settings
 --}}
 
@@ -197,7 +197,7 @@ name="delivery[{{$delivery['name']}}][field_name]"
 ```blade
 @foreach($deliveries as $delivery)
     <div data-delivery="{{$delivery['name']}}">
-        
+
         {{-- Інформаційне повідомлення з налаштувань --}}
         @if(isset($delivery['info']) && trim($delivery['info']))
             <div class="message-info">
@@ -207,7 +207,7 @@ name="delivery[{{$delivery['name']}}][field_name]"
 
         {{-- Віджет доставки --}}
         {!! $delivery['widget'] !!}
-        
+
     </div>
 @endforeach
 ```
@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <input type="checkbox" x-model="showAdvanced">
         Показати додаткові опції
     </label>
-    
+
     <div x-show="showAdvanced" x-transition>
         {{-- Додаткові поля --}}
     </div>
@@ -314,4 +314,3 @@ DeliveryServiceWidget.init({
 - [Методи оплати](payments/methods.md)
 - [Події](events.md)
 - [Налаштування](settings.md)
-

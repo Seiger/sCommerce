@@ -1,0 +1,48 @@
+---
+id: admin
+title: Guide d’administration
+sidebar_position: 3
+---
+
+# Guide d’administration
+
+sCommerce fournit un catalogue, un panier, la validation de commande et la gestion des commandes pour Evolution CMS. Les onglets dépendent de la configuration et des intégrations installées.
+
+![Tableau de bord](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
+![Liste des commandes](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+
+## Fonctionnalités
+
+- Panier, passage de commande, achat en un clic, liste de souhaits et favoris.
+- Produits simples et groupés ; attributs, plages de prix, galeries, avis et notes.
+- Catégories principales et supplémentaires, positions, filtres et tri.
+- Commandes, statuts, actions groupées, export, répétition et enregistrement des paiements.
+- Paiement en espèces ou par virement, livraison par coursier et retrait sur place. Les extensions permettent d’ajouter d’autres prestataires.
+- Import/export CSV des traductions, champs SEO, galeries, attributs et catégories multisites.
+- Flux XML Google Merchant ; tâches de fond et cache via sTask.
+- Statistiques du tableau de bord et historique des produits et avis.
+- Devises multiples, taux décimaux manuels et tarification contextuelle optionnelle via sPricing.
+
+## Catégories primaires et autres catégories
+
+Le champ Catégorie définit la catégorie principale. Le champ Catégories supplémentaires exclut la catégorie principale et se met à jour dès qu’elle change. En mode multisite, chaque domaine a sa propre catégorie principale.
+
+Saisissez le nom du produit dans l’onglet de contenu de la langue correspondante. Indiquez la référence SKU, l’alias, la disponibilité, le prix et la devise. Sélectionnez une catégorie principale et, si nécessaire, des catégories supplémentaires. Ajoutez les images via sGallery, publiez le produit et vérifiez sa page dans la boutique.
+
+## Taux de change
+
+Dans les paramètres, choisissez les devises disponibles et la devise principale. L’onglet Devises apparaît dès que plusieurs devises sont actives. Le sens A → B a son propre coefficient, par exemple 50.55 ou 0.012345. Saisissez le taux inverse séparément. Les taux ne sont pas récupérés automatiquement. Ils sont enregistrés dans `core/custom/config/seiger/settings/sCommerceCurrencies.php`. Une paire absente utilise le taux 1. Une valeur nulle saisie explicitement ne garantit pas une conversion à 1:1. Réglez la précision d’affichage des prix indépendamment de celle des taux.
+
+## Importation et exportation CSV
+
+Dans Intégrations → Import/export CSV, exportez un modèle à jour. Le point-virgule sépare les colonnes et || sépare les éléments de la liste de catégories. Pour un seul site, category contient l’ID de la catégorie principale. categories contient les ID supplémentaires, sauf les catégories principales de tous les domaines. En multisite, category utilise le format domain:id, par exemple default:2||shop:234. L’import accepte toujours `parent_<domain>`. La colonne parent distincte a été supprimée. L’import en flux et l’import par table temporaire préservent les affectations par domaine et les positions des catégories. Dans les anciens fichiers, déplacez la liste vers categories et l’ID principal vers category.
+
+## Guides
+
+- [Guide d’administration](./management.md)
+- [Catégories primaires et autres catégories](./products.md)
+- [CSV importation et exportation](./import-export.md)
+- [Taux de change](../developers/currencies.md)
+- [Paiement](../developers/payments/methods.md)
+
+Consulter le guide API pour sApi et le paquet sCommerce API séparé. Authentification, profil client et prestataires de paiement/livraison relèvent du projet ou des extensions.

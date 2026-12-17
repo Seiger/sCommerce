@@ -7,6 +7,14 @@ When sPricing is available, it receives the current-user context. If it is not i
 Cached product or page data stay user-neutral. The resolver applies the current user's price during the request, preventing a shared cache from leaking one customer's price to another.
 
 
+## Restore manager tabs safely
+
+`sCommerce::moduleUrl()` returns the module path without a CSRF token. For absolute links in email use `\Seiger\sCommerce\Services\ManagerUrl::base(true)`. The web server must route `<manager>/modules/<id>` to `<manager>/index.php`.
+
+After upgrading, open the module from the menu and replace bookmarks containing `a=112`. When restoring a tab, sCommerce removes the manager's `_token` from its URL. Reopen third-party tabs manually because the manager does not replay POST requests.
+
+Built-in views use GET. Third-party pages and writes require POST with `_token` in the body or the `X-CSRF-TOKEN` header. Use `sCommerce::tabRender()` for custom tabs. Check user permissions in the handler and redirect to a built-in view after saving.
+
 ## Manager action permissions
 
 | Permission | Actions |
@@ -111,4 +119,4 @@ The last tagged release checked on 10 December 2026 is **1.4.2** (`242cf995`). V
 
 The team schedules removal three minor releases after deprecation is announced. `@todo [remove@1.5] Remove in sCommerce v1.5` is an agreed removal target. Explicit `@deprecated` versions and removal targets are preserved. The first appearance of an annotation in Git does not establish the agreed deprecation announcement date.
 
-CSV uploads require **sTask 2.3.3 or newer**, which contains `TaskUploadStorage` and the upload receipt integration; 2.3.2 does not contain this service. Composer enforces `^2.3.3`. The gallery file/builder APIs exist in **sGallery 1.5.0**; gallery policy registration is guarded when its optional access service is unavailable. Declaration-level tag/commit evidence, corrected versions and the remaining planned markers are recorded in [version-history.json](../version-history.json).
+CSV uploads require **sTask 2.3.3 or newer**, which contains `TaskUploadStorage` and the upload receipt integration; 2.3.2 does not contain this service. Composer enforces `^2.3.3`. The gallery file/builder APIs exist in **sGallery 1.5.0**; gallery policy registration is guarded when its optional access service is unavailable. Declaration-level tag/commit evidence, corrected versions and the remaining planned markers are recorded in [version-history.json](https://github.com/Seiger/sCommerce/blob/1.x/docs/version-history.json).

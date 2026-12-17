@@ -6,7 +6,7 @@ sidebar_position: 4
 
 # Розробнику
 
-Використовуйте сервіс відповідної операції: sCommerce для каталогу, sCart для кошика, sCheckout для оформлення. getProduct приймає числовий ID; getProducts — список ID або запит, а не масив параметрів фільтрації. Тексти товару зберігаються через texts(), прив’язки категорій — через categories(), значення атрибутів — attrValues, опубліковані відгуки — activeReviews. Аксесор category повертає ID, а не модель категорії.
+Для каталогу використовуйте `sCommerce`, для кошика — `sCart`, для оформлення — `sCheckout`. Метод `getProduct` приймає числовий ID. У `getProducts` передавайте ID або запит замість масиву фільтрів. Тексти товару доступні через `texts()`, прив’язки категорій через `categories()`, значення атрибутів через `attrValues`, опубліковані відгуки через `activeReviews`. Аксесор `category` повертає ID.
 
 ```php
 use Seiger\sCommerce\Facades\sCommerce;
@@ -23,7 +23,7 @@ $miniCart = sCart::getMiniCart();
 
 ## Frontend
 
-Пакет надає обробники data-sc-buy, data-sc-remove, data-sc-fast-buy та data-sc-quantity. Поле кількості розміщуйте поряд із кнопкою купівлі, як очікує скрипт. Призначайте callbacks після завантаження скриптів пакета. Сумісність зі старими CustomEvent позначена deprecated.
+Пакет обробляє `data-sc-buy`, `data-sc-remove`, `data-sc-fast-buy` та `data-sc-quantity`. Розмістіть поле кількості поруч із кнопкою купівлі, щоб скрипт знайшов його. Реєструйте обробники після завантаження скриптів пакета. Підтримка старого механізму `CustomEvent` застаріла.
 
 ```html
 <div>
@@ -43,12 +43,12 @@ sCommerce.onWishlist = (data) => console.log(data);
 ## Посібники
 
 - [Процес розробки](./workflow.md)
-- [Catalog API](./integration.md)
+- [API каталогу](./integration.md)
 - [API / sApi](./api.md)
-- [Events](./events.md)
+- [Події](./events.md)
 - [Курси валют](./currencies.md)
-- [Payment](./payments/index.md)
-- [Delivery](./delivery-widgets.md)
+- [Оплата](./payments/index.md)
+- [Доставка](./delivery-widgets.md)
 - [CSV-імпорт та експорт](../admin/import-export.md)
 
 sApi та окремий пакет sCommerce API описані в посібнику інтеграції API. Авторизацію й профіль клієнта, зовнішні платіжні шлюзи та провайдерів доставки додає проєкт або інтеграційні пакети.

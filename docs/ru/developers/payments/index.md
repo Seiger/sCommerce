@@ -1,48 +1,48 @@
 ---
 id: payments
-title: Payments
+title: Платежі
 sidebar_position: 13
 ---
 
-# Creating Custom Payment Methods
+# Створення власних способів оплати
 
 Прив’язка акаунтів, змішані платежі, резерви й серверний API зовнішніх повернень описані в [контракті повернень](refunds.md).
 
-This guide explains how to create custom payment method integrations in sCommerce. You'll learn how to extend the base payment functionality to integrate with any payment gateway or implement custom payment logic.
+Цей посібник пояснює, як створити власні інтеграції способів оплати в sCommerce. Ви дізнаєтесь, як розширити базову функціональність платежів для інтеграції з будь-яким платіжним шлюзом або реалізації власної логіки оплати.
 
-## Overview
+## Огляд
 
-sCommerce provides a flexible payment architecture that allows you to:
+sCommerce надає гнучку архітектуру платежів, яка дозволяє:
 
-- Integrate with external payment gateways (Stripe, PayPal, LiqPay, etc.)
-- Implement custom payment logic
-- Configure payment credentials and settings through the admin panel
-- Support multiple payment modes (test/production)
-- Handle payment validation and processing
-- Render custom payment buttons and forms
+- Інтегруватись з зовнішніми платіжними шлюзами (Stripe, PayPal, LiqPay тощо)
+- Реалізовувати власну логіку оплати
+- Налаштовувати облікові дані та параметри через панель адміністратора
+- Підтримувати кілька режимів роботи (тест/виробництво)
+- Обробляти валідацію та обробку платежів
+- Відображати власні кнопки та форми оплати
 
-## Payment Method Architecture
+## Архітектура способів оплати
 
-### Core Components
+### Основні компоненти
 
-1. **`PaymentMethodInterface`** - Defines required methods for all payment integrations
-2. **`BasePaymentMethod`** - Abstract base class providing common functionality
-3. **`sPaymentMethod`** - Database model for storing payment configuration
-4. **`sCheckout`** - Service for registering and using payment methods
+1. **`PaymentMethodInterface`** - Визначає обов'язкові методи для всіх платіжних інтеграцій
+2. **`BasePaymentMethod`** - Абстрактний базовий клас, що надає загальну функціональність
+3. **`sPaymentMethod`** - Модель бази даних для зберігання конфігурації платежів
+4. **`sCheckout`** - Сервіс для реєстрації та використання способів оплати
 
-### Payment Method Lifecycle
+### Життєвий цикл способу оплати
 
 ```
-Registration → Configuration → Validation → Processing → Completion
+Реєстрація → Налаштування → Валідація → Обробка → Завершення
 ```
 
-## Creating a Payment Method
+## Створення способу оплати
 
-### Step 1: Create Payment Method Class
+### Крок 1: Створення класу способу оплати
 
-All payment methods must extend `BasePaymentMethod` and implement `PaymentMethodInterface`.
+Всі способи оплати повинні розширювати `BasePaymentMethod` та реалізовувати `PaymentMethodInterface`.
 
-**Example: Simple Cash Payment**
+**Приклад: Проста оплата готівкою**
 
 ```php
 <?php namespace Seiger\sCommerce\Payment;
@@ -50,17 +50,17 @@ All payment methods must extend `BasePaymentMethod` and implement `PaymentMethod
 use Seiger\sCommerce\Payment\BasePaymentMethod;
 
 /**
- * Cash Payment Method
- * 
- * A simple payment method for cash payments (e.g., cash on delivery)
+ * Спосіб оплати готівкою
+ *
+ * Простий спосіб оплати для платежів готівкою (наприклад, накладений платіж)
  */
 class CashPayment extends BasePaymentMethod
 {
     /**
-     * Get the unique name of the payment method.
-     * 
-     * This is used as the identifier in the system.
-     * 
+     * Отримати унікальну назву способу оплати.
+     *
+     * Використовується як ідентифікатор у системі.
+     *
      * @return string
      */
     public function getName(): string
@@ -69,37 +69,37 @@ class CashPayment extends BasePaymentMethod
     }
 
     /**
-     * Get the admin display type for the payment method.
-     * 
-     * This is shown in the admin panel payment methods list.
-     * 
+     * Отримати тип відображення для панелі адміністратора.
+     *
+     * Показується в списку способів оплати в панелі адміністратора.
+     *
      * @return string
      */
     public function getType(): string
     {
         $title = __('sCommerce::global.cash');
-        $title = str_contains($title, '::') ? 'Cash' : $title;
+        $title = str_contains($title, '::') ? 'Готівка' : $title;
         return "<b>" . $title . "</b> (cash)";
     }
 
     /**
-     * Validate the payment data.
-     * 
-     * Return true if the payment data is valid.
-     * 
+     * Валідувати дані платежу.
+     *
+     * Повернути true, якщо дані платежу валідні.
+     *
      * @param array $data
      * @return bool
      */
     public function validatePayment(array $data): bool
     {
-        return true; // No validation needed for cash
+        return true; // Валідація не потрібна для готівки
     }
 
     /**
-     * Define credentials fields for admin panel.
-     * 
-     * Return an empty array if no credentials are needed.
-     * 
+     * Визначити поля облікових даних для панелі адміністратора.
+     *
+     * Повернути порожній масив, якщо облікові дані не потрібні.
+     *
      * @return array
      */
     public function defineCredentials(): array
@@ -108,10 +108,10 @@ class CashPayment extends BasePaymentMethod
     }
 
     /**
-     * Define settings fields for admin panel.
-     * 
-     * These fields will be displayed in the payment method configuration.
-     * 
+     * Визначити поля налаштувань для панелі адміністратора.
+     *
+     * Ці поля будуть відображатися в конфігурації способу оплати.
+     *
      * @return array
      */
     public function defineSettings(): array
@@ -133,61 +133,49 @@ class CashPayment extends BasePaymentMethod
     }
 
     /**
-     * Render payment button HTML.
-     * 
-     * Return HTML for the payment button that will be displayed on the frontend.
-     * 
-     * @param int|string|array $data Order ID, order key, or order data array
+     * Відобразити HTML кнопки оплати.
+     *
+     * Повернути HTML для кнопки оплати, яка буде відображатися на фронтенді.
+     *
+     * @param int|string|array $data ID замовлення, ключ замовлення або масив даних замовлення
      * @return string
      */
     public function payButton(int|string|array $data): string
     {
-        return ''; // No button needed for cash payment
+        return ''; // Кнопка не потрібна для оплати готівкою
     }
 
     /**
-     * Process the payment.
-     * 
-     * This method is called when the payment is being processed.
-     * Return true for success, false for failure, or an array with additional data (e.g. redirect URL).
-     * 
+     * Обробити платіж.
+     *
+     * Цей метод викликається під час обробки платежу.
+     * Поверніть true для успіху, false для помилки або масив з додатковими даними (наприклад, redirect URL).
+     *
      * @param array $data
      * @return bool|array
      */
     public function processPayment(array $data): bool|array
     {
-        return true; // Assume payment is successful
+        return true; // Приймаємо замовлення. Надходження коштів фіксуємо окремо.
     }
 }
 ```
 
-### Step 2: Advanced Payment Method with Gateway Integration
+### Крок 2: Розширений спосіб оплати з інтеграцією шлюзу
 
-**Example: Stripe Payment Integration**
+**Приклад: Інтеграція платіжного шлюзу Stripe**
 
 ```php
 <?php namespace YourNamespace\Payment;
 
 use Seiger\sCommerce\Payment\BasePaymentMethod;
-use Seiger\sCommerce\Payment\PaymentFlow;
-use Stripe\StripeClient;
-use Seiger\sCommerce\Models\sOrder;
+
 
 /**
- * Stripe Payment Gateway Integration
+ * Інтеграція платіжного шлюзу Stripe
  */
-class StripePayment extends BasePaymentMethod
+abstract class StripePayment extends BasePaymentMethod
 {
-    private StripeClient $stripe;
-
-    public function __construct(string $identifier = '')
-    {
-        parent::__construct($identifier);
-        
-        // Initialize Stripe client with credentials
-        $this->stripe = new StripeClient($this->credentials['secret_key'] ?? '');
-    }
-
     public function getName(): string
     {
         return 'stripe';
@@ -199,8 +187,8 @@ class StripePayment extends BasePaymentMethod
     }
 
     /**
-     * Define credentials that will be stored securely.
-     * These are typically API keys and secrets.
+     * Визначити облікові дані, які будуть зберігатися безпечно.
+     * Зазвичай це API ключі та секрети.
      */
     public function defineCredentials(): array
     {
@@ -235,8 +223,8 @@ class StripePayment extends BasePaymentMethod
     }
 
     /**
-     * Define payment method settings.
-     * These are configurable options for the payment method.
+     * Визначити налаштування способу оплати.
+     * Це налаштовувані опції для способу оплати.
      */
     public function defineSettings(): array
     {
@@ -265,7 +253,7 @@ class StripePayment extends BasePaymentMethod
                         'label' => __('sCommerce::global.statement_descriptor'),
                         'name' => 'statement_descriptor',
                         'value' => $this->getSettings()['statement_descriptor'] ?? '',
-                        'placeholder' => 'My Shop Purchase',
+                        'placeholder' => 'Покупка в моєму магазині',
                     ],
                 ],
             ],
@@ -273,8 +261,8 @@ class StripePayment extends BasePaymentMethod
     }
 
     /**
-     * Define available modes for this payment method.
-     * Common modes are 'test' and 'production'.
+     * Визначити доступні режими для цього способу оплати.
+     * Загальні режими - 'test' та 'production'.
      */
     public function defineAvailableModes(): array
     {
@@ -286,223 +274,49 @@ class StripePayment extends BasePaymentMethod
 
     public function validatePayment(array $data): bool
     {
-        // Validate required fields
-        if (empty($data['payment_method_id'])) {
-            return false;
-        }
-
-        if (empty($data['order_id'])) {
-            return false;
-        }
-
-        return true;
+        return !empty($data['order']);
     }
 
     public function payButton(int|string|array $data): string
     {
-        // Load order data
-        if (is_int($data)) {
-            $order = sOrder::find($data);
-        } elseif (is_string($data)) {
-            $order = sOrder::whereKey($data)->first();
-        } else {
-            $order = (object) $data;
-        }
-
-        if (!$order) {
+        $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+        if (!$order || \Seiger\sCommerce\Payment\PaymentView::data($order, $this) === null) {
             return '';
         }
 
-        $publishableKey = $this->credentials['publishable_key'] ?? '';
-        $orderId = $order->id ?? 0;
-        $amount = $order->cost ?? 0;
-        $currency = $order->currency ?? '';
-
-        // Return HTML with Stripe Elements integration
-        return <<<HTML
-<div id="stripe-payment-form-{$orderId}">
-    <div id="card-element"></div>
-    <div id="card-errors" role="alert"></div>
-    <button id="stripe-submit-btn" type="button" class="btn btn-primary">
-        Pay {$amount} {$currency}
-    </button>
-</div>
-
-<script src="https://js.stripe.com/v3/"></script>
-<script>
-(function() {
-    const stripe = Stripe('{$publishableKey}');
-    const elements = stripe.elements();
-    const cardElement = elements.create('card');
-    cardElement.mount('#card-element');
-
-    document.getElementById('stripe-submit-btn').addEventListener('click', async () => {
-        const {paymentMethod, error} = await stripe.createPaymentMethod({
-            type: 'card',
-            card: cardElement,
-        });
-
-        if (error) {
-            document.getElementById('card-errors').textContent = error.message;
-            return;
-        }
-
-        // Submit payment to your server
-        const response = await fetch('/checkout/pay/stripe', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-            },
-            body: JSON.stringify({
-                payment_method_id: paymentMethod.id,
-                order_id: {$orderId}
-            })
-        });
-
-        const result = await response.json();
-        
-        if (result.success) {
-            window.location.href = result.redirect_url;
-        } else {
-            document.getElementById('card-errors').textContent = result.message;
-        }
-    });
-})();
-</script>
-HTML;
+        return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
     }
 
-    public function processPayment(array $data): array|bool
-    {
-        try {
-            // Load order
-            // processOrder() passes the saved order as an array.
-            $order = sOrder::find($data['id'] ?? $data['order_id'] ?? 0);
-            
-            if (!$order) {
-                return [
-                    'success' => false,
-                    'message' => 'Order not found',
-                ];
-            }
-
-            // Create Payment Intent
-            $paymentIntent = $this->stripe->paymentIntents->create([
-                'amount' => $this->convertToCents((float) $order->cost),
-                'currency' => strtolower($order->currency),
-                'payment_method' => $data['payment_method_id'] ?? '',
-                'confirm' => true,
-                'metadata' => [
-                    'order_key' => $order->identifier,
-                    'customer_email' => $order->user_info['email'] ?? '',
-                ],
-                'statement_descriptor' => $this->getSettings()['statement_descriptor'] ?? null,
-            ]);
-
-            // Check payment status
-            if ($paymentIntent->status === 'succeeded') {
-                // Record the capture in the payment ledger; payment_status is derived from it.
-                (new PaymentFlow())->recordCaptured(
-                    $order,
-                    'final',
-                    $paymentIntent->amount_received / 100,
-                    strtoupper($paymentIntent->currency),
-                    'stripe-' . ($paymentIntent->livemode ? 'live' : 'test'),
-                    $paymentIntent->id
-                );
-
-                return [
-                    'success' => true,
-                    'redirect_url' => route('order.success', ['order' => $order->id]),
-                    'transaction_id' => $paymentIntent->id,
-                ];
-            }
-
-            if ($paymentIntent->status === 'requires_action') {
-                return [
-                    'success' => false,
-                    'requires_action' => true,
-                    'client_secret' => $paymentIntent->client_secret,
-                ];
-            }
-
-            return [
-                'success' => false,
-                'message' => 'Payment failed',
-            ];
-
-        } catch (\Exception $e) {
-            \Log::error('Stripe payment error', [
-                'error' => $e->getMessage(),
-                'order_id' => $data['order_id'] ?? null,
-            ]);
-
-            return [
-                'success' => false,
-                'message' => $e->getMessage(),
-            ];
-        }
-    }
-
-    /**
-     * Convert amount to cents (for Stripe API)
-     */
-    private function convertToCents(float $amount): int
-    {
-        return (int) round($amount * 100);
-    }
+    abstract public function processPayment(array $data): array|bool;
 }
 ```
 
-### Step 3: Register Payment Method
+Цей абстрактний приклад показує конфігурацію й відображення без зміни даних. Реалізуйте `processPayment()` у конкретному класі.
 
-Payment methods are automatically discovered and registered when they implement `PaymentMethodInterface` and are stored in the database.
+Використовуйте збережені суму, валюту й середовище. Зарезервуйте спробу до звернення до провайдера. Для повтору збережіть той самий ключ ідемпотентності. Записуйте в журнал лише підтверджений результат.
 
-**Service Provider Registration (Optional):**
+### Крок 3: Реєстрація способу оплати
 
-```php
-<?php namespace YourNamespace\Providers;
+Реалізуйте `PaymentMethodInterface`. У налаштуваннях оплат запустіть **Зареєструвати доступні методи** з правом `scommerce_payments_manage`. Налаштуйте й активуйте екземпляр у `s_payment_methods` через менеджер. Сам перегляд списку не реєструє методів.
 
-use Illuminate\Support\ServiceProvider;
-use Seiger\sCommerce\Facades\sCheckout;
-use YourNamespace\Payment\StripePayment;
+## Довідка інтерфейсу способу оплати
 
-class PaymentServiceProvider extends ServiceProvider
-{
-    public function boot()
-    {
-        // Payment methods are auto-discovered from database
-        // No manual registration needed in most cases
-        
-        // For manual registration:
-        // sCheckout::registerPaymentMethod(new StripePayment());
-    }
-}
-```
-
-**Database Registration:**
-
-Payment methods are registered in the `s_payment_methods` table. sCommerce automatically scans for payment classes and allows you to activate them through the admin panel.
-
-## Payment Method Interface Reference
-
-### Required Methods
+### Обов'язкові методи
 
 #### `getName(): string`
 
-Returns the unique identifier for the payment method.
+Повертає унікальний ідентифікатор способу оплати.
 
 ```php
 public function getName(): string
 {
-    return 'stripe'; // Must be unique
+    return 'stripe'; // Має бути унікальним
 }
 ```
 
 #### `getType(): string`
 
-Returns the admin panel display name.
+Повертає назву відображення в панелі адміністратора.
 
 ```php
 public function getType(): string
@@ -513,24 +327,24 @@ public function getType(): string
 
 #### `getIdentifier(): string`
 
-Returns combined name and identifier (automatically handled by `BasePaymentMethod`).
+Повертає комбіновану назву та ідентифікатор (автоматично обробляється `BasePaymentMethod`).
 
 #### `validatePayment(array $data): bool`
 
-Validates payment data before processing.
+Валідує дані платежу перед обробкою.
 
 ```php
 public function validatePayment(array $data): bool
 {
-    return !empty($data['payment_method_id']) && !empty($data['order_id']);
+    return !empty($data['order']);
 }
 ```
 
 #### `processPayment(array $data): array|bool`
 
-Processes the payment. Return `true`/`false` or an array with details.
+Обробляє платіж. Поверніть `true`/`false` або масив з деталями.
 
-Начиная с 1.4.0, `$data['checkout_context']` содержит доверенный контекст checkout заказа — из checkout и из платёжных ссылок, которые передают `order`. Используйте учётные данные sandbox, если его `environment` равен `test`, и рабочие учётные данные в остальных случаях; никогда не принимайте решение по текущему пользователю или по данным запроса. См. [Доверенный контекст checkout](../events.md#доверенный-контекст-checkout).
+Починаючи з 1.4.0, `$data['checkout_context']` містить довірений контекст checkout замовлення — з checkout і з платіжних посилань, що передають `order`. Використовуйте облікові дані sandbox, якщо його `environment` дорівнює `test`, і робочі облікові дані в інших випадках; ніколи не ухвалюйте рішення за поточним користувачем або за даними запиту. Див. [Довірений контекст checkout](../events.md#довірений-контекст-checkout).
 
 ```php
 public function processPayment(array $data): array|bool
@@ -561,18 +375,18 @@ public function payButton(int|string|array $data): string
 
 #### `defineCredentials(): array`
 
-Defines credential fields (API keys, secrets) for admin configuration.
+Визначає поля облікових даних (API ключі, секрети) для налаштування в адмінці.
 
 ```php
 public function defineCredentials(): array
 {
     return [
         'api_keys' => [
-            'label' => 'API Keys',
+            'label' => 'API Ключі',
             'fields' => [
                 'api_key' => [
                     'type' => 'password',
-                    'label' => 'API Key',
+                    'label' => 'API Ключ',
                     'name' => 'api_key',
                     'value' => $this->credentials['api_key'] ?? '',
                 ],
@@ -582,24 +396,24 @@ public function defineCredentials(): array
 }
 ```
 
-Когда менеджер сохраняет способ оплаты, sCommerce вызывает `prepareCredentials(array $data): string` и сохраняет возвращённый JSON. `BasePaymentMethod` уже реализует этот метод и оставляет только поля, объявленные в `defineCredentials()`. Класс, который не наследует `BasePaymentMethod`, тоже должен предоставить этот метод, хотя `PaymentMethodInterface` в 1.x его не объявляет.
+Коли менеджер зберігає спосіб оплати, sCommerce викликає `prepareCredentials(array $data): string` і зберігає повернений JSON. `BasePaymentMethod` уже реалізує цей метод і залишає лише поля, оголошені в `defineCredentials()`. Клас, який не наслідує `BasePaymentMethod`, також має надати цей метод, хоча `PaymentMethodInterface` у 1.x його не оголошує.
 
-Учётные данные хранятся в `s_payment_methods.credentials`. Начиная с 1.3.15, миграция `2026_10_20_000001_rename_payment_method_credentials_column` переименовывает устаревшую колонку, первая буква названия которой была кириллической U+0441. Читайте и записывайте учётные данные через модель с помощью `sPaymentMethod::CREDENTIALS`; модель сопоставляет оба написания с существующей колонкой как до, так и после миграции. Разверните обновлённый код до запуска миграции. Прямой SQL и старый код, обходящие модель, после миграции должны использовать новое название колонки. Если обе колонки уже существуют, миграция копирует значения только в пустые поля `credentials`. Если две колонки содержат разные значения, она оставляет устаревшую колонку и записывает в лог id затронутых способов оплаты, чтобы вы могли разрешить конфликт вручную.
+Облікові дані зберігаються в `s_payment_methods.credentials`. Починаючи з 1.3.15, міграція `2026_10_20_000001_rename_payment_method_credentials_column` перейменовує застарілу колонку, перша літера назви якої була кириличною U+0441. Читайте й записуйте облікові дані через модель за допомогою `sPaymentMethod::CREDENTIALS`; модель зіставляє обидва написання з наявною колонкою як до, так і після міграції. Розгорніть оновлений код до запуску міграції. Прямий SQL і старий код, що обходять модель, після міграції мають використовувати нову назву колонки. Якщо обидві колонки вже існують, міграція копіює значення лише в порожні поля `credentials`. Якщо дві колонки містять різні значення, вона залишає застарілу колонку та записує в лог id відповідних способів оплати, щоб ви могли розв’язати конфлікт вручну.
 
 #### `defineSettings(): array`
 
-Defines settings fields for admin configuration.
+Визначає поля налаштувань для конфігурації в адмінці.
 
 ```php
 public function defineSettings(): array
 {
     return [
         'options' => [
-            'label' => 'Options',
+            'label' => 'Опції',
             'fields' => [
                 'auto_capture' => [
                     'type' => 'checkbox',
-                    'label' => 'Auto Capture',
+                    'label' => 'Автозахоплення',
                     'name' => 'auto_capture',
                     'value' => $this->getSettings()['auto_capture'] ?? 1,
                 ],
@@ -611,84 +425,84 @@ public function defineSettings(): array
 
 #### `defineAvailableModes(): array`
 
-Defines available modes (test/production).
+Визначає доступні режими (тест/виробництво).
 
 ```php
 public function defineAvailableModes(): array
 {
     return [
-        'test' => 'Test Mode',
-        'production' => 'Production Mode',
+        'test' => 'Тестовий режим',
+        'production' => 'Режим виробництва',
     ];
 }
 ```
 
-## Field Types for Configuration
+## Типи полів для конфігурації
 
-### Text Field
+### Текстове поле
 
 ```php
 [
     'type' => 'text',
-    'label' => 'Label',
+    'label' => 'Мітка',
     'name' => 'field_name',
     'value' => $this->settings['field_name'] ?? '',
-    'placeholder' => 'Enter value',
+    'placeholder' => 'Введіть значення',
 ]
 ```
 
-### Password Field
+### Поле пароля
 
 ```php
 [
     'type' => 'password',
-    'label' => 'API Secret',
+    'label' => 'API Секрет',
     'name' => 'api_secret',
     'value' => $this->credentials['api_secret'] ?? '',
 ]
 ```
 
-### Textarea Field
+### Текстова область
 
 ```php
 [
     'type' => 'textarea',
-    'label' => 'Description',
+    'label' => 'Опис',
     'name' => 'description',
     'value' => $this->settings['description'] ?? '',
     'rows' => 5,
 ]
 ```
 
-### Checkbox Field
+### Прапорець
 
 ```php
 [
     'type' => 'checkbox',
-    'label' => 'Enable Feature',
+    'label' => 'Увімкнути функцію',
     'name' => 'feature_enabled',
     'value' => $this->settings['feature_enabled'] ?? 0,
 ]
 ```
 
-### Select Field
+### Випадаючий список
 
 ```php
 [
     'type' => 'select',
-    'label' => 'Choose Option',
+    'label' => 'Виберіть опцію',
     'name' => 'option',
     'value' => $this->settings['option'] ?? 'default',
     'options' => [
-        'option1' => 'Option 1',
-        'option2' => 'Option 2',
+        'option1' => 'Опція 1',
+        'option2' => 'Опція 2',
     ],
 ]
 ```
 
-### Multiselect Field
+### Множинний вибір
 
-Выбранные значения сохраняются списком. Завершите `name` символами `[]`:
+Вибрані значення зберігаються списком. Завершіть `name` символами `[]`:
 
 ```php
 [
@@ -700,9 +514,9 @@ public function defineAvailableModes(): array
 ]
 ```
 
-## Запись платежей (ledger API)
+## Запис платежів (ledger API)
 
-Каждый платёж заказа — это строка в журнале платежей (`s_order_payments`). `s_orders.payment_status` вычисляется из журнала: никогда не записывайте его напрямую. Записывайте результаты платежей через `Seiger\sCommerce\Payment\PaymentFlow`:
+Кожен платіж замовлення — це рядок у журналі платежів (`s_order_payments`). `s_orders.payment_status` обчислюється з журналу: ніколи не записуйте його напряму. Записуйте результати платежів через `Seiger\sCommerce\Payment\PaymentFlow`:
 
 ```php
 use Seiger\sCommerce\Payment\LedgerEntry;
@@ -732,91 +546,91 @@ $flow->recordDisputed($order, 'mypsp-live', 'pay_123');
 $summary = $flow->summary($order); // totals in minor units, projected payment status
 ```
 
-`record()` возвращает `LedgerResult` с полями `payment` (строка), `created`, `changed` и `previousStatus`. `recordCaptured()` сохраняет прежнюю сигнатуру и возвращает порядковый номер платежа.
+`record()` повертає `LedgerResult` з полями `payment` (рядок), `created`, `changed` і `previousStatus`. `recordCaptured()` зберігає стару сигнатуру й повертає порядковий номер платежу.
 
-### Статусы
+### Статуси
 
-| Статус | Значение |
+| Статус | Значення |
 |---|---|
-| `pending` | Платёж начат, результата ещё нет |
-| `authorized` | Средства зарезервированы, но не списаны |
-| `captured` | Деньги получены |
-| `failed`, `rejected`, `expired`, `canceled` | Деньги не получены |
-| `refunded`, `partially_refunded` | Для строк `refund`: деньги возвращены. Для строки платежа: устаревшее изменение из менеджера |
-| `disputed` | Покупатель оспорил платёж |
+| `pending` | Платіж розпочато, результату ще немає |
+| `authorized` | Кошти зарезервовано, але не списано |
+| `captured` | Кошти отримано |
+| `failed`, `rejected`, `expired`, `canceled` | Кошти не отримано |
+| `refunded`, `partially_refunded` | Для рядків `refund`: кошти повернено. Для рядка платежу: застаріла зміна з менеджера |
+| `disputed` | Покупець оскаржив платіж |
 
-### Идемпотентность и переходы
+### Ідемпотентність і переходи
 
-Строки идентифицируются парой `(provider, providerRef)`. Повторный вызов с той же парой безопасен:
+Рядки ідентифікуються парою `(provider, providerRef)`. Повторний виклик із тією самою парою безпечний:
 
-- тот же статус ничего не меняет и не вызывает событий;
-- разрешённое изменение статуса обновляет существующую строку;
-- неразрешённое изменение (например, запоздавший `failed` после `captured`) игнорируется и записывается в лог как предупреждение;
-- та же пара с другим заказом, видом (kind), суммой, валютой или родительским платежом возврата выбрасывает `LedgerConflictException`;
-- валюта, отличная от валюты заказа, выбрасывает `InvalidArgumentException`.
+- той самий статус нічого не змінює й не викликає подій;
+- дозволена зміна статусу оновлює наявний рядок;
+- недозволена зміна (наприклад, запізнілий `failed` після `captured`) ігнорується й записується в лог як попередження;
+- та сама пара з іншим замовленням, видом (kind), сумою, валютою або батьківським платежем повернення викидає `LedgerConflictException`;
+- валюта, відмінна від валюти замовлення, викидає `InvalidArgumentException`.
 
-| Из \ в | authorized | captured | failed, rejected, expired, canceled | refunded, partially_refunded | disputed |
+| З → у | `authorized` | `captured` | `failed`, `rejected`, `expired`, `canceled` | `refunded`, `partially_refunded` | `disputed` |
 |---|---|---|---|---|---|
-| pending | да | да | да | только строки возвратов | нет |
-| authorized | – | да | да | нет | нет |
-| captured | нет | – | нет | только форма менеджера | да |
-| disputed | нет | да (спор выигран) | нет | да (спор проигран) | – |
-| failed, rejected, expired, canceled | нет | да (запоздавший успех) | – | нет | нет |
+| `pending` | так | так | так | лише рядки повернень | ні |
+| `authorized` | – | так | так | ні | ні |
+| `captured` | ні | – | ні | лише форма менеджера | так |
+| `disputed` | ні | так (спір виграно) | ні | так (спір програно) | – |
+| `failed`, `rejected`, `expired`, `canceled` | ні | так (запізнілий успіх) | – | ні | ні |
 
-Строки возвратов начинаются со статуса `pending` или `refunded` и никогда не становятся `authorized` или `captured`. `recordCanceled()` и `recordDisputed()` изменяют существующую строку; для неизвестной ссылки (reference) они выбрасывают `OutOfBoundsException`, поэтому верните провайдеру ошибку, после которой он повторит попытку.
+Рядки повернень починаються зі статусу `pending` або `refunded` і ніколи не стають `authorized` чи `captured`. `recordCanceled()` і `recordDisputed()` змінюють наявний рядок; для невідомого посилання (reference) вони викидають `OutOfBoundsException`, тож поверніть провайдеру помилку, після якої він повторить спробу.
 
-Без `providerRef` каждый вызов вставляет новую строку. Используйте это только для ручных записей.
+Без `providerRef` кожен виклик вставляє новий рядок. Використовуйте це лише для ручних записів.
 
-### Выбор `provider` и `providerRef`
+### Вибір `provider` і `providerRef`
 
-- `provider` — ключ в нижнем регистре длиной до 32 символов (`a-z`, `0-9`, `_ . : -`). Используйте отдельный ключ для каждого аккаунта PSP и окружения, например `mypsp-live` и `mypsp-test`, чтобы одинаковые id в тестовом и рабочем окружениях никогда не конфликтовали.
-- `providerRef` — id движения денег в PSP: id payment intent, charge или транзакции либо id возврата. Используйте его повторно для каждого обновления статуса этого платежа. Не используйте id события вебхука: один платёж получает несколько событий. При необходимости храните id событий в `metadata`.
-- Для возврата передайте `providerRef` исходного платежа как `parentProviderRef`. Он должен принадлежать тому же заказу, валюте и провайдеру.
+- `provider` — ключ у нижньому регістрі довжиною до 32 символів (`a-z`, `0-9`, `_ . : -`). Використовуйте окремий ключ для кожного облікового запису PSP і середовища, наприклад `mypsp-live` і `mypsp-test`, щоб однакові id у тестовому та робочому середовищах ніколи не конфліктували.
+- `providerRef` — id руху коштів у PSP: id payment intent, charge чи транзакції або id повернення. Використовуйте його повторно для кожного оновлення статусу цього платежу. Не використовуйте id події вебхука: один платіж отримує кілька подій. За потреби зберігайте id подій у `metadata`.
+- Для повернення передайте `providerRef` початкового платежу як `parentProviderRef`. Він має належати тому самому замовленню, валюті та провайдеру.
 
-### Метаданные
+### Метадані
 
-`metadata` хранится как JSON-объект размером не более 64 КБ. Ключ `_ledger` зарезервирован: sCommerce хранит в нём родительский платёж возврата, контекст области событий (source, actor, correlation, causation, integration actor) и историю статусов. Существующие ключи сохраняются при изменении статуса.
+`metadata` зберігається як JSON-об'єкт розміром до 64 КБ. Ключ `_ledger` зарезервовано: sCommerce зберігає в ньому батьківський платіж повернення, контекст області подій (source, actor, correlation, causation, integration actor) та історію статусів. Наявні ключі зберігаються під час зміни статусу.
 
-Задайте в `environment` (`live` или `test`) окружение события PSP. Если ключ указан и отличается от [окружения checkout](../events.md#доверенный-контекст-checkout) заказа, `record()` выбрасывает `InvalidArgumentException`, поэтому тестовый платёж никогда не отметит рабочий заказ оплаченным.
+Задайте в `environment` (`live` або `test`) оточення події PSP. Якщо ключ указано і він відрізняється від [оточення checkout](../events.md#довірений-контекст-checkout) замовлення, `record()` викидає `InvalidArgumentException`, тож тестовий платіж ніколи не позначить робоче замовлення оплаченим.
 
-### Статус оплаты заказа
+### Статус оплати замовлення
 
-После каждого изменения sCommerce пересчитывает `payment_status` по строкам в валюте заказа и сохраняет заказ через модель, поэтому вызывается `sCommerce.OrderPaymentStatusChanged`:
+Після кожної зміни sCommerce перераховує `payment_status` за рядками у валюті замовлення та зберігає замовлення через модель, тому викликається `sCommerce.OrderPaymentStatusChanged`:
 
-- полученные деньги учитывают строки платежей в статусах `captured`, `disputed`, `refunded` и `partially_refunded`;
-- возвращённые деньги учитывают строки `refund` и устаревшие строки платежей со статусом `refunded`;
-- любой оспоренный платёж делает заказ `disputed`;
-- строки в другой валюте игнорируются, и об этом один раз записывается в лог.
+- отримані кошти враховують рядки платежів у статусах `captured`, `disputed`, `refunded` і `partially_refunded`;
+- повернені кошти враховують рядки `refund` і застарілі рядки платежів зі статусом `refunded`;
+- будь-який оскаржений платіж робить замовлення `disputed`;
+- рядки в іншій валюті ігноруються, і про це один раз записується в лог.
 
-Платёж, который менеджер отметил как частично возвращённый без записанной суммы возврата, показывает заказ как частично возвращённый, но не меняет итоги.
+Платіж, який менеджер позначив як частково повернений без записаної суми повернення, показує замовлення як частково повернене, але не змінює підсумки.
 
-Когда стоимость заказа меняется после оплаты (менеджер редактирует товары, доплата, взвешенный товар), статус пересчитывается после фиксации изменения: более высокая стоимость делает оплаченный заказ *частично оплаченным*, а более низкая оставляет его *оплаченным* с переплатой, которую показывает панель **Платежи**. Редактирование товаров в менеджере сохраняет стоимость доставки и любые другие суммы, которые оформление заказа добавило сверх товаров. Форма заказа больше не принимает *Частично оплачено* как вариант статуса: вместо этого сумму записывают кнопкой **Записать платеж** (см. ниже).
+Коли вартість замовлення змінюється після оплати (менеджер редагує товари, доплата, зважений товар), статус перераховується після фіксації зміни: вища вартість робить оплачене замовлення *частково оплаченим*, а нижча залишає його *оплаченим* з переплатою, яку показує панель **Платежі**. Редагування товарів у менеджері зберігає вартість доставки й будь-які інші суми, які оформлення замовлення додало понад товари. Форма замовлення більше не приймає *Частково оплачено* як варіант статусу: натомість суму записують кнопкою **Записати платіж** (див. нижче).
 
-Журнал вызывает `sCommerce.PaymentRecorded` и `sCommerce.PaymentStatusChanged` (см. [События](../events.md)).
+Журнал викликає `sCommerce.PaymentRecorded` і `sCommerce.PaymentStatusChanged` (див. [Події](../events.md)).
 
 ## Вебхуки
 
-### URL обратного вызова
+### URL зворотного виклику
 
-sCommerce принимает callbacks провайдеров на встроенном маршруте:
+sCommerce приймає callbacks провайдерів на вбудованому маршруті:
 
 ```php
 route('payment.callback', ['method' => 'mypsp']);                                  // /payment-callback/mypsp
 route('payment.callback.identified', ['method' => 'mypsp', 'identifier' => 'eu']); // /payment-callback/mypsp/eu
 ```
 
-Используйте URL с идентификатором, когда один и тот же класс оплаты настроен несколько раз с разными идентификаторами, например для двух аккаунтов. Такой URL попадает только в строку с этим идентификатором. Внутри метода `sCommerce::paymentCallbackUrl($this)` возвращает правильный URL, чтобы показать его в настройках или отправить провайдеру. У маршрутов нет проверки CSRF, поэтому метод должен самостоятельно аутентифицировать каждый запрос.
+Використовуйте URL з ідентифікатором, коли той самий клас оплати налаштовано кілька разів з різними ідентифікаторами, наприклад для двох облікових записів. Такий URL потрапляє лише до рядка з цим ідентифікатором. Усередині методу `sCommerce::paymentCallbackUrl($this)` повертає правильний URL, щоб показати його в налаштуваннях або надіслати провайдеру. Маршрути не мають перевірки CSRF, тому метод має самостійно автентифікувати кожен запит.
 
-Отключённые методы всё равно получают callbacks, потому что провайдеры продолжают присылать уведомления о возвратах и спорах по прошлым платежам.
+Вимкнені методи все одно отримують callbacks, бо провайдери продовжують надсилати сповіщення про повернення та спори щодо попередніх платежів.
 
-### Реализация `WebhookPaymentMethodInterface`
+### Реалізація `WebhookPaymentMethodInterface`
 
-Реализуйте `Seiger\sCommerce\Interfaces\WebhookPaymentMethodInterface`:
+Реалізуйте `Seiger\sCommerce\Interfaces\WebhookPaymentMethodInterface`:
 
-- `matchesWebhook(Request $request): bool` используется, когда URL не указывает метод. Делайте его лёгким и без побочных эффектов.
-- `handleWebhook(Request $request): Response` проверяет запрос, записывает результат в журнал и возвращает ответ, который ожидает провайдер.
+- `matchesWebhook(Request $request): bool` використовується, коли URL не називає метод. Робіть його легким і без побічних ефектів.
+- `handleWebhook(Request $request): Response` перевіряє запит, записує результат у журнал і повертає відповідь, яку очікує провайдер.
 
-Обработчик выполняется внутри области событий с source `payment_callback`. Этот полный пример обрабатывает провайдера, который подписывает JSON-тело с помощью HMAC-SHA256:
+Обробник виконується всередині області подій із source `payment_callback`. Цей повний приклад обробляє провайдера, який підписує JSON-тіло за допомогою HMAC-SHA256:
 
 ```php
 <?php namespace EvolutionCMS\Main\Payment;
@@ -936,31 +750,31 @@ class ExamplePspPayment extends BasePaymentMethod implements WebhookPaymentMetho
 }
 ```
 
-### Идемпотентность и повторные попытки
+### Ідемпотентність і повторні спроби
 
-Провайдеры повторяют callbacks и могут доставлять их не по порядку. Поскольку `record()` идемпотентен по `(provider, providerRef)`, повторный callback ничего не меняет. Возвращайте ответ 2xx для дубликатов и для запросов, которые повторная попытка не исправит. Возвращайте ответ 5xx только для временных проблем; диспетчер возвращает `500 CALLBACK ERROR`, когда обработчик выбрасывает исключение.
+Провайдери повторюють callbacks і можуть доставляти їх не по порядку. Оскільки `record()` ідемпотентний за `(provider, providerRef)`, повторний callback нічого не змінює. Повертайте відповідь 2xx для дублікатів і для запитів, які повторна спроба не виправить. Повертайте відповідь 5xx лише для тимчасових проблем; диспетчер повертає `500 CALLBACK ERROR`, коли обробник викидає виняток.
 
-Никогда не записывайте `s_orders.payment_status` или другие колонки заказа из вебхука: запишите платёж и позвольте sCommerce вычислить статус заказа.
+Ніколи не записуйте `s_orders.payment_status` чи інші колонки замовлення з вебхука: запишіть платіж і дозвольте sCommerce обчислити статус замовлення.
 
-### Старые обработчики
+### Старіші обробники
 
-Классы, которые определяют `handleWebhook()` без параметров или методы сопоставления `canHandleWebhook()`, `matchWebhook()` или `webhookMatches()`, продолжают работать. sCommerce записывает в лог уведомление об устаревании один раз за запрос. Встроенное распознавание подписей Stripe, WayForPay и Portmone остаётся включённым, пока настройка `basic.legacy_webhook_signatures` равна `1` (значение по умолчанию в 1.x); оно будет удалено в 2.0.
+Класи, що визначають `handleWebhook()` без параметрів або методи зіставлення `canHandleWebhook()`, `matchWebhook()` чи `webhookMatches()`, продовжують працювати. sCommerce записує в лог повідомлення про застарілість один раз на запит. Вбудоване розпізнавання підписів Stripe, WayForPay і Portmone залишається увімкненим, поки налаштування `basic.legacy_webhook_signatures` дорівнює `1` (типове значення в 1.x); його буде вилучено у 2.0.
 
-### Отслеживание результатов
+### Відстеження результатів
 
-Используйте `sCommerce.PaymentRecorded`, `sCommerce.PaymentStatusChanged` и `sCommerce.OrderPaymentStatusChanged`, чтобы реагировать на платежи (см. [События](../events.md)).
+Використовуйте `sCommerce.PaymentRecorded`, `sCommerce.PaymentStatusChanged` і `sCommerce.OrderPaymentStatusChanged`, щоб реагувати на платежі (див. [Події](../events.md)).
 
-## Операции с платежами в менеджере
+## Операції з платежами в менеджері
 
-Начиная с 1.4.0, на экране заказа в менеджере отображается панель **Платежи** со строками журнала заказа. Способ оплаты может добавить кнопки **Списать**, **Вернуть** и **Отменить платеж**, реализовав необязательные интерфейсы. Реализуйте только то, что поддерживает провайдер:
+Починаючи з 1.4.0, на екрані замовлення в менеджері відображається панель **Платежі** з рядками журналу замовлення. Спосіб оплати може додати кнопки **Списати**, **Повернути** і **Скасувати платіж**, реалізувавши необов’язкові інтерфейси. Реалізуйте лише те, що підтримує провайдер:
 
-| Интерфейс | Метод | Кнопка показывается для |
+| Інтерфейс | Метод | Кнопка показується для |
 |---|---|---|
-| `CapturablePaymentMethodInterface` | `capture(sOrder, sOrderPayment, ?float $amount, string $idempotencyKey)` | строк `authorized`; `$amount` равен `null` для полной авторизации |
-| `RefundablePaymentMethodInterface` | `refund(sOrder, sOrderPayment, float $amount, string $reason, string $idempotencyKey)` | строк `captured`, по которым осталась сумма для возврата |
-| `CancelablePaymentMethodInterface` | `cancel(sOrder, sOrderPayment, string $reason, string $idempotencyKey)` | строк `pending` и `authorized` |
+| `CapturablePaymentMethodInterface` | `capture(sOrder, sOrderPayment, ?float $amount, string $idempotencyKey)` | рядків `authorized`; `$amount` дорівнює `null` для повної авторизації |
+| `RefundablePaymentMethodInterface` | `refund(sOrder, sOrderPayment, float $amount, string $reason, string $idempotencyKey)` | рядків `captured`, за якими лишилася сума для повернення |
+| `CancelablePaymentMethodInterface` | `cancel(sOrder, sOrderPayment, string $reason, string $idempotencyKey)` | рядків `pending` і `authorized` |
 
-Интерфейсы находятся в `Seiger\sCommerce\Interfaces` и расширяют `PaymentMethodInterface`. Каждый метод возвращает `Seiger\sCommerce\Payment\PaymentOperationResult`:
+Інтерфейси розташовані в `Seiger\sCommerce\Interfaces` і розширюють `PaymentMethodInterface`. Кожен метод повертає `Seiger\sCommerce\Payment\PaymentOperationResult`:
 
 ```php
 new PaymentOperationResult(
@@ -971,7 +785,7 @@ new PaymentOperationResult(
 );
 ```
 
-Кнопка появляется, только если метод реализует интерфейс, строка подходит для действия, а у менеджера есть `exec_module` и разрешение `scommerce_payment_capture`, `scommerce_payment_refund` или `scommerce_payment_cancel`. Миграция создаёт эти разрешения и выдаёт их роли администратора. Строки методов без этих интерфейсов показываются только для чтения.
+Кнопка з’являється, лише якщо метод реалізує інтерфейс, рядок придатний для дії, а менеджер має `exec_module` і дозвіл `scommerce_payment_capture`, `scommerce_payment_refund` або `scommerce_payment_cancel`. Міграція створює ці дозволи й надає їх ролі адміністратора. Рядки методів без цих інтерфейсів показуються лише для читання.
 
 ```php
 use Seiger\sCommerce\Interfaces\RefundablePaymentMethodInterface;
@@ -1006,46 +820,46 @@ class MyPspPayment extends BasePaymentMethod implements RefundablePaymentMethodI
 }
 ```
 
-Как sCommerce выполняет операцию:
+Як sCommerce виконує операцію:
 
-1. Проверяет сессию менеджера, CSRF-токен, разрешения и одноразовый токен формы (nonce), привязанный к заказу, платежу и действию.
-2. Под блокировкой заказа проверяет строку и резервирует сумму: возврат не может превышать списанную сумму за вычетом возвратов, которые записаны, ожидают подтверждения или ещё выполняются. Сохраняет операцию в `s_payment_operations` с ключом `{action}/{orderId}/{paymentId}/{nonce}`, который также передаётся как `$idempotencyKey`. Во время вызова провайдера блокировка базы данных не удерживается.
-3. Записывает результат через `PaymentFlow`:
-   - возврат `succeeded`: строка `refund` со статусом `refunded`, `providerRef` = возвращённый id возврата и `parentProviderRef` = исходный платёж. Успешный возврат обязан вернуть свой id у провайдера;
-   - возврат `pending`: строка `refund` со статусом `pending`; позже ваш вебхук записывает `refunded` (или `failed`) с тем же `providerRef`. Без `providerRef` сумма остаётся зарезервированной в операции;
-   - списание `succeeded`: та же строка становится `captured`. После частичного списания её сумма становится списанной суммой, а авторизованная сумма сохраняется в `metadata._ledger.authorized_amount`;
-   - отмена `succeeded`: строка становится `canceled`;
-   - списание или отмена со статусом `pending` и любой результат `failed` не меняют строки журнала.
-4. Повторная отправка той же формы возвращает сохранённую операцию и не вызывает провайдера. Тот же nonce с другой суммой или причиной отклоняется как конфликт.
+1. Перевіряє сесію менеджера, CSRF-токен, дозволи та одноразовий токен форми (nonce), прив’язаний до замовлення, платежу й дії.
+2. Під блокуванням замовлення перевіряє рядок і резервує суму: повернення не може перевищувати списану суму за вирахуванням повернень, які записані, очікують на підтвердження або ще виконуються. Зберігає операцію в `s_payment_operations` з ключем `{action}/{orderId}/{paymentId}/{nonce}`, який також передається як `$idempotencyKey`. Під час виклику провайдера блокування бази даних не утримується.
+3. Записує результат через `PaymentFlow`:
+   - повернення `succeeded`: рядок `refund` зі статусом `refunded`, `providerRef` = повернений id повернення і `parentProviderRef` = початковий платіж. Успішне повернення обов’язково має повернути свій id у провайдера;
+   - повернення `pending`: рядок `refund` зі статусом `pending`; згодом ваш вебхук записує `refunded` (або `failed`) з тим самим `providerRef`. Без `providerRef` сума лишається зарезервованою в операції;
+   - списання `succeeded`: той самий рядок стає `captured`. Після часткового списання його сума стає списаною сумою, а авторизована сума зберігається в `metadata._ledger.authorized_amount`;
+   - скасування `succeeded`: рядок стає `canceled`;
+   - списання чи скасування зі статусом `pending` і будь-який результат `failed` не змінюють рядків журналу.
+4. Повторне надсилання тієї самої форми повертає збережену операцію й не викликає провайдера. Той самий nonce з іншою сумою чи причиною відхиляється як конфлікт.
 
-Если вызов провайдера выбрасывает исключение (например, тайм-аут после отправки запроса), операция получает статус `unknown`. sCommerce никогда не повторяет её вслепую и сохраняет резерв суммы. Реализуйте `PaymentOperationLookupInterface::findPaymentOperation(PaymentOperationRequest $request)`, чтобы sCommerce мог запросить провайдера по ключу идемпотентности: верните результат или `null`, если провайдер точно не получил запрос (тогда он отправляется повторно с тем же ключом). Скрытый обработчик sTask **Сверка платежей** (каждые 15 минут) завершает ожидающие операции по журналу и запрашивает неизвестные.
+Якщо виклик провайдера викидає виняток (наприклад, тайм-аут після надсилання запиту), операція отримує статус `unknown`. sCommerce ніколи не повторює її наосліп і зберігає резерв суми. Реалізуйте `PaymentOperationLookupInterface::findPaymentOperation(PaymentOperationRequest $request)`, щоб sCommerce міг запитати провайдера за ключем ідемпотентності: поверніть результат або `null`, якщо провайдер точно не отримав запит (тоді його буде надіслано повторно з тим самим ключем). Прихований обробник sTask **Звірка платежів** (кожні 15 хвилин) завершує операції, що очікують, за журналом і запитує невідомі.
 
-Метод, у которого уже есть собственное надёжное хранилище операций (например, пакет финансовой интеграции), вместо этого реализует `DelegatedPaymentOperationsInterface`. Тогда sCommerce проверяет защиту менеджера и передаёт `PaymentOperationRequest` в `runPaymentOperation()`, не создавая вторую операцию. Реализация должна сама устранять дубликаты по `idempotencyKey`, резервировать сумму, восстанавливать неопределённые результаты и записывать подтверждённые денежные факты через `PaymentFlow`. `supportsPaymentOperation($action)` определяет, какие кнопки показывать.
+Метод, який уже має власне надійне сховище операцій (наприклад, пакет фінансової інтеграції), натомість реалізує `DelegatedPaymentOperationsInterface`. Тоді sCommerce перевіряє захист менеджера й передає `PaymentOperationRequest` у `runPaymentOperation()`, не створюючи другої операції. Реалізація має сама усувати дублікати за `idempotencyKey`, резервувати суму, відновлювати невизначені результати й записувати підтверджені грошові факти через `PaymentFlow`. `supportsPaymentOperation($action)` визначає, які кнопки показувати.
 
-### Частичное списание (весовые товары)
+### Часткове списання (вагові товари)
 
-Для товаров, окончательная цена которых известна только после взвешивания, авторизуйте ориентировочную сумму при оформлении заказа и спишите фактическую. Если `supportsPartialCapture()` возвращает `true`, у кнопки **Списать** появляется поле суммы, заранее заполненное авторизованной суммой, ограниченной текущим остатком к оплате. Сумма должна быть положительной и не больше авторизованной; затем `capture()` получает её как `$amount`, а провайдер освобождает остаток авторизации. Методы, которые возвращают `false`, списывают только полную авторизованную сумму. Если стоимость после взвешивания выше авторизованной суммы, спишите авторизованную сумму, а остаток получите по ссылке на оплату (см. [Графики платежей](#графики-платежей-предоплата-и-финальный-платёж)).
+Для товарів, остаточна ціна яких відома лише після зважування, авторизуйте орієнтовну суму під час оформлення замовлення та спишіть фактичну. Якщо `supportsPartialCapture()` повертає `true`, кнопка **Списати** отримує поле суми, заздалегідь заповнене авторизованою сумою, обмеженою поточним залишком до оплати. Сума має бути додатною і не більшою за авторизовану; тоді `capture()` отримує її як `$amount`, а провайдер вивільняє решту авторизації. Методи, які повертають `false`, списують лише повну авторизовану суму. Якщо вартість після зважування вища за авторизовану суму, спишіть авторизовану суму, а решту отримайте за посиланням на оплату (див. [Графіки платежів](#графіки-платежів-передоплата-та-фінальний-платіж)).
 
-Списание, о котором провайдер сначала сообщил вебхуком, записывается так же: `PaymentFlow::record()` со статусом `captured`, `providerRef` авторизации и меньшей суммой превращает строку `authorized` в частичное списание. Пришедший позже повтор исходной авторизации игнорируется.
+Списання, про яке провайдер спершу повідомив вебхуком, записується так само: `PaymentFlow::record()` зі статусом `captured`, `providerRef` авторизації та меншою сумою перетворює рядок `authorized` на часткове списання. Пізніший повтор початкової авторизації ігнорується.
 
-### Измеряемые товары: предел авторизации и фактические количества
+### Вимірювані товари: межа авторизації та фактичні кількості
 
-Товары, продаваемые по длине или весу, могут быть отрезаны или взвешены сверх заказанного количества в пределах допуска строки (см. [Измеряемые количества](../measured-quantities.md#фактические-количества)). `sOrder::authorizationCeiling()` возвращает стоимость заказа плюс, для каждой измеряемой строки с допуском, сумму строки, умноженную на допуск, с округлением до центов по правилу half up. Метод, который авторизует и списывает позже, может авторизовать сумму до этого предела; это опционально, и существующие методы сохраняют свои суммы. Когда фактическое количество меняет стоимость, спишите новую сумму, получите разницу финальным платежом графика платежей или верните переплату.
+Товари, що продаються за довжиною або на вагу, можуть бути відрізані чи зважені понад замовлену кількість у межах допуску рядка (див. [Вимірювані кількості](../measured-quantities.md#фактичні-кількості)). `sOrder::authorizationCeiling()` повертає вартість замовлення плюс, для кожного вимірюваного рядка з допуском, суму рядка, помножену на допуск, з округленням до центів за правилом half up. Метод, який авторизує і списує пізніше, може авторизувати суму до цієї межі; це опційно, і наявні методи зберігають свої суми. Коли фактична кількість змінює вартість, спишіть нову суму, отримайте різницю фінальним платежем графіка платежів або поверніть переплату.
 
-### Запись офлайн-платежей
+### Запис офлайн-платежів
 
-Наличные и банковские переводы не проходят через провайдера, поэтому их записывает менеджер. Для заказа, оплаченного офлайн-способом (реализующим `OfflineSettlementPaymentMethodInterface`, например **Наличные** и **Оплата на счет**), панель показывает:
+Готівку та банківські перекази не проводить провайдер, тому їх записує менеджер. Для замовлення, оплаченого офлайн-способом (що реалізує `OfflineSettlementPaymentMethodInterface`, як-от **Готівка** і **Оплата на рахунок**), панель показує:
 
-- **Записать платеж**: полученная сумма (не больше остатка к оплате) и необязательный номер квитанции или примечание. Записывается как строка `captured` с `provider` = имя способа; это `deposit`, пока сумма укладывается в открытую часть предоплаты, иначе `final`;
-- **Записать возврат**: деньги, возвращённые клиенту, например после более лёгкого товара или снижения стоимости (не больше суммы, полученной этим способом). Записывается как строка `refund` со статусом `refunded`.
+- **Записати платіж**: отримана сума (не більше залишку до оплати) і необов’язковий номер квитанції або примітка. Записується як рядок `captured` з `provider` = ім’я способу; це `deposit`, поки сума вміщується у відкриту частину передоплати, інакше `final`;
+- **Записати повернення**: кошти, повернені клієнту, наприклад після легшого товару або зниження вартості (не більше коштів, отриманих цим способом). Записується як рядок `refund` зі статусом `refunded`.
 
-Обоим действиям нужно разрешение `scommerce_payment_record`. Идентификатор записи в журнале формируется из nonce формы, поэтому повторная отправка той же формы ничего нового не записывает, а та же форма с другой суммой отклоняется. Затем офлайн-зачисление записывает только то, что ещё не оплачено.
+Обидві дії потребують дозволу `scommerce_payment_record`. Ідентифікатор запису в журналі формується з nonce форми, тому повторне надсилання тієї самої форми нічого нового не записує, а та сама форма з іншою сумою відхиляється. Потім офлайн-зарахування записує лише те, що ще не оплачено.
 
-`sCommerce::supportsIntegration('payment-capabilities')` сообщает о поддержке.
+`sCommerce::supportsIntegration('payment-capabilities')` повідомляє про підтримку.
 
-## Графики платежей (предоплата и финальный платёж)
+## Графіки платежів (передоплата та фінальний платіж)
 
-По умолчанию вся стоимость заказа списывается сразу. Слушатель `sCommerce.ResolvePaymentSchedule` может разделить её на части при оформлении заказа (checkout и быстрый заказ) до первого сохранения заказа:
+Типово вся вартість замовлення списується одразу. Слухач `sCommerce.ResolvePaymentSchedule` може розділити її на частини під час оформлення замовлення (checkout і швидке замовлення) до першого збереження замовлення:
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -1064,16 +878,16 @@ Event::listen('sCommerce.ResolvePaymentSchedule', function (array $payload) {
 });
 ```
 
-| Ключ | Значения |
+| Ключ | Значення |
 |---|---|
-| `kind` | `deposit` или `final`; виды могут повторяться |
-| `amount` | положительное число; сумма всех частей должна равняться стоимости заказа (допуск 0.01) |
-| `due` | `checkout`: оплачивается при оформлении заказа; `manual`: оплачивается по ссылке на оплату в любое время; `on_status:<int>`: оплачивается, когда заказ достиг этого статуса |
-| `label` | необязательный текст для менеджеров и писем |
+| `kind` | `deposit` або `final`; види можуть повторюватися |
+| `amount` | додатне число; сума всіх частин має дорівнювати вартості замовлення (допуск 0.01) |
+| `due` | `checkout`: оплачується під час оформлення замовлення; `manual`: оплачується за посиланням на оплату будь-коли; `on_status:<int>`: оплачується, коли замовлення досягло цього статусу |
+| `label` | необов’язковий текст для менеджерів і листів |
 
-sCommerce проверяет график и сохраняет его в `payment_info.schedule` со стабильными id частей. Некорректный график прерывает оформление до сохранения заказа или списания денег; sCommerce никогда не переходит к списанию полной стоимости вместо него.
+sCommerce перевіряє графік і зберігає його в `payment_info.schedule` зі стабільними id частин. Некоректний графік перериває оформлення до збереження замовлення чи списання коштів; sCommerce ніколи не переходить замість нього до списання повної вартості.
 
-Сумма к оплате всегда вычисляется на сервере и передаётся в `processPayment()` и `payButton()` как `payment_request`:
+Сума до оплати завжди обчислюється на сервері й передається в `processPayment()` і `payButton()` як `payment_request`:
 
 ```php
 [
@@ -1086,83 +900,83 @@ sCommerce проверяет график и сохраняет его в `payme
 ]
 ```
 
-- При оформлении заказа запрашивается только часть со сроком `checkout`. Если первая открытая часть подлежит оплате позже, `processPayment()` не вызывается.
+- Під час оформлення замовлення запитується лише частина зі строком `checkout`. Якщо перша відкрита частина підлягає оплаті пізніше, `processPayment()` не викликається.
 - `sCheckout::payOrder()` потребує збереженого `order` та права власника або гостьового непрозорого ключа. Дані для шлюзу формуються зі сховища; клієнтські фінансові поля відкидаються. Див. [повторну оплату](../api.md#повторна-оплата-збереженого-замовлення).
 - `sCommerce::payButton()` повторно завантажує й авторизує всі форми lookup, потім обчислює due-дані з ledger. Для оплаченого чи недоступного замовлення дії немає; суми й payment_request з масиву ігноруються.
-- Полученные, авторизованные и ожидающие платежи распределяются по частям по порядку. Для частично оплаченной части запрашивается только остаток. Возвраты не открывают часть заново: для повторного сбора нужен новый явный запрос.
-- Последняя часть поглощает изменения стоимости после оформления заказа: она равна текущей стоимости заказа за вычетом предыдущих частей. Доплата увеличивает её, более низкая стоимость после взвешивания уменьшает, а предыдущие части остаются такими, как согласовано. Панель показывает скорректированную сумму.
+- Отримані, авторизовані та очікувані платежі розподіляються між частинами по черзі. Для частково оплаченої частини запитується лише залишок. Повернення не відкривають частину знову: для повторного збору потрібен новий явний запит.
+- Остання частина поглинає зміни вартості після оформлення замовлення: вона дорівнює поточній вартості замовлення за вирахуванням попередніх частин. Доплата збільшує її, нижча вартість після зважування зменшує, а попередні частини лишаються такими, як узгоджено. Панель показує скориговану суму.
 - Для способів з `InstallmentPaymentMethodInterface` метод `payOrder()` обчислює наступну частину або точний неоплачений залишок з ledger. Повна сума повторно не запитується за наявності отриманих чи зарезервованих коштів; невідома legacy partial сума потребує звірки. Поведінка `payButton()` описана окремо.
 
-Способы оплаты должны подтвердить, что они списывают `payment_request.amount`, реализовав маркерный интерфейс `InstallmentPaymentMethodInterface`, и записывать каждый платёж с запрошенным `kind`. Оформление заказа и ссылки на оплату отклоняют заказ с графиком для других способов. Офлайн-способы (наличные, банковский счёт) принимают графики.
+Способи оплати мають підтвердити, що списують `payment_request.amount`, реалізувавши маркерний інтерфейс `InstallmentPaymentMethodInterface`, і записувати кожен платіж із запитаним `kind`. Оформлення замовлення та посилання на оплату відхиляють замовлення з графіком для інших способів. Офлайн-способи (готівка, банківський рахунок) приймають графіки.
 
-`PaymentFlow::summary($order)` возвращает итоги, `outstandingMinor()` (остаток к оплате), `overpaidMinor()` и `nextInstallment`; `PaymentSchedule::nextPayment($order, $summary)` возвращает следующий платёж к запросу как с графиком, так и без него. `sCommerce::supportsIntegration('payment-schedule')` сообщает о поддержке.
+`PaymentFlow::summary($order)` повертає підсумки, `outstandingMinor()` (залишок до оплати), `overpaidMinor()` і `nextInstallment`; `PaymentSchedule::nextPayment($order, $summary)` повертає наступний платіж для запиту як із графіком, так і без нього. `sCommerce::supportsIntegration('payment-schedule')` повідомляє про підтримку.
 
-## Офлайн-зачисление
+## Офлайн-зарахування
 
-Оплату наличными при получении и банковские переводы можно автоматически записывать как оплаченные, когда заказ достигает определённого статуса. В настройках способа **Наличные** или **Оплата на счет** выберите статусы в поле **Отмечать оплаченным при статусе заказа**, например *Доставлено*. По умолчанию поле пустое (функция выключена).
+Оплату готівкою під час отримання та банківські перекази можна автоматично записувати як оплачені, коли замовлення досягає певного статусу. У налаштуваннях способу **Готівка** або **Оплата на рахунок** виберіть статуси в полі **Позначати оплаченим при статусі замовлення**, наприклад *Доставлено*. Типово поле порожнє (функцію вимкнено).
 
-Когда заказ с этим способом оплаты достигает выбранного статуса, sCommerce записывает неоплаченный остаток одним списанием `final`:
+Коли замовлення з цим способом оплати досягає вибраного статусу, sCommerce записує неоплачений залишок одним списанням `final`:
 
-- `provider` — имя способа (`cash`, `bank_invoice`), а `providerRef` — `settle/{orderId}/{status}`, поэтому повторное получение статуса никогда не записывает второй платёж;
-- `metadata` содержит `source: offline_settlement` и `trigger_status`; события передают source `offline_settlement`;
-- записывается только остаток к оплате, поэтому предоплата, внесённая онлайн, учитывается;
-- ничего не записывается, если деньги возвращались, есть незавершённая платёжная операция или заказ полностью оплачен;
-- частичные платежи, записанные кнопкой **Записать платеж**, учитываются так же.
+- `provider` — ім’я способу (`cash`, `bank_invoice`), а `providerRef` — `settle/{orderId}/{status}`, тому повторне отримання статусу ніколи не записує другого платежу;
+- `metadata` містить `source: offline_settlement` і `trigger_status`; події передають source `offline_settlement`;
+- записується лише залишок до оплати, тому передоплата, внесена онлайн, ураховується;
+- нічого не записується, якщо кошти поверталися, є незавершена платіжна операція або замовлення повністю оплачено;
+- часткові платежі, записані кнопкою **Записати платіж**, ураховуються так само.
 
-Тестовые заказы никогда не зачисляются. Зачисление выполняется после фиксации изменения статуса, один раз на бизнес-операцию. Обработчик **Сверка платежей** повторяет пропущенные зачисления, например после ошибки или после статуса, записанного прямым запросом к базе данных. Включайте настройку, только если эти же платежи не записывает другая система (импорт поступлений из ERP или финансовая интеграция).
+Тестові замовлення ніколи не зараховуються. Зарахування виконується після фіксації зміни статусу, один раз на бізнес-операцію. Обробник **Звірка платежів** повторює пропущені зарахування, наприклад після помилки або після статусу, записаного прямим запитом до бази даних. Вмикайте налаштування, лише якщо ці самі платежі не записує інша система (імпорт надходжень з ERP або фінансова інтеграція).
 
-Сторонние офлайн-способы подключаются, реализуя маркерный интерфейс `OfflineSettlementPaymentMethodInterface` и настройку `settle_on_statuses`; трейт `OfflineSettlementSettings` предоставляет поле настройки. `sCommerce::supportsIntegration('offline-settlement')` сообщает о поддержке.
+Сторонні офлайн-способи підключаються, реалізуючи маркерний інтерфейс `OfflineSettlementPaymentMethodInterface` і налаштування `settle_on_statuses`; трейт `OfflineSettlementSettings` надає поле налаштування. `sCommerce::supportsIntegration('offline-settlement')` повідомляє про підтримку.
 
-## Залог за возвратную тару
+## Заставна вартість зворотної тари
 
-Начиная с 1.4.0, у товара может быть залог за возвратную тару, например за бутыль для воды. Залог — не скидка и не часть цены товара: он начисляется сверх цены и находится вне НДС. Когда покупатель сдаёт пустую тару в обмен, на обмененные единицы новый залог не начисляется; цена товара не меняется.
+Починаючи з 1.4.0, товар може мати заставну вартість зворотної тари, наприклад бутля для води. Застава не є знижкою і не входить у ціну товару: вона нараховується понад ціну і перебуває поза ПДВ. Коли покупець здає порожню тару в обмін, на обміняні одиниці нова застава не нараховується; ціна товару не змінюється.
 
-| Операция | Сумма |
+| Операція | Сума |
 |---|---|
-| Вода 18.9 л, с НДС | 120 |
-| Залог за бутыль | 250 |
-| К оплате при первой покупке | 370 |
-| К оплате при следующей покупке с обменом бутыли | 120 |
-| Возврат денег, когда бутыль возвращают насовсем | 250 |
+| Вода 18.9 л, з ПДВ | 120 |
+| Застава за бутель | 250 |
+| До сплати при першій покупці | 370 |
+| До сплати при наступній покупці з обміном бутля | 120 |
+| Повернення коштів, коли бутель повертають остаточно | 250 |
 
-### Настройка
+### Налаштування
 
-- Включите настройку **Залог за возвратную тару** в **Настройки → Товар** (`product.container_deposit_on`, по умолчанию выключено). Пока она выключена, у товаров нет поля залога, вкладка **Тара** и условия возвратной тары скрыты, залог не начисляется, а `scommerce/container-exchange` отвечает `404`. Возвраты залогов, уже начисленных в заказах, по-прежнему можно оформить из заказа.
-- Заполните поле **Залог за тару** в товаре (`s_products.deposit`, в валюте товара). Слушатель `sCommerce.ResolveProductDeposit` может вернуть другую сумму; см. [События](../events.md#scommerceresolveproductdeposit).
-- Заполните поле **Условия возвратной тары** в **Настройки → Товар**: формулировку договора, которая определяет тару как возвратную, например пункт вашей публичной оферты. В Украине эта формулировка подтверждает исключение залога из базы налогообложения НДС согласно п. 189.2 НКУ. Она копируется в каждую строку с залогом и в каждый возврат тары, поэтому последующие изменения настройки не меняют существующие записи.
+- Увімкніть налаштування **Заставна вартість зворотної тари** в **Налаштування → Товар** (`product.container_deposit_on`, типово вимкнено). Поки його вимкнено, товари не мають поля застави, вкладку **Тара** та умови зворотної тари приховано, застава не нараховується, а `scommerce/container-exchange` відповідає `404`. Повернення застав, уже нарахованих у замовленнях, і далі можна оформити із замовлення.
+- Заповніть поле **Застава за тару** в товарі (`s_products.deposit`, у валюті товару). Слухач `sCommerce.ResolveProductDeposit` може повернути іншу суму; див. [Події](../events.md#scommerceresolveproductdeposit).
+- Заповніть поле **Умови зворотної тари** в **Налаштування → Товар**: формулювання договору, яке визначає тару як зворотну, наприклад пункт вашої публічної оферти. В Україні це формулювання підтверджує виключення застави з бази оподаткування ПДВ згідно з п. 189.2 ПКУ. Воно копіюється в кожен рядок із заставою та в кожне повернення тари, тому подальші зміни налаштування не змінюють наявних записів.
 
-### Оформление заказа и обмен
+### Оформлення замовлення та обмін
 
-Покупатель указывает, сколько пустой тары он сдаёт. Такое указание отменяет залог ещё до того, как кто-либо увидел тару, поэтому для него нужна настройка **Покупатели указывают тару в обмен** (`product.container_exchange_on`, по умолчанию выключена); иначе маршрут отвечает `404`, `setContainerExchange()` завершается ошибкой, а указанный обмен игнорируется. Отправьте `productId`, `optionId` и `quantity` POST-запросом на `scommerce/container-exchange` (маршрут `sCommerce.containerExchange`) или вызовите `sCart::setContainerExchange($productId, $optionId, $count)`; быстрые заказы принимают `exchange`. Количество ограничивается количеством в строке. sCommerce не ведёт остаток тары по покупателю: если курьер обнаружит другое количество, менеджер меняет **Тара в обмен** в строке заказа, и залог и стоимость заказа пересчитываются.
+Покупець зазначає, скільки порожньої тари він здає. Таке зазначення скасовує заставу ще до того, як хтось побачив тару, тому для нього потрібне налаштування **Покупці вказують тару в обмін** (`product.container_exchange_on`, типово вимкнено); інакше маршрут відповідає `404`, `setContainerExchange()` завершується помилкою, а зазначений обмін ігнорується. Надішліть `productId`, `optionId` і `quantity` POST-запитом на `scommerce/container-exchange` (маршрут `sCommerce.containerExchange`) або викличте `sCart::setContainerExchange($productId, $optionId, $count)`; швидкі замовлення приймають `exchange`. Кількість обмежується кількістю в рядку. sCommerce не веде залишку тари за покупцем: якщо кур’єр виявить іншу кількість, менеджер змінює **Тара в обмін** у рядку замовлення, і застава та вартість замовлення перераховуються.
 
-Строки корзины и строки заказа с залогом хранят:
+Рядки кошика та рядки замовлення із заставою зберігають:
 
-| Ключ | Значение |
+| Ключ | Значення |
 |---|---|
-| `deposit_unit` | залог за единицу |
-| `exchange_quantity` | единицы, обменянные на пустую тару |
-| `deposit_quantity` | единицы с новым залогом |
+| `deposit_unit` | застава за одиницю |
+| `exchange_quantity` | одиниці, обміняні на порожню тару |
+| `deposit_quantity` | одиниці з новою заставою |
 | `deposit_amount` | `deposit_unit × deposit_quantity` |
-| `deposit_returnable` | всегда `true`: тара возвратная |
-| `deposit_terms` | условия возвратной тары на момент заказа |
-| `deposit_returned_quantity` | тара из этой строки, возвращённая позже |
+| `deposit_returnable` | завжди `true`: тара зворотна |
+| `deposit_terms` | умови зворотної тари на момент замовлення |
+| `deposit_returned_quantity` | тара з цього рядка, повернена пізніше |
 
-В мини-корзине есть `totalGoods`, `totalDeposit` и `totalSum` (товары плюс залоги — то, что платит покупатель). `cost` заказа включает залоги. Страница заказа в менеджере и печатный документ показывают их как **В том числе залог за тару**, а печатный документ добавляет условия возвратной тары.
+Мінікошик містить `totalGoods`, `totalDeposit` і `totalSum` (товари плюс застава — те, що сплачує покупець). `cost` замовлення включає заставу. Сторінка замовлення в менеджері та друкований документ показують її як **У тому числі застава за тару**, а друкований документ додає умови зворотної тари.
 
-### Возврат тары
+### Повернення тари
 
-Каждый возврат — это строка в `s_container_returns` (`sContainerReturn`): товар, количество, залог за единицу, сумма, валюта, способ расчёта, затронутые заказы, покупатель, менеджер и условия возвратной тары. Повторно отправленная форма записывается один раз.
+Кожне повернення — це рядок у `s_container_returns` (`sContainerReturn`): товар, кількість, застава за одиницю, сума, валюта, спосіб розрахунку, задіяні замовлення, покупець, менеджер і умови зворотної тари. Повторно надіслана форма записується один раз.
 
-- **Из заказа:** панель **Платежи** заказа предлагает **Вернуть тару** для строк, залог по которым оплачен. Залог и стоимость заказа уменьшаются, а деньги уходят из его журнала строкой `refund` с провайдером `container_deposit`, поэтому заказ остаётся оплаченным за товары.
-- **Без заказа:** вкладка **Тара** модуля записывает возврат для покупателя (имя, телефон или ID учётной записи) и товара с залогом или произвольной суммы залога.
-- **Возврат наличными:** деньги выплачиваются. Для возврата без заказа строка `s_container_returns` — единственная запись; журналу платежей заказа нужен заказ.
-- **Зачёт в оплату заказа:** укажите ID заказа. Сумма записывается там как платёж `manual` с провайдером `container_deposit`, в пределах остатка к оплате заказа и в его валюте. Возврат из другого заказа перемещает деньги: `refund` в исходном заказе и платёж в целевом.
+- **Із замовлення:** панель **Платежі** замовлення пропонує **Повернути тару** для рядків, заставу яких оплачено. Застава та вартість замовлення зменшуються, а кошти виходять із його журналу рядком `refund` із провайдером `container_deposit`, тож замовлення лишається оплаченим за товари.
+- **Без замовлення:** вкладка **Тара** модуля записує повернення для покупця (ім’я, телефон або ID облікового запису) і товару із заставою або довільної суми застави.
+- **Повернення готівкою:** кошти виплачуються. Для повернення без замовлення рядок `s_container_returns` — єдиний запис; журнал платежів замовлення потребує замовлення.
+- **Зарахування в оплату замовлення:** вкажіть ID замовлення. Сума записується там як платіж `manual` із провайдером `container_deposit`, у межах залишку до оплати замовлення та в його валюті. Повернення з іншого замовлення переносить кошти: `refund` у вихідному замовленні та платіж у цільовому.
 
-Для возвратов нужно разрешение `scommerce_payment_record`. `sCommerce::supportsIntegration('container-deposit')` сообщает о поддержке.
+Для повернень потрібен дозвіл `scommerce_payment_record`. `sCommerce::supportsIntegration('container-deposit')` повідомляє про підтримку.
 
-## Testing Payment Methods
+## Тестування способів оплати
 
-### Unit Tests
+### Модульні тести
 
 ```php
 <?php namespace Tests\Unit\Payment;
@@ -1173,143 +987,111 @@ use Seiger\sCommerce\Models\sOrder;
 
 class StripePaymentTest extends TestCase
 {
-    public function test_payment_validation()
+    public function test_payment_validation(): void
     {
-        $payment = new StripePayment();
-        
-        $this->assertTrue($payment->validatePayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => 1,
-        ]));
-        
-        $this->assertFalse($payment->validatePayment([]));
-    }
+        $payment = $this->getMockBuilder(StripePayment::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['processPayment'])
+            ->getMock();
 
-    public function test_payment_processing()
-    {
-        $order = sOrder::factory()->create();
-        $payment = new StripePayment();
-        
-        $result = $payment->processPayment([
-            'payment_method_id' => 'pm_test_123',
-            'order_id' => $order->id,
-        ]);
-        
-        $this->assertTrue($result['success'] ?? false);
+        $this->assertTrue($payment->validatePayment(['order' => 'example-key']));
+        $this->assertFalse($payment->validatePayment([]));
     }
 }
 ```
 
-## Best Practices
+## Найкращі практики
 
-### 1. **Security**
-- Store API keys in credentials (encrypted in database)
-- Never expose secret keys in frontend code
-- Validate webhook signatures
-- Use HTTPS for all payment-related requests
+### 1. **Безпека**
+- Зберігайте API ключі в credentials (зашифровані в базі даних)
+- Ніколи не розкривайте секретні ключі у фронтенд-коді
+- Валідуйте підписи вебхуків
+- Використовуйте HTTPS для всіх запитів, пов'язаних з платежами
 
-### 2. **Error Handling**
-- Always catch and log exceptions
-- Provide user-friendly error messages
-- Return structured error responses
+### 2. **Обробка помилок**
+- Завжди перехоплюйте та логуйте винятки
+- Надавайте зрозумілі користувачеві повідомлення про помилки
+- Повертайте структуровані відповіді з помилками
 
 ```php
 try {
-    // Payment processing
+    // Обробка платежу
 } catch (\Exception $e) {
-    \Log::error('Payment error', [
+    \Log::error('Помилка платежу', [
         'error' => $e->getMessage(),
         'data' => $data,
     ]);
-    
+
     return [
         'success' => false,
-        'message' => 'Payment processing failed. Please try again.',
+        'message' => 'Обробка платежу не вдалася. Спробуйте ще раз.',
     ];
 }
 ```
 
-### 3. **Logging**
-- Log all payment attempts
-- Include order IDs and transaction IDs
-- Log webhook events
+### 3. **Логування**
+- Логуйте всі спроби платежів
+- Включайте ID замовлень та ID транзакцій
+- Логуйте події вебхуків
 
-### 4. **Testing**
-- Use test mode for development
-- Test with provider's test card numbers
-- Test webhook handling
-- Test error scenarios
+### 4. **Тестування**
+- Використовуйте тестовий режим для розробки
+- Тестуйте з тестовими номерами карток провайдера
+- Тестуйте обробку вебхуків
+- Тестуйте сценарії помилок
 
-### 5. **Modes**
-- Support test and production modes
-- Use different API keys for each mode
-- Display mode indicator in admin panel
+### 5. **Режими**
+- Підтримуйте тестовий та виробничий режими
+- Використовуйте різні API ключі для кожного режиму
+- Відображайте індикатор режиму в панелі адміністратора
 
-## Common Patterns
+## Загальні патерни
 
-### Redirect-Based Payments (PayPal, etc.)
-
-```php
-public function payButton(int|string|array $data): string
-{
-    $order = $this->loadOrder($data);
-    $redirectUrl = $this->createPaymentSession($order);
-    
-    return <<<HTML
-<form action="{$redirectUrl}" method="GET">
-    <button type="submit">Pay with PayPal</button>
-</form>
-HTML;
-}
-```
-
-### Embedded Payment Forms (Stripe, etc.)
+### Платежі з перенаправленням (PayPal тощо)
 
 ```php
 public function payButton(int|string|array $data): string
 {
-    $order = $this->loadOrder($data);
-    
-    return <<<HTML
-<div id="payment-form">
-    <!-- Payment form elements -->
-    <script>
-        // Initialize payment SDK
-    </script>
-</div>
-HTML;
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return \Seiger\sCommerce\Payment\PaymentView::action($order, $this);
 }
 ```
 
-### Callback-Based Payments
+### Вбудовані платіжні форми (Stripe тощо)
 
 ```php
-public function processPayment(array $data): array|bool
+public function payButton(int|string|array $data): string
 {
-    // Initiate payment
-    $response = $this->gateway->createPayment($data);
-    
-    return [
-        'success' => true,
-        'requires_action' => true,
-        'callback_url' => $response->callbackUrl,
-    ];
+    $order = \Seiger\sCommerce\Payment\PaymentView::order($data, $this->getIdentifier());
+    if (!$order || ($stored = \Seiger\sCommerce\Payment\PaymentView::data($order, $this)) === null) {
+        return '';
+    }
+
+    return view('payment.form', ['order' => $stored])->render();
 }
 ```
 
-## Links
+### Платежі на основі зворотного виклику
 
-- [Built-in Payment Methods](methods.md) - List of available payment methods
-- [Checkout API](../api.md) - Checkout and payment API documentation
-- [Order Management](../../admin/index.md) - Working with orders
-- [Testing Guide](index.md) - Payment testing best practices
+Використовуйте `WebhookPaymentMethodInterface` і наведений вище приклад перевірки вебхука.
+
+## Посилання
+
+- [Вбудовані способи оплати](methods.md) - Список доступних способів оплати
+- [API оформлення замовлення](../api.md) - Документація API оформлення та платежів
+- [Управління замовленнями](../../admin/index.md) - Робота із замовленнями
+- [Посібник з тестування](index.md) - Найкращі практики тестування платежів
 
 ## Відображення оплати на сторінці подяки
 
 `sCommerce::payButton($lookup)` і прямі `payButton()` способів оплати повторно
 завантажують замовлення. `int`, рядок та масив є лише підказками для пошуку;
 поля суми, валюти, власника, методу, URL і `payment_request` з масиву ігноруються.
-Для замовлення акаунта потрібен його web-власник. Manager-сесія сама по собі
+Для замовлення з `user_id > 0` потрібна вебсесія власника. Manager-сесія сама по собі
 цього права не дає. Гість повинен передати справжній непрозорий `order` у запиті
 або мати receipt цього замовлення, виданий поточним checkout у сесії.
 Передача `$order->toArray()` з контролера сама по собі не авторизує гостя.
