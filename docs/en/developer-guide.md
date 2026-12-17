@@ -113,7 +113,7 @@ For remote SVGs, sCommerce preserves the full HTTP(S) URL, including query param
 
 ## API release markers
 
-The last tagged release checked on 10 December 2026 is **1.4.2** (`242cf995`). Version **1.5.0 is planned and unreleased**. A remaining `@since 1.5.0` identifies an API declaration absent from all 38 checked release tags. References to 1.5.0 behavior in this documentation describe the development version.
+As of 17 December 2026, the latest release is **1.4.2** (`242cf995`). **Version 1.5.0 is planned and has not yet been released**. The registry lists 112 API declarations marked `@since 1.5.0`. None appears in any of the 38 release tags checked. Descriptions of 1.5.0 behavior refer to the development version.
 
 `@since` records the first release containing the API declaration. Later implementation changes do not reset that version. For example, typed order/payment events and webhook interfaces first shipped in **1.3.15**; stock, shipments, measured quantities, checkout context and cart-line splitting shipped in **1.4.0**; the optional gallery policy adapter shipped in **1.4.2**.
 

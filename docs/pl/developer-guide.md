@@ -113,7 +113,7 @@ W przypadku zewnętrznych plików SVG sCommerce zachowuje pełny adres URL HTTP(
 
 ## Oznaczenia wersji API
 
-Ostatni tag wydania sprawdzony 10 grudnia 2026 roku to **1.4.2** (`242cf995`). **Wersja 1.5.0 jest w planach i jeszcze się nie ukazała**. Pozostawione oznaczenie `@since 1.5.0` dotyczy deklaracji API, której nie zawiera żaden z 38 sprawdzonych tagów wydań. Opisy działania wersji 1.5.0 dotyczą wersji rozwojowej.
+Według stanu na 17 grudnia 2026 roku najnowsza wydana wersja to **1.4.2** (`242cf995`). **Wersja 1.5.0 jest w planach i jeszcze się nie ukazała**. Rejestr zawiera 112 deklaracji API z oznaczeniem `@since 1.5.0`. Żadna z nich nie występuje w żadnym z 38 sprawdzonych tagów wydań. Opisy działania wersji 1.5.0 dotyczą wersji rozwojowej.
 
 `@since` wskazuje pierwsze wydanie zawierające deklarację API. Typowane zdarzenia zamówień i płatności oraz interfejsy webhooków pojawiły się w **1.3.15**. Obsługa stanów magazynowych, przesyłek, ilości mierzonych, kontekstu zamówienia i podziału pozycji koszyka pojawiła się w **1.4.0**, a adapter opcjonalnej polityki galerii w **1.4.2**. Późniejsze poprawki implementacji nie zmieniają wersji wprowadzenia API.
 

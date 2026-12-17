@@ -115,7 +115,7 @@ Bei externen SVG-Dateien behält sCommerce die vollständige HTTP(S)-URL einschl
 
 ## Versionsangaben für APIs
 
-Der letzte am 10. Dezember 2026 geprüfte Release-Tag ist **1.4.2** (`242cf995`). **1.5.0 ist geplant und noch nicht veröffentlicht**. Verbleibende Angaben `@since 1.5.0` kennzeichnen API-Deklarationen, die in keinem der 38 geprüften Release-Tags enthalten sind. Beschreibungen des Verhaltens von 1.5.0 beziehen sich auf die Entwicklungsversion.
+Am 17. Dezember 2026 ist **1.4.2** (`242cf995`) die jüngste veröffentlichte Version. **Version 1.5.0 ist geplant und noch nicht veröffentlicht**. Das Verzeichnis enthält 112 API-Deklarationen mit der Kennzeichnung `@since 1.5.0`. Keine davon ist in einem der 38 geprüften Release-Tags enthalten. Beschreibungen des Verhaltens von 1.5.0 beziehen sich auf die Entwicklungsversion.
 
 `@since` kennzeichnet die erste Version mit der API-Deklaration. Spätere Änderungen der Implementierung ändern diese Versionsangabe nicht. Typisierte Bestell- und Zahlungsereignisse sowie Webhook-Schnittstellen erschienen in **1.3.15**. Bestandsführung, Sendungen, messbare Mengen, Checkout-Kontext und aufgeteilte Warenkorbpositionen kamen in **1.4.0** hinzu, der Adapter für die optionale Galerierichtlinie in **1.4.2**.
 
