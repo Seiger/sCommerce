@@ -3,7 +3,14 @@
 ```sh
 SCOMMERCE_TEST_AUTOLOAD=/path/to/site/core/vendor/autoload.php php tests/standalone/scommerce-manager-access.php
 node tests/standalone/scommerce-manager-access.mjs
+SCOMMERCE_TEST_AUTOLOAD=/path/to/site/core/vendor/autoload.php php tests/standalone/scommerce-manager-routing.php
+EVO_MANAGER_TAB_STATE=/path/to/site/manager/media/script/manager-tab-state.js node tests/standalone/scommerce-manager-access.mjs
 ```
+
+Тест маршруту реєструє модуль через ядро Evo, виконує запити через Illuminate Router,
+`VerifyCsrfToken`, `Manager` та, за наявності, `RoutingModuleAccess`. Сесію, дозволи
+й журнал імітує тест. Перевірка з `EVO_MANAGER_TAB_STATE` виконує код відновлення
+вкладок Evo для кореня сайту й підкаталогу та перевіряє історію переходів.
 
 PHP-перевірка виконує справжній `module/sCommerceModule.php`, контролери,
 конфігураційні writers і нову міграцію дозволів. Використовуються SQLite

@@ -42,7 +42,7 @@ $listing = sCommerce::documentListing();
 
 ### moduleUrl
 
-Получает URL модуля.
+`sCommerce::moduleUrl()` повертає шлях до модуля без CSRF-токена. Для абсолютних посилань у листах використовуйте `\Seiger\sCommerce\Services\ManagerUrl::base(true)`. Вебсервер має передавати запити до `<manager>/modules/<id>` у `<manager>/index.php`.
 
 ```php
 $url = sCommerce::moduleUrl();

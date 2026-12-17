@@ -181,6 +181,11 @@ Event::listen('evolution.OnWebPagePrerender', function() {
     }
 });
 
+// Evo restores legacy action tabs with a query token. Routed sCommerce GETs do not need it.
+Event::listen('evolution.OnManagerTopPrerender', static function () {
+    return evo()->hasPermission('exec_module', 'mgr') ? view('sCommerce::scripts.managerTabs')->render() : '';
+});
+
 /**
  * Add Menu item for managers who may run modules
  */

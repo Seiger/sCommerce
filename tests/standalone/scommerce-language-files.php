@@ -20,7 +20,11 @@ final class LanguageFileApplication extends Illuminate\Container\Container
     /** Supply raw global manager-language values to the actual feed method. @since 1.5.0 */
     public function getConfig($key, $default = null): mixed { return $key === 'manager_language' ? $this->locale : $default; }
     /** Capture the registration boundary without touching manager persistence. @since 1.5.0 */
-    public function registerModule($title, $path, $icon): void { $this->module = compact('title', 'path', 'icon'); }
+    public function registerRoutingModule($title, $path, $icon): string {
+        $this->module = compact('title', 'path', 'icon');
+        return md5($title);
+    }
+    public array $modulesFromFile = [];
 }
 
 $root = sys_get_temp_dir() . '/scommerce-language-files-' . bin2hex(random_bytes(8));
@@ -50,7 +54,8 @@ $check = static function (bool $ok, string $label) use (&$checks): void {
 };
 $assertModule = static function (array $expected) use ($provider, $register, $app, $package, $check): void {
     $register->invoke($provider);
-    $check($app->module === ['title' => $expected['title'], 'path' => $package . '/module/sCommerceModule.php', 'icon' => $expected['icon']], 'Module title/icon and handler come from the selected bundled dictionary');
+    $check($app->module === ['title' => 'sCommerce', 'path' => $package . '/module/routes.php', 'icon' => $expected['icon']]
+        && $app->modulesFromFile[md5('sCommerce')]['name'] === $expected['title'], 'Localized module title and icon with a stable route');
 };
 
 // Build a real relative escape into an owned sentinel directory, on any host path.

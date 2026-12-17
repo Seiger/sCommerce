@@ -8,6 +8,7 @@ use Seiger\sCommerce\Events\DomainEventRecorder;
 use Seiger\sCommerce\Filter\sFilter;
 use Seiger\sCommerce\Services\ProductGalleryPolicy;
 use Seiger\sCommerce\Services\LanguageFile;
+use Seiger\sCommerce\Services\ManagerUrl;
 use Seiger\sCommerce\Services\sPriceResolver;
 use Seiger\sCommerce\Wishlist\sWishlist;
 use Seiger\sGallery\Services\GalleryAccess;
@@ -276,6 +277,10 @@ class sCommerceServiceProvider extends ServiceProvider
             throw new \RuntimeException('sCommerce English module translations are missing.');
         }
         $lang = include $file;
-        $this->app->registerModule($lang['title'], dirname(__DIR__) . '/module/sCommerceModule.php', $lang['icon']);
+        // Use the same route in every manager locale, including links sent from the storefront.
+        $id = $this->app->registerRoutingModule(ManagerUrl::MODULE, dirname(__DIR__) . '/module/routes.php', $lang['icon']);
+        if ($id !== false) {
+            $this->app->modulesFromFile[$id]['name'] = $lang['title'];
+        }
     }
 }

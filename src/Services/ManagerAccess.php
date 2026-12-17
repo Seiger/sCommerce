@@ -52,6 +52,16 @@ final class ManagerAccess
         'currencies' => self::CURRENCIES, 'settings' => 'settings', 'getCurrencyItem' => 'settings',
     ];
 
+    /** Only built-in read handlers can run without a POST token. @since 1.5.0 */
+    public static function isRead(string $action): bool
+    {
+        return isset(self::VIEWS[$action]) || in_array($action, [
+            'dashboard', 'orders', 'order', 'orderSearchProducts', 'containers', 'integrations',
+            'products', 'sortproducts', 'product', 'modifications',
+            'prodattributes', 'content', 'attributes', 'attribute', 'attrvalues', 'reviews', 'review',
+        ], true);
+    }
+
     /**
      * Check a manager permission explicitly in mgr context, without granting admin bypasses.
      * Missing migrations/assignments fail closed; the CMS owns effective role permissions.
@@ -80,7 +90,7 @@ final class ManagerAccess
     public static function check(Request $request, mixed $action): ?JsonResponse
     {
         if (!is_string($action) || $action === '') { return self::deny('bulk_status_forbidden', 403); }
-        $post = array_key_exists($action, self::ACTIONS);
+        $post = !self::isRead($action);
         if ($post && ($request->getRealMethod() !== 'POST' || !$request->isMethod('POST'))) {
             return self::deny('bulk_status_post_only', 405, ['Allow' => 'POST']);
         }
@@ -91,7 +101,7 @@ final class ManagerAccess
             };
             if (!self::has($permission)) { return self::deny('payment_action_forbidden', 403); }
         }
-        if ($post) {
+        if ($post || $request->getRealMethod() === 'POST') {
             $body = $request->isJson() ? $request->json()->all() : $request->request->all();
             $token = array_key_exists('_token', $body) ? $body['_token'] : $request->header('X-CSRF-TOKEN');
             $saved = $_SESSION['_token'] ?? null;

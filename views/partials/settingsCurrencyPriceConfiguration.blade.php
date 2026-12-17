@@ -125,6 +125,7 @@
                     fetch('{!!$moduleUrl!!}&get=getCurrencyItem', {
                         method: "POST",
                         headers: {
+                            "X-CSRF-TOKEN": document.querySelector('#form [name="_token"]').value,
                             "Content-Type": "application/x-www-form-urlencoded",
                         },
                         body: 'item=' + encodeURIComponent(currency),

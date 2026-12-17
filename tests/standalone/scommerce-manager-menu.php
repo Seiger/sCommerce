@@ -11,6 +11,7 @@ if (PHP_SAPI !== 'cli') {
 function evo() { return $GLOBALS['menuTestContainer']; }
 
 require __DIR__ . '/bootstrap.php';
+define('EVO_MANAGER_URL', 'https://shop.test/demo/admin/');
 
 use Illuminate\Container\Container;
 use Illuminate\Events\Dispatcher;
@@ -31,8 +32,8 @@ $settings = new class {
     public int $inMainMenu = 1;
     /** Return the menu setting under test and defaults for the rest. @since 1.5.0 */
     public function config($key, $default = null) { return $key === 'basic.in_main_menu' ? $this->inMainMenu : $default; }
-    /** Return an inert manager destination. @since 1.5.0 */
-    public function moduleUrl() { return 'index.php?a=112&id=test'; }
+    /** Use the real module URL in a subdirectory. @since 1.5.0 */
+    public function moduleUrl() { return (new \Seiger\sCommerce\sCommerce())->moduleUrl(); }
 };
 $container->instance('sCommerce', $settings);
 require dirname(__DIR__, 2) . '/plugins/sCommercePlugin.php';
@@ -59,7 +60,7 @@ foreach ([[1, ['exec_module'], true], [1, [], false], [1, ['settings', 'view_doc
     if ($shown) {
         $check(is_array($menu) && isset($menu['scommerce']), "Show Commerce for {$label}");
         $check(array_intersect_key($menu, $existing) === $existing, "Keep existing menu items for {$label}");
-        $check($menu['scommerce'][3] === 'index.php?a=112&id=test', "Link Commerce to the module for {$label}");
+        $check($menu['scommerce'][3] === '/demo/admin/modules/' . md5('sCommerce') . '?id=' . md5('sCommerce'), "Link Commerce to the module for {$label}");
     } else {
         $check($menu === null, "Leave the menu unchanged for {$label}");
     }

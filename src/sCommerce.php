@@ -27,6 +27,7 @@ use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentSchedule;
 use Seiger\sCommerce\Payment\PaymentView;
 use Seiger\sCommerce\Services\MeasuredQuantity;
+use Seiger\sCommerce\Services\ManagerUrl;
 use Seiger\sCommerce\Services\ProductListingService;
 use Seiger\sCommerce\Services\sPriceResolver;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -696,19 +697,13 @@ class sCommerce
     }
 
     /**
-     * Retrieves the module URL.
+     * Get the manager path suitable for appending &get=.
      *
      * @return string The module URL.
      */
     public function moduleUrl(): string
     {
-        $url = 'index.php?a=112';
-
-        if (!empty($_SESSION['mgrValidated'])) {
-            $url .= '&_token=' . rawurlencode(csrf_token());
-        }
-
-        return $url . '&id=' . md5(__('sCommerce::global.title'));
+        return ManagerUrl::base();
     }
 
     /**

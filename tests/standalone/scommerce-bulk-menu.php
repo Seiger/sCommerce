@@ -12,6 +12,7 @@ $app->eventFailure = false;
 $app->events = [];
 $app->instance(Illuminate\Contracts\View\Factory::class, $view);
 $app->instance('db.schema', $db->schema());
+define('EVO_MANAGER_URL', 'https://shop.test/manager/');
 $app->instance('sCommerce', new class extends Seiger\sCommerce\sCommerce {
     public function __construct() { $this->currencies = collect([['alpha' => 'UAH', 'symbol' => '₴', 'show' => 1, 'position' => 'after']]); }
 });

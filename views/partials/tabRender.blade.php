@@ -1,6 +1,10 @@
 <div class="tab-page {{$tabId}}Tab" id="{{$tabId}}Tab">
     <h2 class="tab">
-        <a onclick="javascript:tabSave('{!!$saveUri!!}');" href="{!!$fullUrl!!}">
+        @if(!\Seiger\sCommerce\Services\ManagerAccess::isRead($tabId) && str_starts_with($fullUrl, \Seiger\sCommerce\Facades\sCommerce::moduleUrl()))
+        <a href="#" data-url="{{$fullUrl}}" onclick="submitManagerAction(this.dataset.url); return false;">
+        @else
+        <a onclick="tabSave(@js($saveUri));" href="{{$fullUrl}}">
+        @endif
             <span><i class="{{$tabIcon}}" data-tooltip="{!!$tabHelp!!}"></i> {{$tabName}}</span>
         </a>
     </h2>

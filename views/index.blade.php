@@ -42,7 +42,7 @@
                     @foreach($events as $event){!!$event['view']!!}@endforeach
                 @endif
             @endforeach
-            <script>tpResources.setSelectedTab('{{$get}}Tab');</script>
+            <script>tpResources.setSelectedTab(@json($get . 'Tab'));</script>
         </div>
     </div>
     <aside class="scommerce-signature" data-scommerce-signature>
@@ -120,12 +120,13 @@
             {{-- Ordering --}}
             $('.sorting').on('click', function () {
                 const urlParams = new URLSearchParams(window.location.search);
+                urlParams.delete('_token');
                 const order = $(this).attr('data-order');
                 let direc = 'asc';
                 if (urlParams.get('order') == order && urlParams.get('direc') == direc) {
                     direc = 'desc';
                 }
-                urlParams.set('get', '{{$get}}');
+                urlParams.set('get', @json($get));
                 urlParams.set('order', order);
                 urlParams.set('direc', direc);
                 urlParams.delete('page');
@@ -192,12 +193,12 @@
         function searchFormSend(search) {
             const _url = window.location.pathname;
             const _get = new URLSearchParams(window.location.search);
-            let string = '';
+            _get.delete('_token');
             _get.delete('search');
             if (search.length > 0) {
-                string = '&search='+search;
+                _get.set('search', search);
             }
-            window.location.href = _url+'?'+_get.toString()+string;
+            window.location.href = _url+'?'+_get.toString();
         }
 
         {{-- Save tab content on the fly --}}

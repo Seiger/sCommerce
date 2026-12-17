@@ -112,6 +112,7 @@ const context = {
         removeEventListener: (type, handler) => { page.listeners[type] = page.listeners[type].filter(h => h !== handler); },
         getElementById: id => (id === 'available_currencies' ? list : null),
         querySelector: selector => ({
+            '#form [name="_token"]': {value: 'fixture-token'},
             '.draft-currencies': {cloneNode: () => ({querySelectorAll: () => draftOptions, innerHTML: 'draft'})},
             '.ajs-content select': ajsSelect,
             '.ajs-content': Object.assign(ajsContent, {replaceChildren() {}}),
@@ -125,6 +126,8 @@ const context = {
         alert: () => {},
     },
     fetch: (url, request) => {
+        assert.equal(request.headers['X-CSRF-TOKEN'], 'fixture-token');
+        assert.ok(!url.includes('_token'));
         fetches.push(request.body);
         const code = decodeURIComponent(request.body.slice(5));
         return Promise.resolve({json: () => ({success: 1, view: code})});

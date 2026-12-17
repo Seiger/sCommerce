@@ -106,13 +106,16 @@ Event::listen('evolution.sCommerceManagerAddTabEvent', function($params) {
 Ключ **handler** повинен містити посилання на файл обробника для вашої користувацької сторінки.
 Дивіться приклад файлу обробника.
 
+Вбудовані сторінки перегляду відкриваються через GET. Усі сторонні сторінки та операції запису потребують POST із `_token` у тілі запиту або заголовком `X-CSRF-TOKEN`. Для власних вкладок використовуйте `sCommerce::tabRender()`. Обробник має перевірити права користувача. Після збереження перенаправляйте на вбудовану сторінку перегляду.
+
 ```php
 <?php
 
 use Seiger\sCommerce\Facades\sCommerce;
 
 switch (request()->input('get')) { // поточний id вкладки
-    case 'mypage': // поточний id вкладки
+    case 'mypage':
+        $sCommerceExternalHandlerHandled = true;
         $tabs = ['products', 'attributes']; // вкладки, які повинні відображатися при показі цієї вкладки
         
         ...
@@ -122,8 +125,8 @@ switch (request()->input('get')) { // поточний id вкладки
     case 'mypageSave': // якщо дані потрібно зберегти
         ...
         
-        $back = (request()->back ?? '&get=products');
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        $back = request()->input('back', '&get=products');
+        return \Seiger\sCommerce\Services\ManagerUrl::redirect($back);
 }
 ```
 

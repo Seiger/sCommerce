@@ -19,9 +19,10 @@ function run(values, reset = false, query = 'payment_method=cash&payment_method[
         }
     };
     let target;
-    const window = {location: {href: 'https://shop.test/manager/?get=orders&' + query, assign: url => { target = new URL(url); }}};
+    const window = {location: {href: 'https://shop.test/manager/?get=orders&_token=old-token&' + query, assign: url => { target = new URL(url); }}};
     vm.runInNewContext(script, {URL, Array, document: {querySelectorAll: () => [menu]}, window});
     handlers[reset ? 'reset' : 'apply']();
+    assert.equal(target.searchParams.has('_token'), false);
     return target;
 }
 const opaque = 'card,Case&"Київ _A ';

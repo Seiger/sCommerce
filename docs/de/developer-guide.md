@@ -6,6 +6,10 @@ Wenn sPricing verfügbar ist, erhält es den Kontext des aktuellen Benutzers. An
 
 Gecachte Produkt- und Seitendaten bleiben benutzerneutral. Der Resolver wendet den Preis des aktuellen Benutzers erst in der Anfrage an, damit der gemeinsame Cache keinen Kundenpreis weitergibt.
 
+## Manager-Modul
+
+`sCommerce::moduleUrl()` liefert den Pfad ohne CSRF-Token. Der Webserver muss `<manager>/modules/<id>` an `<manager>/index.php` weiterleiten. Integrierte Ansichten verwenden GET. Änderungen und externe Seiten erfordern POST mit `_token` im Anfragetext oder `X-CSRF-TOKEN` im Header. Öffnen Sie externe Tabs über `sCommerce::tabRender()`.
+
 ## CSV-Uploads
 
 CSV-Import benötigt sTask 2.3.3 oder neuer. Neue CSV-Dateien liegen in `storage/uploads`.

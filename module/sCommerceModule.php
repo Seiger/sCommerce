@@ -35,6 +35,7 @@ use Seiger\sCommerce\Models\sReview;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentMethodDiagnostics;
 use Seiger\sCommerce\Services\ManagerAccess;
+use Seiger\sCommerce\Services\ManagerUrl;
 use Seiger\sCommerce\Services\MethodDiscovery;
 use Seiger\sGallery\Facades\sGallery;
 use Seiger\sGallery\Models\sGalleryField;
@@ -147,7 +148,18 @@ switch ($get) {
         if (is_array($handlers = evo()->invokeEvent('sCommerceManagerAddTabEvent'))) {
             foreach ($handlers as $handler) {
                 if (trim($handler['handler']) && is_file($handler['handler'])) {
-                    include_once $handler['handler'];
+                    $handlerResponse = include_once $handler['handler'];
+                    // Older add-ons emit a Location header instead of returning a response.
+                    $prefix = 'Location: ' . sCommerce::moduleUrl();
+                    foreach (headers_list() as $header) {
+                        if (str_starts_with($header, $prefix)) {
+                            header_remove('Location');
+                            return ManagerUrl::redirect(substr($header, strlen($prefix)));
+                        }
+                    }
+                    if ($handlerResponse instanceof \Symfony\Component\HttpFoundation\Response) {
+                        return $handlerResponse;
+                    }
                     if ($sCommerceExternalHandlerHandled === true) {
                         break;
                     }
@@ -679,33 +691,24 @@ switch ($get) {
         $response = (new \Seiger\sCommerce\Controllers\OrderBulkMenuController())->handle(request());
         if ($response->getStatusCode() === 200 && request()->input('action') !== 'print') {
             session()->flash('success', $response->getData(true)['message']);
-            session()->save();
         }
-        $response->send();
-        exit;
+        return $response;
     case "ordersBulkExport":
-        (new \Seiger\sCommerce\Controllers\OrderBulkExportController())->handle(request())->send();
-        exit;
+        return (new \Seiger\sCommerce\Controllers\OrderBulkExportController())->handle(request());
     case "ordersBulkStatus":
         $response = (new \Seiger\sCommerce\Controllers\OrderBulkStatusController())->handle(request());
         if ($response->getStatusCode() === 200) {
             session()->flash('success', $response->getData(true)['message']);
-            session()->save();
         }
-        $response->send();
-        exit;
+        return $response;
     case "orderPaymentAction":
-        (new \Seiger\sCommerce\Controllers\OrderPaymentActionController())->handle(request())->send();
-        exit;
+        return (new \Seiger\sCommerce\Controllers\OrderPaymentActionController())->handle(request());
     case "orderShipmentSave":
-        (new \Seiger\sCommerce\Controllers\OrderShipmentController())->handle(request())->send();
-        exit;
+        return (new \Seiger\sCommerce\Controllers\OrderShipmentController())->handle(request());
     case "orderActualQuantitySave":
-        (new \Seiger\sCommerce\Controllers\OrderActualQuantityController())->handle(request())->send();
-        exit;
+        return (new \Seiger\sCommerce\Controllers\OrderActualQuantityController())->handle(request());
     case "orderRepeatSave":
-        (new \Seiger\sCommerce\Controllers\OrderRepeatController())->handle(request())->send();
-        exit;
+        return (new \Seiger\sCommerce\Controllers\OrderRepeatController())->handle(request());
     case "orderSave":
         $requestId = request()->integer('i');
         $item = sOrder::find($requestId);
@@ -868,7 +871,7 @@ switch ($get) {
         if ($quantityNotice !== null) {
             $back .= '&quantity_notice=' . urlencode($quantityNotice[0]) . '&notice_arg=' . urlencode(mb_substr($quantityNotice[1], 0, 40));
         }
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "orderDelete":
         $requestId = request()->integer('i');
         $result = EventScope::run('manager', (int)evo()->getLoginUserID('mgr'), fn () => (new TabOrderController)->delete($requestId));
@@ -880,7 +883,7 @@ switch ($get) {
         }
 
         $back = request()->back ?? '&get=orders';
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "orderSearchProducts":
         $search = request()->string('search')->value();
         $products = [];
@@ -915,9 +918,7 @@ switch ($get) {
             }
         }
 
-        header('Content-Type: application/json');
-        echo json_encode(['success' => true, 'products' => $products]);
-        exit;
+        return new \Illuminate\Http\JsonResponse(['success' => true, 'products' => $products]);
     /*
     |--------------------------------------------------------------------------
     | Container returns
@@ -936,7 +937,7 @@ switch ($get) {
     case "containerReturnSave":
         $result = (new \Seiger\sCommerce\Controllers\ContainerReturnController())->save(request());
         // Flash data does not survive the EVO session proxy sync, so the notice travels in the URL.
-        return header('Location: ' . sCommerce::moduleUrl() . '&get=containers&container_notice=' . ($result['success'] ? 'ok' : $result['message']));
+        return ManagerUrl::redirect('&get=containers&container_notice=' . rawurlencode($result['success'] ? 'ok' : $result['message']));
     /*
     |--------------------------------------------------------------------------
     | Products
@@ -1175,7 +1176,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Save Sorting products in Category ' . $catName;
         $_SESSION['itemname'] = __('sCommerce::global.title');
         $back = '&get=products&cat='.$cat;
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Product
@@ -1237,7 +1238,7 @@ switch ($get) {
             }
         }
 
-        die(json_encode($data));
+        return new \Illuminate\Http\JsonResponse($data);
     case "productSave":
         $filters = ['constructor'];
         $all = request()->all();
@@ -1395,7 +1396,7 @@ switch ($get) {
             $back .= '&quantity_notice=' . urlencode($quantityNotice);
         }
         evo()->invokeEvent('sCommerceAfterProductSave', compact('product', 'text'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "productDuplicate":
         $requestId = (int)request()->input('i', 0);
         $product = sCommerce::getProduct($requestId);
@@ -1499,7 +1500,7 @@ switch ($get) {
         $_SESSION['itemname'] = $product->title;
         $back = '&get=product&i=' . $newProduct->id;
         evo()->invokeEvent('sCommerceAfterProductDuplicate', ['oldProduct' => $product, 'newProduct' => sCommerce::getProduct($newProduct->id)]);
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "productDelete":
         $product = sCommerce::getProduct((int)request()->input('i', 0));
 
@@ -1534,7 +1535,7 @@ switch ($get) {
         if (!str_starts_with($back, '&get=products')) {
             $back = '&get=products';
         }
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "modifications":
         $tabs = ['product', 'modifications'];
         $iUrl = trim($iUrl) ?: '&i=0';
@@ -1671,7 +1672,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving a Product modifications';
         $_SESSION['itemname'] = $product->title ?? 'No title';
         $back = str_replace('&i=0', '&i=' . ($product->id ?? 0), (request()->back ?? '&get=modifications'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "prodattributes":
         $tabs = ['product'];
         $iUrl = trim($iUrl) ?: '&i=0';
@@ -1837,7 +1838,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving a Product attributes';
         $_SESSION['itemname'] = $product->title ?? 'No title';
         $back = str_replace('&i=0', '&i=' . ($product->id ?? 0), (request()->back ?? '&get=prodattributes'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "content":
         $requestId = (int)request()->input('i', 0);
         $requestLang = request()->input('lang', 'base');
@@ -1906,7 +1907,7 @@ switch ($get) {
         $_SESSION['itemname'] = $product->title;
         $back = str_replace('&i=0', '&i=' . $content->product, (request()->back ?? '&get=product'));
         evo()->invokeEvent('sCommerceAfterProductContentSave', compact('product', 'content'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Attributes
@@ -2038,7 +2039,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving a Attribute';
         $_SESSION['itemname'] = $attribute->texts()->whereLang($sCommerceController->langDefault())->first()?->pagetitle ?? '';
         $back = str_replace('&i=0', '&i=' . $attribute->id, (request()->back ?? '&get=attribute'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "attributeDelete":
         $attribute = sCommerce::getAttribute((int)request()->input('i', 0));
         $_SESSION['itemaction'] = 'Deleting Attribute';
@@ -2052,7 +2053,7 @@ switch ($get) {
         }
 
         $back = '&get=attributes';
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "attrvaluesSave":
         $attribute = sCommerce::getAttribute((int)request()->input('i', 0));
         $requestValues = request()->input('values', []);
@@ -2126,7 +2127,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving Attribute values';
         $_SESSION['itemname'] = $attribute->texts()->whereLang($sCommerceController->langDefault())->first()?->pagetitle ?? '';
         $back = str_replace('&i=0', '&i=' . $attribute->id, (request()->back ?? '&get=attrvalues'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Reviews
@@ -2189,14 +2190,14 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving Review';
         $_SESSION['itemname'] = sReview::find($reviewId)?->name ?? '';
         $back = str_replace('&i=0', '&i=' . $reviewId, (request()->back ?? '&get=review'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "reviewDelete":
         $result = (new \Seiger\sCommerce\Controllers\ReviewActionController())->delete(request());
         if ($result->getStatusCode() >= 400) { throw new HttpResponseException($result); }
         $_SESSION['itemaction'] = 'Deleting Review';
         $_SESSION['itemname'] = __('sCommerce::global.reviews');
         $back = request()->back ?? '&get=reviews';
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Integrations
@@ -2231,7 +2232,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving Currencies';
         session()->flash('success', __('sCommerce::global.settings_save_success'));
         $back = request()->back ?? '&get=currencies';
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Deliveries
@@ -2282,7 +2283,7 @@ switch ($get) {
             }
         }
 
-        return header('Location: ' . sCommerce::moduleUrl() . '&get=deliveries');
+        return ManagerUrl::redirect('&get=deliveries');
     case "deliveries":
         $perpage = Cookie::get('scom_deliveries_page_items', 50);
         $order = request()->input('order', 'position');
@@ -2342,7 +2343,7 @@ switch ($get) {
             $_SESSION['itemaction'] = 'Editing Delivery';
             $_SESSION['itemname'] = $item->title;
         } else {
-            return header('Location: ' . sCommerce::moduleUrl() . (request()->back ?? '&get=deliveries'));
+            return ManagerUrl::redirect(request()->back ?? '&get=deliveries');
         }
         break;
     case "deliverySave":
@@ -2372,7 +2373,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving Delivery';
         $_SESSION['itemname'] = $admintitle ?? '';
         $back = str_replace('&i=0', '&i=' . $item->id, (request()->back ?? '&get=deliveries'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     /*
     |--------------------------------------------------------------------------
     | Payments
@@ -2425,7 +2426,7 @@ switch ($get) {
             }
         }
 
-        return header('Location: ' . sCommerce::moduleUrl() . '&get=payments');
+        return ManagerUrl::redirect('&get=payments');
     case "payments":
         $perpage = Cookie::get('scom_payments_page_items', 50);
         $order = request()->input('order', 'position');
@@ -2475,7 +2476,7 @@ switch ($get) {
             $_SESSION['itemaction'] = 'Editing Payment';
             $_SESSION['itemname'] = $item->type;
         } else {
-            return header('Location: ' . sCommerce::moduleUrl() . (request()->back ?? '&get=payments'));
+            return ManagerUrl::redirect(request()->back ?? '&get=payments');
         }
         break;
     case "paymentSave":
@@ -2505,7 +2506,7 @@ switch ($get) {
         $_SESSION['itemaction'] = 'Saving Payment';
         $_SESSION['itemname'] = $admintitle ?? '';
         $back = str_replace('&i=0', '&i=' . $item->id, (request()->back ?? '&get=payments'));
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
     case "paymentCheck":
         $requestId = request()->integer('i');
         $item = sPaymentMethod::find($requestId);
@@ -2529,9 +2530,7 @@ switch ($get) {
             }
         }
 
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($response, JSON_UNESCAPED_UNICODE);
-        exit;
+        return new \Illuminate\Http\JsonResponse($response, 200, [], JSON_UNESCAPED_UNICODE);
     /*
     |--------------------------------------------------------------------------
     | Settings
@@ -2547,11 +2546,11 @@ switch ($get) {
                 $data['view'] = $sCommerceController->view('partials.settingsCurrencyItem', $currency->first())->render();
             }
         }
-        die(json_encode($data));
+        return new \Illuminate\Http\JsonResponse($data);
     case "settings":
         if (!evo()->hasPermission('settings')) {
             $back = request()->back ?? '&get=orders';
-            return header('Location: ' . sCommerce::moduleUrl() . $back);
+            return ManagerUrl::redirect($back);
         }
 
         $views = [];
@@ -2584,7 +2583,7 @@ switch ($get) {
         if (($settingsErrors = $sCommerceController->settingsErrors()) !== []) {
             $back .= '&quantity_notice=' . urlencode($settingsErrors[0]);
         }
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        return ManagerUrl::redirect($back);
 }
 
 $data['sCommerceController'] = $sCommerceController;

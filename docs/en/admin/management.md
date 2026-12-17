@@ -111,13 +111,16 @@ As a result, an array with two keys **handler** and **view** should be returned.
 The **handler** key must contain a reference to the handler file for your custom page.
 See the example handler file.
 
+Built-in views accept GET. All extension pages and writes require POST with `_token` in the request body or the `X-CSRF-TOKEN` header. Use `sCommerce::tabRender()` to open custom tabs. Check permissions in the handler and redirect to a built-in view after saving.
+
 ```php
 <?php
 
 use Seiger\sCommerce\Facades\sCommerce;
 
 switch (request()->input('get')) { // current tab id
-    case 'mypage': // current tab id
+    case 'mypage':
+        $sCommerceExternalHandlerHandled = true;
         $tabs = ['products', 'attributes']; // tabs that should be displayed when this tab is shown
         
         ...
@@ -127,8 +130,8 @@ switch (request()->input('get')) { // current tab id
     case 'mypageSave': // if the data needs to be saved
         ...
         
-        $back = (request()->back ?? '&get=products');
-        return header('Location: ' . sCommerce::moduleUrl() . $back);
+        $back = request()->input('back', '&get=products');
+        return \Seiger\sCommerce\Services\ManagerUrl::redirect($back);
 }
 ```
 

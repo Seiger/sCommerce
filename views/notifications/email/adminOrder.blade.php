@@ -6,7 +6,7 @@
 @section('content')
     <h3>
         @lang('Created new Order')
-        <a href="{{EVO_MANAGER_URL}}{{sCommerce::moduleUrl()}}&get=order&i={{$order->id ?? 0}}" target="_blank">
+        <a href="{{\Seiger\sCommerce\Services\ManagerUrl::base(true)}}&amp;get=order&amp;i={{$order->id ?? 0}}" target="_blank">
             <strong>#{{$order->id ?? ''}}</strong>
         </a>
     </h3>

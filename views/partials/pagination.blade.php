@@ -1,20 +1,20 @@
 @if ($paginator->hasPages())
     {{-- Full link generate --}}
     @php
-        $fullUrl = sCommerce::moduleUrl() . '&get='.request()->input('get', (sCommerce::config('basic.orders_on', 1) == 1 ? "orders" : "products"));
-        $fullUrl .= (request()->has('search') ? '&search=' . request()->search : '');
-        $fullUrl .= (request()->has('domain') ? '&domain=' . request()->domain : '');
-        $fullUrl .= (request()->has('cat') ? '&cat=' . request()->cat : '');
-        $fullUrl .= (request()->has('order') ? '&order=' . request()->order : '');
-        $fullUrl .= (request()->has('direc') ? '&direc=' . request()->direc : '');
+        $params = ['get' => request()->input('get', (sCommerce::config('basic.orders_on', 1) == 1 ? "orders" : "products"))];
+        foreach (['search', 'domain', 'cat', 'order', 'direc'] as $field) {
+            if (is_scalar(request()->input($field))) {
+                $params[$field] = request()->input($field);
+            }
+        }
         if (request()->has('attribute_filters') && is_array(request()->input('attribute_filters'))) {
             foreach (request()->input('attribute_filters') as $alias => $value) {
                 if (is_scalar($alias) && is_scalar($value) && trim((string)$value) !== '') {
-                    $fullUrl .= '&attribute_filters[' . urlencode((string)$alias) . ']=' . urlencode((string)$value);
+                    $params['attribute_filters'][$alias] = $value;
                 }
             }
         }
-        $paginator->withPath($fullUrl);
+        $paginator->withPath(sCommerce::moduleUrl() . '&' . http_build_query($params, '', '&', PHP_QUERY_RFC3986));
     @endphp
     <style>.dark #translatePagination a {color: #444}</style>
     <nav role="navigation" aria-label="{{__('Pagination Navigation')}}" id="translatePagination">

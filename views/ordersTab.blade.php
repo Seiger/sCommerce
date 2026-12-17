@@ -455,6 +455,7 @@
 
         const navigate = function (reset) {
             const url = new URL(window.location.href);
+            url.searchParams.delete('_token');
             params.forEach(function (param) {
                 Array.from(url.searchParams.keys()).forEach(function (key) {
                     if (key === param || key.startsWith(param + '[')) url.searchParams.delete(key);
@@ -489,6 +490,7 @@
     document.querySelectorAll('[data-date-filter]').forEach(function (menu) {
         const navigate = function (reset) {
             const url = new URL(window.location.href);
+            url.searchParams.delete('_token');
             ['date_from', 'date_to'].forEach(function (param) {
                 url.searchParams.delete(param);
                 const input = menu.querySelector('[data-date-param="' + param + '"]');

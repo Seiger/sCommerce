@@ -76,7 +76,7 @@ Seiger\sCommerce\Facades\sCommerce::swap(new class {
     /** Avoid optional CMS integrations while exercising the real module cases. @since 1.5.0 */
     public function config($key, $default = null) { return in_array($key, ['basic.orders_on', 'basic.integrations_on', 'basic.payments_on', 'basic.deliveries_on']) ? 0 : $default; }
     /** Return an inert manager destination for successful redirects. @since 1.5.0 */
-    public function moduleUrl() { return '/manager/index.php?a=112&id=1'; }
+    public function moduleUrl() { return \Seiger\sCommerce\Services\ManagerUrl::base(); }
 });
 $db = new Capsule($app);
 $db->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
@@ -126,6 +126,7 @@ $check = static function (bool $condition, string $message) use (&$checks): void
     if (!$condition) { throw new RuntimeException($message); }
     $checks++;
 };
+define('EVO_MANAGER_URL', 'https://shop.test/manager/');
 $module = dirname(__DIR__, 2) . '/module/sCommerceModule.php';
 $run = static function (Request $request) use ($app, $module): int {
     $app->instance('request', $request);
@@ -142,16 +143,6 @@ $snapshot = static function () use ($db, $root, $app): array {
         is_file($root . '/custom/config/seiger/settings/sCommerceCurrencies.php') ? file_get_contents($root . '/custom/config/seiger/settings/sCommerceCurrencies.php') : null,
         $_SESSION, $app->effects, ManagerFixturePayment::$connections];
 };
-// This production branch exits after JSON output, so exercise it in its own process.
-if (($argv[1] ?? '') === '--connection') {
-    $reset(['exec_module', 'scommerce_payments_manage']);
-    $mode = $argv[2] ?? 'body';
-    $url = '/manager/?get=paymentCheck&i=1' . ($mode === 'query' ? '&_token=b16-token' : '');
-    $request = Request::create($url, 'POST', $mode === 'body' ? ['_token' => 'b16-token'] : [], [], [],
-        $mode === 'header' ? ['HTTP_X_CSRF_TOKEN' => 'b16-token'] : []);
-    echo json_encode(['status' => $run($request), 'calls' => ManagerFixturePayment::$connections]);
-    exit;
-}
 
 // Independent role/action expectations, exercising actual module entry before any branch.
 $groups = [
@@ -223,7 +214,11 @@ foreach (['payments', 'payment', 'deliveries', 'delivery', 'currencies', 'settin
 
 // Execute admitted production branches, rather than only testing a policy table.
 $reset(['exec_module', 'scommerce_currencies_manage']);
-$check($run(Request::create('/manager/?get=currenciesSave', 'POST', ['_token' => 'b16-token', 'currencies__EUR_USD' => '1.08'])) === 200, 'Actual authorized currency writer succeeds');
+$app->instance('request', Request::create('/manager/?get=currenciesSave', 'POST', [
+    '_token' => 'b16-token', 'currencies__EUR_USD' => '1.08', 'back' => '&get=currencies&_token=fixture',
+]));
+$redirect = (static fn () => require $module)();
+$check($redirect->getStatusCode() === 303 && str_ends_with($redirect->getTargetUrl(), '&get=currencies'), 'Currency write redirects to a clean GET');
 $check((require $root . '/custom/config/seiger/settings/sCommerceCurrencies.php') === ['EUR_USD' => 1.08], 'Actual config holds the admitted typed rates');
 $reset(['exec_module', 'settings']);
 $check($run(Request::create('/manager/?get=settingsSave', 'POST', ['_token' => 'b16-token', 'basic__label' => 'Authorized'])) === 200, 'Actual settings writer succeeds with settings permission');
@@ -283,13 +278,16 @@ $check($db->table('role_permissions')->where('role_id', 2)->count() === 1, 'No n
 $migration->down(); $migration->down();
 $check($db->table('permissions')->count() === 0 && $db->table('role_permissions')->count() === 1, 'Repeated rollback removes only these grants');
 foreach (['body', 'header', 'query'] as $mode) {
-    $pipes = [];
-    $child = proc_open([PHP_BINARY, __FILE__, '--connection', $mode], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-    $json = stream_get_contents($pipes[1]); $error = stream_get_contents($pipes[2]);
-    fclose($pipes[1]); fclose($pipes[2]);
-    $check(proc_close($child) === 0, 'Actual connection dispatch subprocess succeeds: ' . $error);
-    $result = json_decode($json, true);
-    $check($mode === 'query' ? ($result === ['status' => 403, 'calls' => 0]) : ($result === ['success' => true, 'calls' => 1]), 'Actual connection check requires explicit body/header CSRF before the adapter call');
+    $reset(['exec_module', 'scommerce_payments_manage']);
+    ManagerFixturePayment::$connections = 0;
+    $url = '/manager/?get=paymentCheck&i=1' . ($mode === 'query' ? '&_token=b16-token' : '');
+    $app->instance('request', Request::create($url, 'POST', $mode === 'body' ? ['_token' => 'b16-token'] : [], [], [],
+        $mode === 'header' ? ['HTTP_X_CSRF_TOKEN' => 'b16-token'] : []));
+    try { $response = (static fn () => require $module)(); }
+    catch (HttpResponseException $exception) { $response = $exception->getResponse(); }
+    $check($mode === 'query' ? ($response->getStatusCode() === 403 && ManagerFixturePayment::$connections === 0)
+        : ($response->getStatusCode() === 200 && $response->getData(true) === ['success' => true, 'calls' => 1]),
+        'Actual connection check requires explicit body/header CSRF before the adapter call');
 }
 
 // Direct controller calls are protected even without the legacy module entrypoint.

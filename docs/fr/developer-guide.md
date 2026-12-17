@@ -6,6 +6,10 @@ Lorsque sPricing est disponible, il reçoit le contexte de l'utilisateur courant
 
 Les données produit et page mises en cache restent neutres. Le resolver applique le prix utilisateur dans la requête, ce qui évite toute fuite de prix dans le cache partagé.
 
+## Module du gestionnaire
+
+`sCommerce::moduleUrl()` fournit le chemin sans jeton CSRF. Le serveur doit acheminer `<manager>/modules/<id>` vers `<manager>/index.php`. Les vues intégrées utilisent GET. Les modifications et les pages tierces exigent POST avec `_token` dans le corps ou le champ HTTP `X-CSRF-TOKEN`. Utilisez `sCommerce::tabRender()` pour les onglets tiers.
+
 ## Téléversements CSV
 
 L'import CSV exige sTask 2.3.3 ou plus récent. Les nouveaux CSV vont dans `storage/uploads`.

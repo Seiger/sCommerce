@@ -314,6 +314,7 @@
         document.querySelectorAll('[data-products-category-filter]').forEach(select => {
             select.addEventListener('change', () => {
                 const url = new URL(window.location.href);
+                url.searchParams.delete('_token');
                 url.searchParams.set('get', 'products');
                 url.searchParams.delete('page');
                 if (parseInt(select.value) > 0) {
@@ -328,6 +329,7 @@
         document.querySelectorAll('[data-attribute-filter]').forEach(select => {
             select.addEventListener('change', () => {
                 const url = new URL(window.location.href);
+                url.searchParams.delete('_token');
                 const name = 'attribute_filters[' + select.dataset.attributeFilter + ']';
                 url.searchParams.delete('page');
                 if (select.value) {

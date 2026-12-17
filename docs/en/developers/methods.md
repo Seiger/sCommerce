@@ -39,7 +39,7 @@ Retrieves the products listing from cache or sets it if not found.
 
 ### moduleUrl
 
-Retrieves the module URL.
+`sCommerce::moduleUrl()` returns the manager path without a CSRF token. Use `\Seiger\sCommerce\Services\ManagerUrl::base(true)` for absolute links in emails. The web server must route `<manager>/modules/<id>` to `<manager>/index.php`.
 
 ### config
 

@@ -6,6 +6,10 @@ Jeżeli sPricing jest dostępny, otrzymuje kontekst bieżącego użytkownika. Gd
 
 Dane strony i produktu w cache pozostają neutralne dla użytkownika. Resolver nakłada cenę bieżącego użytkownika w żądaniu, więc wspólny cache nie ujawnia ceny innego klienta.
 
+## Moduł panelu administracyjnego
+
+`sCommerce::moduleUrl()` zwraca ścieżkę bez tokenu CSRF. Serwer musi kierować żądania z `<manager>/modules/<id>` do `<manager>/index.php`. Wbudowane widoki używają GET. Zmiany i strony rozszerzeń wymagają POST z polem `_token` w treści albo nagłówkiem `X-CSRF-TOKEN`. Do kart rozszerzeń użyj `sCommerce::tabRender()`.
+
 ## Przesyłanie CSV
 
 Import CSV wymaga sTask 2.3.3 lub nowszego. Nowe CSV trafiają do `storage/uploads`.

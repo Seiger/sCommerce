@@ -14,11 +14,8 @@
         return (string)($v ?? '');
     };
 
-    $productsBack = trim((string)request()->input('back', '&get=products'));
-    if (str_starts_with($productsBack, 'get=')) {
-        $productsBack = '&' . $productsBack;
-    }
-    if (!str_starts_with($productsBack, '&get=products')) {
+    $productsBack = \Seiger\sCommerce\Services\ManagerUrl::query(request()->input('back'));
+    if (!preg_match('/^&get=products(?:&|$)/', $productsBack)) {
         $productsBack = '&get=products';
     }
 
