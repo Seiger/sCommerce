@@ -105,7 +105,11 @@ Opcje filtra, wybór i zapytanie SQL używają pełnego klucza płatności `key`
 
 ## Miniatury produktów w panelu
 
-Oba warianty sekcji Top products na pulpicie oraz lista produktów używają `ManagerProductImage::url()`. Lokalne zdjęcia główne i zewnętrzne obrazy rastrowe nadal korzystają z przetwarzania i obrazu zastępczego sGallery. Adresy HTTP(S) plików SVG wraz z parametrami zapytania pozostają zewnętrznymi źródłami img. Rozwiązuje to problem odtworzony w sGallery 1.5.2, gdzie adres witryny był błędnie dodawany przed adresem URL. Blade koduje znaki specjalne w atrybucie adresu. Migracja nie jest potrzebna. Testy dla witryny w katalogu głównym i podkatalogu, rzeczywistych sGallery i GD oraz PHP 8.4/8.5/8.6 wraz z zakresem weryfikacji opisano w `tests/standalone/README.manager-product-images.md`.
+Oba warianty sekcji „Najpopularniejsze produkty” na pulpicie oraz lista produktów korzystają z `ManagerProductImage::url()`. Lista używa domyślnych wymiarów sGallery (240×120). Pulpit żąda obrazów o wymiarach 128×112. Jeśli brakuje zdjęcia głównego, pojawia się obraz zastępczy.
+
+W sGallery 1.8.1 bez `spatie/image` przeglądarka otrzymuje oryginalny obraz. Aby generować miniatury, włącz GD i EXIF oraz zainstaluj `spatie/image` w wersji 3.x w projekcie. W sGallery 1.9.0 do skalowania lokalnych plików PNG wystarczy GD. W wersji 1.9.0 przeglądarka pobiera zewnętrzne obrazy rastrowe bezpośrednio. W wersji 1.8.1 z `spatie/image` przetwarza je serwer.
+
+W przypadku zewnętrznych plików SVG sCommerce zachowuje pełny adres URL HTTP(S) wraz z parametrami zapytania. Zapobiega to dodawaniu adresu witryny przed zewnętrznym adresem URL przez sGallery 1.5.2. Blade koduje znaki specjalne w wartości atrybutu `src`. Migracja nie jest potrzebna. Plik `tests/standalone/README.manager-product-images.md` opisuje testy w katalogu głównym i podkatalogu witryny na PHP 8.4, 8.5 i 8.6 oraz ich ograniczenia.
 
 ## Oznaczenia wersji API
 

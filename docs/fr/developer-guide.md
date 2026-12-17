@@ -105,7 +105,11 @@ Les options, la sélection et SQL utilisent la valeur complète `key` de `getIde
 
 ## Miniatures des produits dans le gestionnaire
 
-Les deux variantes Top products du tableau de bord et la liste des produits utilisent `ManagerProductImage::url()`. Les couvertures locales et les images matricielles distantes conservent le redimensionnement et les images de remplacement de sGallery. Les URL SVG HTTP(S) restent des sources img externes avec leurs paramètres de requête. Cela corrige le préfixe incorrect de l’URL du site reproduit avec sGallery 1.5.2. Blade échappe l’attribut URL. Aucune migration n’est nécessaire. Vérifications à la racine et dans un sous-répertoire, traitement réel par sGallery/GD, PHP 8.4/8.5/8.6 et limites : `tests/standalone/README.manager-product-images.md`.
+Les deux variantes du bloc « Top produits » du tableau de bord et la liste des produits utilisent `ManagerProductImage::url()`. La liste utilise les dimensions par défaut de sGallery (240×120). Le tableau de bord demande des images de 128×112. Si la couverture manque, une image de remplacement s’affiche.
+
+Avec sGallery 1.8.1 sans `spatie/image`, le navigateur reçoit l’image d’origine. Pour générer des miniatures, activez GD et EXIF et installez `spatie/image` 3.x dans le projet. Avec sGallery 1.9.0, GD suffit pour redimensionner les fichiers PNG locaux. En version 1.9.0, le navigateur charge directement les images matricielles distantes. En version 1.8.1 avec `spatie/image`, le serveur les traite.
+
+Pour les fichiers SVG distants, sCommerce conserve l’URL HTTP(S) complète, y compris les paramètres de requête. Cela empêche sGallery 1.5.2 d’ajouter l’URL du site devant l’URL distante. Blade échappe la valeur de l’attribut `src`. Aucune migration n’est nécessaire. Le fichier `tests/standalone/README.manager-product-images.md` décrit les tests à la racine du site et dans un sous-répertoire sous PHP 8.4, 8.5 et 8.6, ainsi que leurs limites.
 
 ## Versions des API
 

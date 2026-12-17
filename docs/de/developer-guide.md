@@ -107,7 +107,11 @@ Filteroptionen, Auswahl und SQL verwenden den vollständigen Zahlungsschlüssel 
 
 ## Produktvorschaubilder im Manager
 
-Beide Varianten der Anzeige „Top-Produkte“ im Dashboard und die Produktliste verwenden `ManagerProductImage::url()`. Bei lokalen Titelbildern und externen Rasterbildern bleiben die Verarbeitung und die Platzhalter von sGallery erhalten. HTTP(S)-URLs für SVG-Dateien bleiben einschließlich ihrer Abfrageparameter als externe Bildquellen im img-Element erhalten. Damit entfällt das mit sGallery 1.5.2 reproduzierte fehlerhafte Voranstellen der Website-URL. Blade maskiert das URL-Attribut. Eine Migration ist nicht erforderlich. `tests/standalone/README.manager-product-images.md` beschreibt die Prüfungen im Stamm- und Unterverzeichnis mit echter sGallery- und GD-Verarbeitung unter PHP 8.4/8.5/8.6 sowie deren Grenzen.
+Beide Varianten des Dashboard-Blocks „Top-Produkte“ und die Produktliste verwenden `ManagerProductImage::url()`. Die Liste verwendet die Standardgröße von sGallery (240×120). Das Dashboard fordert 128×112 an. Fehlt das Titelbild, erscheint ein Platzhalter.
+
+Bei sGallery 1.8.1 ohne `spatie/image` erhält der Browser das Originalbild. Um Vorschaubilder zu erzeugen, aktivieren Sie GD und EXIF und installieren Sie `spatie/image` 3.x im Projekt. Bei sGallery 1.9.0 genügt GD, um lokale PNG-Dateien zu skalieren. In Version 1.9.0 lädt der Browser externe Rasterbilder direkt. In Version 1.8.1 mit `spatie/image` verarbeitet sie der Server.
+
+Bei externen SVG-Dateien behält sCommerce die vollständige HTTP(S)-URL einschließlich der Abfrageparameter bei. Dadurch wird verhindert, dass sGallery 1.5.2 der externen URL die Website-URL voranstellt. Blade maskiert den Wert des Attributs `src`. Eine Migration ist nicht erforderlich. Die Datei `tests/standalone/README.manager-product-images.md` beschreibt die Tests im Stammverzeichnis und im Unterverzeichnis unter PHP 8.4, 8.5 und 8.6 sowie deren Grenzen.
 
 ## Versionsangaben für APIs
 

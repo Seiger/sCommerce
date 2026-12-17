@@ -19,7 +19,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, dom, xml, sqlite3, pdo_sqlite, gd, intl, zip, bcmath
+          extensions: mbstring, dom, xml, sqlite3, pdo_sqlite, gd, exif, intl, zip, bcmath
           coverage: none
       - run: composer install --working-dir=.test-core/core --no-interaction --no-scripts --prefer-dist
       - name: Run package regression scripts
@@ -32,6 +32,21 @@ jobs:
           for test in tests/standalone/*.php; do
             case "$test" in
               tests/standalone/bootstrap.php|tests/standalone/*-concurrency.php) continue ;;
+              tests/standalone/scommerce-manager-product-images.php)
+                php "$test" root native
+                php "$test" subdir native
+                continue ;;
             esac
             php "$test"
           done
+      - name: Check sGallery 1.8.1 with and without image resizing
+        env:
+          SCOMMERCE_TEST_AUTOLOAD: ${{ github.workspace }}/.test-core/core/vendor/autoload.php
+        run: |
+          test=tests/standalone/scommerce-manager-product-images.php
+          composer update --working-dir=.test-core/core --no-interaction --no-scripts --prefer-dist seiger/sgallery:1.8.1
+          php "$test" root originals
+          php "$test" subdir originals
+          composer require --working-dir=.test-core/core --no-interaction --no-scripts --prefer-dist --prefer-stable 'spatie/image:^3'
+          php "$test" root spatie
+          php "$test" subdir spatie

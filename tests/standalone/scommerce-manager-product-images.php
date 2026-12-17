@@ -9,13 +9,32 @@ function config($key, $default = null) { return evo()['config']->get($key, $defa
 function niceCount($count) { return (string) $count; }
 require __DIR__ . '/bootstrap.php';
 
+use Composer\InstalledVersions;
 use Illuminate\Support\Facades\Facade;
 use Seiger\sCommerce\Models\sProduct;
 use Seiger\sCommerce\Services\ManagerProductImage;
 
-if (!extension_loaded('gd')) { throw new RuntimeException('GD is required: these checks must generate real derivatives.'); }
+if (!extension_loaded('gd')) { throw new RuntimeException('GD is required for the PNG fixtures.'); }
 $mode = $argv[1] ?? 'root';
 if (!in_array($mode, ['root', 'subdir'], true)) { throw new RuntimeException('Expected root or subdir.'); }
+$version = InstalledVersions::getVersion('seiger/sgallery');
+$installed = InstalledVersions::getPrettyVersion('seiger/sgallery');
+$hasSpatie = class_exists(Spatie\Image\Image::class);
+// Composer normalizes the 1.8.1 release to four components.
+$is181 = $version === '1.8.1.0';
+$is19OrNewer = version_compare($version, '1.9.0', '>=');
+$originalsOnly = $is181 && !$hasSpatie;
+$profile = $argv[2] ?? 'auto';
+$matchesProfile = match ($profile) {
+    'auto' => true,
+    'originals' => $originalsOnly,
+    'spatie' => $is181 && $hasSpatie,
+    'native' => $is19OrNewer && !$hasSpatie,
+    default => false,
+};
+if (!$matchesProfile) {
+    throw new RuntimeException("Unexpected dependencies for $profile: sGallery $installed, spatie/image " . ($hasSpatie ? 'present' : 'absent'));
+}
 $root = sys_get_temp_dir() . '/scommerce-manager-images-' . bin2hex(random_bytes(8));
 $files = new Illuminate\Filesystem\Filesystem();
 $files->makeDirectory($root . '/assets/images', 0700, true);
@@ -95,8 +114,8 @@ final class ManagerImageRemoteFixture
 }
 $remoteBase = getenv('SCOMMERCE_IMAGE_REMOTE_URL') ?: 'https://cdn.test/';
 $GLOBALS['managerRemotePng'] = $remoteBase . 'remote.png';
-// Starting with sGallery 1.9, the browser loads remote rasters directly.
-$remotePngIsExternal = version_compare(Composer\InstalledVersions::getVersion('seiger/sgallery'), '1.9.0', '>=');
+// Without a resizer, 1.8.1 also leaves remote rasters to the browser.
+$remotePngIsExternal = $originalsOnly || $is19OrNewer;
 foreach (['http', 'https'] as $protocol) {
     stream_wrapper_unregister($protocol);
     stream_wrapper_register($protocol, ManagerImageRemoteFixture::class);
@@ -173,12 +192,20 @@ foreach ($cases as $label => $cover) {
             $check(str_starts_with($url, EVO_SITE_URL), "$label/$sink: expected URL under " . EVO_SITE_URL . ", got $url");
             $path = $root . '/' . substr($url, strlen(EVO_SITE_URL));
             $check(is_file($path), "$label/$sink: returned local image exists");
-            if ($label !== 'local-svg') {
+            if ($label === 'local-svg') {
+                $check($url === EVO_SITE_URL . $cover, "$label/$sink: local SVG path is unchanged");
+            } else {
                 $size = getimagesize($path);
                 $check(is_array($size), "$label/$sink: returned image has decodable bytes");
-                if ($label !== 'missing' || $sink !== 'list') {
-                    $check([$size[0], $size[1]] === ($sink === 'list' ? [240, 120] : [128, 112]), "$label/$sink: real gallery fit dimensions");
+                if ($originalsOnly || ($label === 'missing' && $sink === 'list')) {
+                    $placeholder = $sink === 'list' ? 'assets/site/noimage.png' : 'assets/images/noimage.png';
+                    $original = $label === 'local-png' ? $cover : $placeholder;
+                    $check($url === EVO_SITE_URL . $original, "$label/$sink: expected original $original, got $url");
+                    $expected = [320, 240];
+                } else {
+                    $expected = $sink === 'list' ? [240, 120] : [128, 112];
                 }
+                $check([$size[0], $size[1]] === $expected, "$label/$sink: expected {$expected[0]}x{$expected[1]}, got {$size[0]}x{$size[1]} from $url");
             }
         }
     }
@@ -196,5 +223,5 @@ if ($destination = getenv('SCOMMERCE_IMAGE_ARTIFACT_PATH')) {
     $files->put($destination . '/cdn/remote.SVG', $svg);
     $files->put($destination . '/index.html', '<!doctype html><meta charset="utf-8"><title>Manager image checks</title>' . implode("\n", $artifacts));
 }
-$installed = Composer\InstalledVersions::getPrettyVersion('seiger/sgallery');
-echo "$checks manager image checks passed (PHP " . PHP_VERSION . "; sGallery $installed; GD; $mode; real Blade and generated files)\n";
+$processing = $originalsOnly ? 'originals' : ($hasSpatie ? 'spatie/image' : 'native');
+echo "$checks manager image checks passed (PHP " . PHP_VERSION . "; sGallery $installed; GD; $mode; $processing; real Blade)\n";

@@ -105,7 +105,11 @@ The filter options, selected values and SQL query on the Orders tab use the comp
 
 ## Manager product thumbnails
 
-Both Top products dashboard branches and the products list use `ManagerProductImage::url()`. Local covers and remote raster images retain sGallery resizing and placeholders. HTTP(S) SVG URLs remain external img sources, including their query parameters, to avoid the malformed site-prefixed URL reproduced with sGallery 1.5.2. Blade escapes the URL attribute. No migration is required. Root/subdirectory, real gallery/GD and PHP 8.4/8.5/8.6 checks and limits: `tests/standalone/README.manager-product-images.md`.
+Both variants of the Top products dashboard block and the products list use `ManagerProductImage::url()`. The list uses the default sGallery dimensions (240×120). The dashboard requests 128×112. A placeholder appears when a cover is missing.
+
+With sGallery 1.8.1 and no `spatie/image`, the browser receives the original image. To generate thumbnails, enable GD and EXIF and install `spatie/image` 3.x in your project. With sGallery 1.9.0, GD alone can resize local PNGs. In 1.9.0 the browser loads remote raster images directly. In 1.8.1 with `spatie/image` the server processes them.
+
+For remote SVGs, sCommerce preserves the full HTTP(S) URL, including query parameters. This prevents sGallery 1.5.2 from prepending the site URL to the remote URL. Blade escapes the `src` attribute value. No migration is required. See `tests/standalone/README.manager-product-images.md` for the root and subdirectory checks on PHP 8.4, 8.5 and 8.6 and their limitations.
 
 ## API release markers
 
