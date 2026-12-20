@@ -33,6 +33,14 @@ Jede integrierte Aktion erfordert eine bestätigte Manager-Sitzung und `exec_mod
 
 Die Standardrichtlinie der Produktgalerie verlangt für Schreibzugriffe zusätzlich `scommerce_catalog_edit`. Bestehende CMS-Rechte für Dokumente und Dateien bleiben erforderlich. Eigene Galerierichtlinien müssen den Zugriff selbst prüfen. CMS ModuleAccess regelt weiterhin den Zugriff auf das Modul. Externe Registerkarten und Handler im Manager müssen ihre eigenen Rechte und den CSRF-Schutz prüfen. Änderungen in der Arbeitskopie des Pakets führen weder Website-Migrationen noch Updates der installierten Kopien aus.
 
+## Bestelldetails speichern und Kopien verknüpfen
+
+Das [Bestellformular](./user-guide.md) sendet `orderSave`. Dafür ist `scommerce_orders_edit` erforderlich. Übermitteln Sie in eigenen Formularen nur übernommene Änderungen in `details[delivery]`, `details[fields]` und `details[payment]`. Die letzte Gruppe setzt zusätzlich `scommerce_payment_record` voraus. Ein nicht leeres Array `details` zusammen mit dem Feld `payment_status` auf oberster Ebene führt zu einer Antwort mit Status 422.
+
+Übermitteln Sie bei einer manuellen Korrektur in `details[payment]` den Betrag `total` in der Zielwährung und `amount_reason`. Für eine Statusänderung senden Sie `status` und `status_reason`. Jede Begründung muss Text enthalten. Eine manuelle Statusänderung erzeugt keinen Eintrag im [Zahlungsjournal](./developers/payments/index.md).
+
+Die Bestätigung öffnet einen Entwurf. Erst `orderRepeatSave` legt die Kopie an. Im ersten Verlaufseintrag der Kopie enthält `repeated_from` die ID des Originals. Beim Öffnen des Originals findet `OrderDetails::copyEvents()` über dieses Feld auch ältere Kopien. Für diese Links ist kein Schreibzugriff auf den Verlauf des Originals erforderlich.
+
 ## Bewertungen im Manager speichern
 
 `ReviewActionController` prüft POST, CSRF und `scommerce_reviews_edit` und übergibt den Body an `ReviewWriter`. Zulässig sind die Felder `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Unbekannte Schlüssel und neue Datenbankspalten werden nicht automatisch schreibbar. `user`, `lang`, `created_at`, `updated_at` und `id` aus dem Payload werden ignoriert. Ein geprüftes `i` bestimmt die Bewertung. Bei einer unbekannten positiven ID antwortet der Server mit 404 und legt keinen neuen Eintrag an.

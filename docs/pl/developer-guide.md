@@ -33,6 +33,14 @@ Zmiany wymagają rzeczywistego żądania POST z tokenem CSRF w treści lub nagł
 
 Domyślna polityka galerii produktu wymaga dodatkowo `scommerce_catalog_edit` do zapisu i zachowuje dotychczasowe uprawnienia CMS do dokumentów i plików. Własne polityki galerii muszą samodzielnie sprawdzać dostęp. Dostęp do modułu nadal kontroluje CMS ModuleAccess. Zewnętrzne karty i procedury obsługi panelu muszą sprawdzać własne uprawnienia i tokeny CSRF. Zmiany w kopii roboczej pakietu nie uruchamiają migracji witryny ani nie aktualizują zainstalowanych kopii.
 
+## Zapisywanie szczegółów i powiązania między zamówieniami
+
+[Formularz zamówienia](./user-guide.md) wysyła `orderSave`. Ta operacja wymaga uprawnienia `scommerce_orders_edit`. We własnych formularzach przesyłaj tylko zatwierdzone zmiany w `details[delivery]`, `details[fields]` i `details[payment]`. Ostatnia grupa wymaga też `scommerce_payment_record`. Przesłanie niepustej tablicy `details` razem z polem `payment_status` na najwyższym poziomie powoduje odpowiedź 422.
+
+Przy ręcznej korekcie przekaż w `details[payment]` kwotę `total` w walucie docelowej i powód `amount_reason`. Przy zmianie statusu przekaż `status` i `status_reason`. Każdy powód musi zawierać tekst. Ręczna zmiana statusu nie tworzy wpisu w [rejestrze płatności](./developers/payments/index.md).
+
+Potwierdzenie otwiera wersję roboczą. Dopiero `orderRepeatSave` tworzy kopię. Jej pierwszy wpis historii zawiera identyfikator oryginału w polu `repeated_from`. Przy otwieraniu oryginału `OrderDetails::copyEvents()` znajduje na tej podstawie zapisane kopie, również wcześniejsze. Wyświetlenie tych linków nie wymaga zapisu w historii oryginału.
+
 ## Zapisywanie opinii w panelu
 
 `ReviewActionController` sprawdza metodę POST, token CSRF i uprawnienie `scommerce_reviews_edit`, a następnie przekazuje treść żądania do `ReviewWriter`. Dozwolone pola to `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons` i `image`. Nieznane klucze i nowe kolumny bazy danych nie stają się automatycznie dostępne do zapisu. System ignoruje `user`, `lang`, `created_at`, `updated_at` i `id` z żądania. Opinię wskazuje prawidłowa wartość `i`. Nieznany dodatni identyfikator powoduje odpowiedź 404 zamiast utworzenia nowego wpisu.

@@ -123,3 +123,11 @@ Ergänzen Sie die Währungsauswahl in Ihrer Blade-Vorlage.
 Die Route prüft den ausgewählten Code anhand der aktivierten Shopwährungen, speichert ihn für die aktuelle Sitzung und leitet den Besucher zurück. sCommerce prüft zuerst die Sitzung und dann das Cookie `currency`. Fehlt eine Auswahl, gilt `basic.main_currency`. Das Beispiel legt kein dauerhaftes Cookie an.
 
 Behalten Sie die Weiterleitung bei, da `currentCurrency()` die Währung für die Dauer der aktuellen Anfrage zwischenspeichert. Bei der nächsten Anfrage werden die Preise in der gewählten Währung angezeigt und die Warenkorbsummen neu berechnet. Laden Sie bei AJAX nach dem erfolgreichen Speichern die Seite neu. Die aktuelle Anfrage würde noch die bisherigen Preise liefern. Platzieren Sie die Währungsauswahl vor dem Checkout. Die Währung einer bestehenden Bestellung ändert sich dadurch nicht.
+
+## Währung einer gespeicherten Bestellung
+
+Der Währungswechsel im Shop gilt für die aktuelle Sitzung. In den [Bestelldetails](../user-guide.md) können Sie die Währung auch nach einer Zahlung ändern. `OrderCurrency::options()` enthält die aktuelle Währung und die Währungen aus `basic.available_currencies`. Für die Umrechnung von UAH in USD ist ein positiver, endlicher Kurs `UAH_USD` erforderlich. Weder der Gegenkurs noch der Standardwert 1 ersetzen einen fehlenden Kurs.
+
+Übermitteln Sie in `details[payment]` die Ausgangswährung `source_currency`, die Zielwährung `currency` und den Kurs `rate` aus der Vorschau. Der Server prüft den aktuellen Kurs. Haben sich Ausgangswährung oder Kurs geändert, erhalten Sie den Status 409 und müssen die Bestellung neu laden. Eine nicht verfügbare Währung oder ein fehlender Kurs führt zu Status 422.
+
+`OrderCurrency::convert()` rechnet gespeicherte Preise, Versandkosten, Rabatte, Steuern, Summen und Raten des Zahlungsplans um. Einzelpreise werden auf fünf Nachkommastellen gerundet, der Gesamtbetrag auf zwei. Die Felder `payment_link` und `payment_url` werden aus `payment_info` entfernt. Der Link wird dadurch beim Anbieter nicht widerrufen. Wie frühere Zahlungen angerechnet werden, steht im [Zahlungsjournal](./payments/index.md).

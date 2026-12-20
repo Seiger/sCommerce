@@ -13,6 +13,7 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 
 ![Übersicht](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
 ![Bestellliste](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Bestelldetails](./assets/order-details.png)
 ![Produktliste](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
 ![Produkte nach Kategorie](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
 ![sCommerce-Einstellungen](https://github.com/user-attachments/assets/3c2283bf-a2b8-4af1-a01b-97e88b0ecc21)
@@ -22,7 +23,7 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 - Warenkorb, Checkout, Ein-Klick-Bestellungen, Wunschliste und Favoriten.
 - Einfache und gruppierte Produkte mit Attributen, Preisbereichen, Galerien, Rezensionen und Bewertungen.
 - Haupt- und Zusatzkategorien, Produktpositionen innerhalb der Kategorien, Filter und Sortierung.
-- Bestellungen mit Statusverwaltung, Massenaktionen, Export, Nachbestellungen und Zahlungsbuchungen.
+- Bestellstatus, Sammelaktionen, Export, Zahlungsbuchungen, Währungsumrechnung und Nachbestellungen.
 - Barzahlung und Banküberweisung, Kurierdienst und Abholung. Weitere Anbieter lassen sich über Erweiterungen anbinden.
 - CSV-Import und -Export von Produkten mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Kategorien für mehrere Domains.
 - Google-Merchant-XML-Feeds sowie Hintergrundaufgaben und Katalogcache über sTask.
@@ -63,6 +64,7 @@ php artisan migrate
 
 - [Erste Schritte](./getting-started.md)
 - [Handbuch für Administratoren](./admin/index.md)
+- [Bestellungen bearbeiten, die Währung ändern oder eine Kopie erstellen](./user-guide.md)
 - [Anleitung für Entwickler](./developers/index.md)
 - [Ereignisse zur Checkout-Validierung](developers/events.md#scommercecheckoutvalidationrules)
 - [API / sApi](./developers/api.md)

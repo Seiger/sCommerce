@@ -123,3 +123,11 @@ Ajoutez le sélecteur au modèle Blade.
 La route vérifie que le code correspond à une devise activée dans la boutique, l’enregistre dans la session en cours et redirige le visiteur vers la page précédente. sCommerce consulte d’abord la session, puis le cookie `currency`. En l’absence de choix, il utilise `basic.main_currency`. Cet exemple ne crée pas de cookie persistant.
 
 Conservez la redirection, car `currentCurrency()` met la devise en cache pour la durée de la requête. La requête suivante affiche les prix et recalcule les totaux du panier dans la devise choisie. Avec AJAX, rechargez la page après l’enregistrement réussi, sans générer les prix dans la même requête. Placez le sélecteur avant le passage de commande. Il ne change pas la devise d’une commande déjà créée.
+
+## Devise d’une commande enregistrée
+
+Le sélecteur de la boutique agit sur la session en cours. Dans les [détails de la commande](../user-guide.md), le gestionnaire peut changer la devise après un paiement. `OrderCurrency::options()` inclut la devise actuelle et celles de `basic.available_currencies`. La conversion de UAH en USD exige un taux `UAH_USD` fini et strictement positif. Ni le taux inverse ni la valeur par défaut de 1 ne remplacent un taux manquant.
+
+Dans `details[payment]`, envoyez la devise initiale `source_currency`, la devise cible `currency` et le taux `rate` de l’aperçu. Le serveur vérifie le taux en vigueur. Si le taux ou la devise initiale a changé, rechargez la commande après la réponse 409. Une devise indisponible ou un taux manquant entraîne une réponse 422.
+
+`OrderCurrency::convert()` convertit les prix enregistrés, les frais de livraison, les remises, les taxes, les totaux et les échéances de paiement. Les prix unitaires sont arrondis à cinq décimales et le total à deux. Les champs `payment_link` et `payment_url` sont supprimés de `payment_info`. Cette suppression ne révoque pas le lien chez le prestataire. Le [journal des paiements](./payments/index.md) explique le traitement des versements antérieurs.

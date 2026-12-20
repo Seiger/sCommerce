@@ -33,6 +33,14 @@ Les modifications exigent une véritable requête POST avec un jeton dans le cor
 
 La politique par défaut de la galerie produit exige aussi `scommerce_catalog_edit` pour écrire et conserve les droits du CMS sur les documents et les fichiers. Les politiques personnalisées assurent leurs propres contrôles. Le CMS contrôle toujours l’accès au module via ModuleAccess. Les onglets et traitements tiers du gestionnaire doivent vérifier leurs propres autorisations et la protection CSRF. Les modifications dans la copie de travail du paquet ne lancent pas les migrations du site et ne mettent pas à jour les copies installées.
 
+## Enregistrement des détails et liens entre les commandes
+
+Le [formulaire de commande](./user-guide.md) envoie `orderSave`, qui exige le droit `scommerce_orders_edit`. Dans un formulaire personnalisé, envoyez uniquement les modifications appliquées via `details[delivery]`, `details[fields]` et `details[payment]`. Ce dernier groupe exige aussi `scommerce_payment_record`. La présence simultanée d’un tableau `details` non vide et du champ `payment_status` à la racine entraîne une réponse 422.
+
+Pour une correction manuelle, envoyez dans `details[payment]` le montant `total` en devise cible et `amount_reason`. Pour changer le statut, envoyez `status` et `status_reason`. Chaque motif doit contenir du texte. Une modification manuelle du statut ne crée aucune écriture dans le [journal des paiements](./developers/payments/index.md).
+
+La confirmation ouvre un brouillon. Seul `orderRepeatSave` crée la copie. La première entrée de son historique contient l’identifiant de la commande d’origine dans `repeated_from`. À l’ouverture de l’original, `OrderDetails::copyEvents()` utilise ce champ pour retrouver les copies, même anciennes. Ces liens ne nécessitent aucune écriture dans l’historique de l’original.
+
 ## Enregistrement des avis dans le gestionnaire
 
 `ReviewActionController` vérifie POST, CSRF et `scommerce_reviews_edit`, puis transmet le corps à `ReviewWriter`. Champs autorisés : `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons`, `image`. Les clés inconnues et nouvelles colonnes de base ne deviennent pas modifiables automatiquement. Les valeurs `user`, `lang`, `created_at`, `updated_at` et `id` du payload sont ignorées ; un `i` validé désigne l’avis. Un ID positif inconnu renvoie 404 sans créer de nouvel avis.

@@ -33,6 +33,14 @@ Send changes as actual POST requests with the CSRF token in the request body or 
 
 The default product gallery policy requires `scommerce_catalog_edit` for writes in addition to the existing CMS document and file permissions. Custom gallery policies must enforce their own checks. CMS ModuleAccess controls access to the module. Third-party manager tabs and handlers must check both permissions and CSRF tokens. Editing the package checkout does not run site migrations or update installed copies.
 
+## Saving order details and linking copies
+
+The [order details form](./user-guide.md) submits `orderSave`, which requires `scommerce_orders_edit`. In custom forms, send only the changes the manager applied in `details[delivery]`, `details[fields]` and `details[payment]`. The last group also requires `scommerce_payment_record`. Sending a nonempty `details` array together with a top-level `payment_status` field returns 422.
+
+For a manual adjustment, send `total` in the target currency and `amount_reason` in `details[payment]`. For a status change, send `status` and `status_reason`. Each reason must contain text. A manual status change creates no entry in the [payment ledger](./developers/payments/index.md).
+
+Confirming a repeat opens a draft. Only `orderRepeatSave` creates the copy. Its first history entry stores the original ID in `repeated_from`. When the original is opened, `OrderDetails::copyEvents()` uses this field to find saved copies, including older ones. Displaying these links requires no writes to the original order’s history.
+
 ## Saving manager reviews
 
 `ReviewActionController` checks the POST method, CSRF token and `scommerce_reviews_edit` permission before passing the request body to `ReviewWriter`. Only the following fields are writable — `product`, `parent`, `rating`, `published`, `name`, `title`, `message`, `pros`, `cons` and `image`. Unknown keys and new database columns do not become writable automatically. The handler ignores `user`, `lang`, `created_at`, `updated_at` and `id` in the payload. A validated `i` identifies the target review. If a positive ID does not exist, the request returns 404 without creating a review.

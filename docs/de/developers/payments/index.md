@@ -594,16 +594,16 @@ Geben Sie in `environment` (`live` oder `test`) die Umgebung des PSP-Ereignisses
 
 ### Zahlungsstatus der Bestellung
 
-Nach jeder Änderung berechnet sCommerce `payment_status` aus den Einträgen in der Bestellwährung neu und speichert die Bestellung über das Modell. Dadurch wird `sCommerce.OrderPaymentStatusChanged` ausgelöst.
+Bei der Synchronisierung berechnet sCommerce den Wert von `payment_status` in der Bestellwährung. Ändert sich der Status, löst das Speichern des Modells `sCommerce.OrderPaymentStatusChanged` aus.
 
 - Als Zahlungseingänge zählen Zahlungen mit dem Status `captured`, `disputed`, `refunded` und `partially_refunded`.
 - Als Erstattungen zählen Einträge vom Typ `refund` und ältere Zahlungseinträge mit dem Status `refunded`.
 - Jede angefochtene Zahlung setzt die Bestellung auf `disputed`.
-- Zeilen in einer anderen Währung werden ignoriert und einmal protokolliert.
+- Nach einem [Währungswechsel](../currencies.md) behalten Zahlungen ihren ursprünglichen Betrag und ihre Währung. `PaymentFlow::summarize()` gruppiert die Buchungen nach Währung und rundet die Einnahmen nach Abzug der Erstattungen einmal pro Gruppe. Die Kurse in `manager_info.payment_exchange` gelten auch nach einer Kursänderung im Shop. Fremdwährungsbuchungen ohne gespeicherten Kurs bleiben unberücksichtigt. Ihre Währungscodes stehen in `ignoredCurrencies`.
 
 Wird eine Zahlung im Manager ohne erfassten Erstattungsbetrag als teilweise erstattet markiert, erscheint die Bestellung als teilweise erstattet. Die Summen bleiben unverändert.
 
-Ändert sich der Bestellbetrag nach der Zahlung, etwa durch eine Produktänderung im Manager, einen Zuschlag oder das Wiegen eines Artikels, wird der Status nach dem Commit neu berechnet. Ein höherer Betrag setzt eine bezahlte Bestellung auf *teilweise bezahlt*. Bei einem niedrigeren Betrag bleibt sie *bezahlt*. Die Überzahlung erscheint unter **Zahlungen**. Beim Bearbeiten der Produkte im Manager bleiben die Lieferkosten und alle weiteren beim Checkout hinzugefügten Beträge erhalten. Im Bestellformular lässt sich *Teilweise bezahlt* nicht mehr auswählen. Erfassen Sie den Betrag über **Zahlung erfassen** (siehe unten).
+Bei Bestellungen mit Zahlungsbuchungen berechnet sCommerce den Status nach dem Speichern eines neuen Gesamtbetrags oder einer neuen Währung erneut. Eine Erhöhung kann bei einer bezahlten Bestellung zu einem offenen Betrag führen, eine Senkung zu einer Überzahlung. Beim Bearbeiten von Artikeln bleiben Versandkosten und weitere Zuschläge erhalten. Setzt der Bearbeiter zugleich einen manuellen Status mit Begründung, entfällt die Neuberechnung für diesen Speichervorgang. Verwenden Sie **Zahlung erfassen** für den tatsächlich erhaltenen Betrag.
 
 Das Journal löst `sCommerce.PaymentRecorded` und `sCommerce.PaymentStatusChanged` aus (siehe [Ereignisse](../events.md)).
 

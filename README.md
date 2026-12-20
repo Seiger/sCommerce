@@ -6,6 +6,8 @@
 
 ![List of Orders](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
 
+![Order details](docs/en/assets/order-details.png)
+
 ![List of Products](https://github.com/user-attachments/assets/8dd1127c-5055-4795-954c-95eb75eadf31)
 
 ![Products by Category](https://github.com/user-attachments/assets/c6d9a6e3-aad4-4efd-b775-0ee626a4714c)
@@ -42,10 +44,11 @@ of Evolution CMS for seamless and efficient **online commerce**.
 
 ## Features
 
-- [x] Order Management.
+- [x] [Order details](docs/en/user-guide.md) with customer, delivery and payment information, editable order lines and change history.
+- [x] Order currency conversion at store rates with the original payment records preserved.
 - [x] Order Status Management.
 - [x] Bulk Order Actions, Status Changes and Export.
-- [x] Repeat Orders.
+- [x] Repeat orders with a draft to review and links between the original and its copies.
 - [x] Payment Ledger and Refund Recording.
 - [x] Products Catalog.
 - [x] Product position in each Category.

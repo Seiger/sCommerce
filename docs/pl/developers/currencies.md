@@ -123,3 +123,11 @@ Dodaj przełącznik do szablonu Blade.
 Trasa sprawdza kod na liście włączonych walut sklepu, zapisuje go na czas bieżącej sesji i przekierowuje użytkownika z powrotem. sCommerce sprawdza najpierw sesję, potem ciasteczko `currency`, a jeśli użytkownik nie wybrał waluty, stosuje `basic.main_currency`. Ten przykład nie tworzy trwałego ciasteczka.
 
 Zachowaj przekierowanie, ponieważ `currentCurrency()` zapamiętuje walutę na czas bieżącego żądania. Dopiero przy kolejnym żądaniu system wyświetli ceny i przeliczy kwoty koszyka w wybranej walucie. Jeśli używasz AJAX, po pomyślnym zapisie przeładuj stronę zamiast wyznaczać ceny w tym samym żądaniu. Umieść przełącznik przed etapem składania zamówienia. Nie zmieni on waluty już utworzonego zamówienia.
+
+## Waluta zapisanego zamówienia
+
+Przełącznik w sklepie działa w bieżącej sesji. W [szczegółach zamówienia](../user-guide.md) można zmienić walutę również po wpłacie. `OrderCurrency::options()` uwzględnia obecną walutę oraz waluty z `basic.available_currencies`. Przeliczenie UAH na USD wymaga dodatniego, skończonego kursu `UAH_USD`. Brakującego kursu nie zastąpi ani kurs odwrotny, ani domyślna wartość 1.
+
+W `details[payment]` przekaż walutę początkową `source_currency`, walutę docelową `currency` i kurs `rate` z podglądu. Serwer sprawdza bieżący kurs. Jeśli zmienił się kurs lub waluta początkowa, po odpowiedzi 409 wczytaj zamówienie ponownie. Niedostępna waluta lub brak kursu powodują odpowiedź 422.
+
+`OrderCurrency::convert()` przelicza zapisane ceny, koszt dostawy, rabaty, podatki, sumy i raty z harmonogramu płatności. Ceny jednostkowe zaokrągla do pięciu miejsc po przecinku, a sumę zamówienia do dwóch. Usuwa pola `payment_link` i `payment_url` z `payment_info`. Nie unieważnia to linku u operatora. Zasady uwzględniania wcześniejszych wpłat opisuje [rejestr płatności](./payments/index.md).

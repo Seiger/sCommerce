@@ -120,3 +120,11 @@ Add the switcher to your Blade template:
 The route validates the selected code against the shop’s enabled currencies, stores it for the current session and redirects back. sCommerce reads the session first, then the `currency` cookie, and otherwise uses `basic.main_currency`. This example does not create a persistent cookie.
 
 Keep the redirect because `currentCurrency()` caches the currency for the current request. The following request displays prices and recalculates cart totals in the selected currency. For an AJAX implementation, reload the page after a successful write instead of rendering prices in the same request. Offer the switcher before checkout. It cannot change the currency of an existing order.
+
+## Currency of a saved order
+
+The storefront switcher affects the current session. Managers can change the currency of a paid order in [order details](../user-guide.md). `OrderCurrency::options()` includes the current currency and those in `basic.available_currencies`. Converting UAH to USD requires a finite, positive `UAH_USD` rate. Neither the reverse pair nor a default rate of 1 can substitute for a missing rate.
+
+In `details[payment]`, send the original `source_currency`, the target `currency` and the preview `rate`. The server checks the current rate. If the original currency or rate has changed, reload the order after a 409 response. An unavailable currency or missing rate returns 422.
+
+`OrderCurrency::convert()` converts stored prices, shipping, discounts, taxes, totals and scheduled installments. It rounds unit prices to five decimal places and the order total to two. It removes `payment_link` and `payment_url` from `payment_info`. This does not revoke the link at the provider. See the [payment ledger](./payments/index.md) for how earlier payments count.

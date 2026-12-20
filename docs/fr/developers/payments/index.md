@@ -594,16 +594,16 @@ Renseignez `environment` (`live` ou `test`) avec l’environnement de l’évén
 
 ### État du paiement de la commande
 
-Après chaque modification, sCommerce recalcule `payment_status` à partir des lignes dans la devise de la commande et enregistre la commande via le modèle, ce qui déclenche `sCommerce.OrderPaymentStatusChanged`.
+Lors de la synchronisation, sCommerce calcule `payment_status` dans la devise de la commande. Si le statut change, l’enregistrement du modèle déclenche `sCommerce.OrderPaymentStatusChanged`.
 
 - Les fonds reçus comprennent les lignes de paiement aux statuts `captured`, `disputed`, `refunded` et `partially_refunded`.
 - Les fonds remboursés comprennent les lignes `refund` et les anciennes lignes de paiement au statut `refunded`.
 - Tout paiement contesté fait passer la commande au statut `disputed`.
-- Les lignes dans une autre devise sont ignorées. sCommerce ne le signale qu’une fois dans les journaux.
+- Après un [changement de devise](../currencies.md), les paiements conservent leur montant et leur devise d’origine. `PaymentFlow::summarize()` regroupe les écritures par devise et arrondit les encaissements nets de remboursements une seule fois par groupe. Les taux de `manager_info.payment_exchange` restent applicables si la boutique change ses taux. Les écritures en devises sans taux enregistré sont exclues du calcul. Leurs codes figurent dans `ignoredCurrencies`.
 
 Si le gestionnaire marque un paiement comme partiellement remboursé sans enregistrer le montant du remboursement, la commande apparaît comme partiellement remboursée, sans changement des totaux.
 
-Si le montant de la commande change après paiement (modification des produits par le gestionnaire, supplément, pesée), sCommerce recalcule le statut après validation de la modification. Une hausse fait passer une commande payée au statut *Partiellement payée*. En cas de baisse, elle reste *Payée* et le panneau **Paiements** affiche le trop-perçu. La modification des produits dans le gestionnaire préserve les frais de livraison et les autres montants ajoutés au prix des produits lors du passage de commande. Le formulaire de commande ne propose plus le statut *Partiellement payée*. Utilisez **Enregistrer le paiement** pour saisir le montant (voir ci-dessous).
+Si des paiements existent, sCommerce recalcule le statut après l’enregistrement d’un changement de total ou de devise. Pour une commande payée, une hausse peut laisser un solde à régler et une baisse créer un trop-perçu. La modification des articles conserve les frais de livraison et les autres suppléments. Si le gestionnaire fixe aussi le statut manuellement et indique un motif, sCommerce omet ce recalcul pour cet enregistrement. Utilisez **Enregistrer un paiement** pour saisir le montant réellement reçu.
 
 Le registre déclenche `sCommerce.PaymentRecorded` et `sCommerce.PaymentStatusChanged` (voir [Événements](../events.md)).
 

@@ -594,16 +594,16 @@ Set `environment` (`live` or `test`) to the environment of the PSP event. When i
 
 ### Order payment status
 
-After each change, sCommerce recalculates `payment_status` using entries in the order currency. Saving the order through the model dispatches `sCommerce.OrderPaymentStatusChanged`.
+During synchronization, sCommerce calculates `payment_status` in the order currency. If the status changes, saving the model dispatches `sCommerce.OrderPaymentStatusChanged`.
 
 - The amount received includes payments with status `captured`, `disputed`, `refunded` or `partially_refunded`.
 - The amount returned includes `refund` entries and legacy payment entries marked `refunded`.
 - Any disputed payment sets the order’s payment status to `disputed`.
-- sCommerce ignores entries in other currencies and logs the mismatch once.
+- After an [order currency change](../currencies.md), payment records keep their original amounts and currencies. `PaymentFlow::summarize()` groups entries by currency and rounds net receipts after refunds once per group. The rates in `manager_info.payment_exchange` still apply when store rates change. Foreign entries without a saved rate are excluded and their currency codes appear in `ignoredCurrencies`.
 
 If a manager marks a payment as partially refunded without recording the amount returned, the order shows a partial refund but the totals stay unchanged.
 
-If a manager edits products, adds a surcharge or enters the actual weight after payment, sCommerce recalculates the payment status once the cost change is committed. A higher cost makes a paid order *partially paid*. A lower cost leaves it *paid* and the **Payments** panel shows the overpayment. Product edits preserve delivery costs and other charges added at checkout. The form no longer offers *Partially paid* as a manual status. Use **Record payment** to enter the amount received.
+For orders with payment records, sCommerce recalculates the status after a change to the total or currency is committed. Increasing a paid order’s total may leave a balance due. Reducing it may result in an overpayment. Item edits preserve shipping and other charges. If a manager also sets a manual status and supplies a reason, sCommerce skips this recalculation for that save. Use **Record payment** to enter the amount actually received.
 
 The ledger dispatches `sCommerce.PaymentRecorded` and `sCommerce.PaymentStatusChanged` (see [Events](../events.md)).
 

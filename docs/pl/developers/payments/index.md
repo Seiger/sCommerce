@@ -594,16 +594,16 @@ W `environment` (`live` lub `test`) podaj środowisko zdarzenia u operatora. Je�
 
 ### Status płatności zamówienia
 
-Po każdej zmianie sCommerce ponownie oblicza `payment_status` na podstawie wpisów w walucie zamówienia i zapisuje zamówienie przez model, co wywołuje `sCommerce.OrderPaymentStatusChanged`.
+Podczas synchronizacji sCommerce oblicza `payment_status` w walucie zamówienia. Jeśli status się zmieni, zapis modelu wywołuje `sCommerce.OrderPaymentStatusChanged`.
 
 - Suma otrzymanych środków uwzględnia płatności o statusach `captured`, `disputed`, `refunded` i `partially_refunded`.
 - Suma zwróconych środków uwzględnia wpisy `refund` i starsze wpisy płatności o statusie `refunded`.
 - Każda zakwestionowana płatność nadaje zamówieniu status `disputed`.
-- System pomija wpisy w innej walucie i odnotowuje to raz w dzienniku.
+- Po [zmianie waluty](../currencies.md) płatności zachowują pierwotne kwoty i waluty. `PaymentFlow::summarize()` grupuje wpisy według waluty i raz dla każdej grupy zaokrągla różnicę między wpłatami i zwrotami. Kursy z `manager_info.payment_exchange` obowiązują także po zmianie kursów sklepu. Wpisy w obcej walucie bez zapisanego kursu są pomijane, a ich kody walut trafiają do `ignoredCurrencies`.
 
 Jeśli pracownik oznaczy płatność jako częściowo zwróconą bez zapisania kwoty zwrotu, zamówienie będzie widoczne jako częściowo zwrócone, ale sumy pozostaną bez zmian.
 
-Gdy po zapłacie zmieni się wartość zamówienia (edycja produktów w panelu, dopłata, ważenie towaru), system przeliczy status po zatwierdzeniu zmiany. Wyższa kwota zmienia status opłaconego zamówienia na *Częściowo opłacone*. Przy niższej kwocie zachowuje ono status *Opłacone*, a panel **Płatności** pokazuje nadpłatę. Edycja produktów w panelu zachowuje koszt dostawy i wszystkie inne kwoty doliczone do wartości produktów przy składaniu zamówienia. W formularzu zamówienia nie można już wybrać statusu *Częściowo opłacone*. Zamiast tego użyj przycisku **Zarejestruj płatność** i podaj kwotę (zobacz niżej).
+Jeśli zamówienie ma wpisy w rejestrze płatności, sCommerce przelicza status po zapisaniu zmiany sumy lub waluty. Podwyższenie sumy opłaconego zamówienia może oznaczać konieczność dopłaty, a obniżenie może spowodować nadpłatę. Edycja towarów zachowuje koszt dostawy i inne opłaty. Jeśli użytkownik jednocześnie ustawi status ręcznie i poda powód, sCommerce pominie przeliczenie przy tym zapisie. Do wprowadzenia faktycznie otrzymanej kwoty służy opcja **Zarejestruj płatność**.
 
 Rejestr wywołuje `sCommerce.PaymentRecorded` i `sCommerce.PaymentStatusChanged` (zobacz [Zdarzenia](../events.md)).
 

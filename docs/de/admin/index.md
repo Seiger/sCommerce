@@ -10,13 +10,14 @@ sCommerce stellt Produktkatalog, Warenkorb, Checkout und Bestellverwaltung für 
 
 ![Übersicht](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
 ![Bestellliste](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Bestelldetails](../assets/order-details.png)
 
 ## Funktionsumfang
 
 - Warenkorb, Checkout, Ein-Klick-Bestellungen, Wunschliste und Favoriten.
 - Einfache und gruppierte Produkte mit Attributen, Preisbereichen, Galerien, Rezensionen und Bewertungen.
 - Haupt- und Zusatzkategorien, Produktpositionen innerhalb der Kategorien, Filter und Sortierung.
-- Bestellungen mit Statusverwaltung, Massenaktionen, Export, Nachbestellungen und Zahlungsbuchungen.
+- Bestellstatus, Sammelaktionen, Export, Zahlungsbuchungen, Währungsumrechnung und Nachbestellungen.
 - Barzahlung und Banküberweisung, Kurierdienst und Abholung. Weitere Anbieter lassen sich über Erweiterungen anbinden.
 - CSV-Import und -Export von Produkten mit Übersetzungen, SEO-Feldern, Galerien, Attributen und Kategorien für mehrere Domains.
 - Google-Merchant-XML-Feeds sowie Hintergrundaufgaben und Katalogcache über sTask.
@@ -40,6 +41,7 @@ Exportieren Sie unter Integrationen → CSV-Import/Export eine aktuelle Vorlage.
 ## Anleitungen
 
 - [Shop verwalten](./management.md)
+- [Bestellungen bearbeiten, die Währung ändern oder eine Kopie erstellen](../user-guide.md)
 - [Primäre und zusätzliche Kategorien](./products.md)
 - [CSV-Import und -Export](./import-export.md)
 - [Wechselkurse](../developers/currencies.md)

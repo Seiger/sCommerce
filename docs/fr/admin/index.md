@@ -10,13 +10,14 @@ sCommerce fournit un catalogue de produits, un panier et des outils de passage e
 
 ![Tableau de bord](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
 ![Liste des commandes](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Détails de la commande](../assets/order-details.png)
 
 ## Fonctionnalités
 
 - Panier, passage de commande, achat en un clic, liste de souhaits et favoris.
 - Produits simples et groupés ; attributs, plages de prix, galeries, avis et notes.
 - Catégorie principale, catégories supplémentaires, position des produits dans chaque catégorie, filtrage et tri.
-- Commandes, statuts, actions groupées, export et renouvellement des commandes, suivi des paiements.
+- Statuts des commandes, actions groupées, export, suivi des paiements, conversion des devises et copie de commandes.
 - Paiement en espèces ou par virement, livraison par coursier et retrait sur place. Les extensions permettent d’ajouter d’autres prestataires.
 - Import et export CSV des produits avec leurs traductions, champs SEO, galeries, attributs et catégories par domaine.
 - Flux XML Google Merchant ; tâches en arrière-plan et cache du catalogue via sTask.
@@ -40,6 +41,7 @@ Dans Intégrations → Import/export CSV, exportez un modèle à jour. Le point-
 ## Guides
 
 - [Guide d’administration](./management.md)
+- [Modifier une commande, changer sa devise ou la copier](../user-guide.md)
 - [Catégorie principale et catégories supplémentaires](./products.md)
 - [Importation et exportation CSV](./import-export.md)
 - [Taux de change](../developers/currencies.md)

@@ -10,13 +10,14 @@ sCommerce udostępnia katalog produktów, koszyk, składanie i obsługę zamówi
 
 ![Panel administracyjny](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
 ![Lista zamówień](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Szczegóły zamówienia](../assets/order-details.png)
 
 ## Dostępne funkcje
 
 - Koszyk, składanie zamówień, zakupy jednym kliknięciem, lista życzeń i ulubione produkty.
 - Produkty proste i zgrupowane, atrybuty, przedziały cenowe, galerie, opinie i oceny.
 - Kategoria główna i kategorie dodatkowe, pozycje produktów w kategoriach, filtrowanie i sortowanie.
-- Obsługa, eksport i powtarzanie zamówień, statusy, operacje zbiorcze i ewidencja płatności.
+- Statusy zamówień, operacje zbiorcze, eksport, ewidencja płatności, zmiana waluty i powtarzanie zamówień.
 - Gotówka i przelew bankowy, dostawa kurierska i odbiór osobisty. Rozszerzenia pozwalają dodać innych dostawców.
 - Import i eksport produktów w formacie CSV wraz z tłumaczeniami, polami SEO, galeriami, atrybutami i kategoriami z różnych domen.
 - Kanały XML Google Merchant, zadania w tle i obsługa pamięci podręcznej katalogu przez sTask.
@@ -40,6 +41,7 @@ Wybierz Integracje → Import/eksport CSV i wyeksportuj aktualny plik jako szabl
 ## Poradniki
 
 - [Zarządzanie sklepem](./management.md)
+- [Edycja zamówienia, zmiana waluty i tworzenie kopii](../user-guide.md)
 - [Kategoria główna i kategorie dodatkowe](./products.md)
 - [Import i eksport CSV](./import-export.md)
 - [Kursy walutowe](../developers/currencies.md)

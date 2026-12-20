@@ -10,13 +10,14 @@ sCommerce provides a product catalog, cart, checkout and order management for Ev
 
 ![Dashboard](https://github.com/user-attachments/assets/a03e4564-c087-4839-887f-b9c6106e85b8)
 ![List of orders](https://github.com/user-attachments/assets/16031ada-cd5d-4c38-abf4-66d6031c666d)
+![Order details](../assets/order-details.png)
 
 ## Current capabilities
 
 - Shopping cart, checkout, one-click orders, wishlist and favorites.
 - Simple and grouped products with attributes, price ranges, galleries, reviews and ratings.
 - Primary and additional categories, per-category product positions, filtering and sorting.
-- Orders, statuses, bulk actions, order export, repeat orders and payment records.
+- Order statuses, bulk actions, export, payment records, currency conversion and repeat orders.
 - Cash payments and bank transfers, courier delivery and pickup. Extensions add other providers.
 - CSV product import/export with translations, SEO fields, galleries, attributes and multisite categories.
 - Google Merchant XML feeds, background jobs and catalog caching through sTask.
@@ -40,6 +41,7 @@ Open Integrations → CSV import/export and export a fresh file as a template. A
 ## Guides
 
 - [Admin guide](./management.md)
+- [Edit an order, change its currency or create a copy](../user-guide.md)
 - [Primary and additional categories](./products.md)
 - [CSV import and export](./import-export.md)
 - [Exchange rates](../developers/currencies.md)
