@@ -1157,6 +1157,20 @@ class sCheckout
         $this->paymentMethods[$method->getIdentifier()] = $method;
     }
 
+    /** Manager choices need only identifiers and labels, without rendering checkout widgets or quoting delivery. */
+    public function methodTitles(bool $payment): array
+    {
+        if (!sCommerce::config($payment ? 'basic.payments_on' : 'basic.deliveries_on', 1)) {
+            return [];
+        }
+
+        $titles = [];
+        foreach (($payment ? $this->paymentMethods : $this->deliveryMethods) as $key => $method) {
+            $titles[$key] = $method->getTitle();
+        }
+        return $titles;
+    }
+
     /**
      * Re-price the checkout lines with current prices, publication and stock before the order is saved.
      *

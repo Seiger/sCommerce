@@ -3,7 +3,7 @@
 /**
  * Ledger totals of one order in integer minor units (cents) of the order currency.
  *
- * Rows in another currency are excluded and listed in `ignoredCurrencies`.
+ * Rows in another currency without a stored conversion rate are listed in `ignoredCurrencies`.
  * Arithmetic outstanding is retained separately from the amount collectible under
  * the order's fulfillment policy; closing an order never changes its ledger totals.
  *

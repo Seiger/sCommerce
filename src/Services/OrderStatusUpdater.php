@@ -14,6 +14,7 @@ final class OrderStatusUpdater
         $history = is_array($order->history) ? $order->history : [];
         $history[] = [
             'status' => $status,
+            'previous_status' => (int)$order->status,
             'timestamp' => now()->toDateTimeString(),
             'user_id' => $managerId,
         ];

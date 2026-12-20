@@ -148,9 +148,14 @@ try {
         'items' => $items, 'domains' => null, 'statuses' => sOrder::listOrderStatuses(),
         'paymentStatuses' => sOrder::listPaymentStatuses(),
     ])->render();
+    preg_match('~data-filter-params="status"(.*?)scom-orders-choice-menu__actions~s', $html, $statusFilter);
+    $check(substr_count($statusFilter[1] ?? '', 'class="scom-orders-status ') === count(sOrder::listOrderStatuses()),
+        'The status filter shows a shared badge for every order status');
     $check(str_contains($html, 'data-orders-bulk-form') && str_contains($html, 'method="post"'), 'Actual Blade renders bulk POST form');
     $check(str_contains($html, 'name="_token" value="test-bulk-token"'), 'Bulk form renders CSRF token');
     preg_match_all('/type="radio" name="status" value="(\d+)"/', $html, $radioMatches);
+    preg_match_all('/data-filter-param="status" value="(\d+)"/', $statusFilter[1], $filterMatches);
+    $check($filterMatches[1] === [...$radioMatches[1], '0'], 'Filter and bulk picker share the workflow order, with deletion last in the filter');
     $check(count($radioMatches[1]) === 13 && !in_array('0', $radioMatches[1], true), 'Status picker contains all non-deletion statuses');
     $check(str_contains($html, 'data-orders-bulk-message') && str_contains($html, 'scom-orders-status--confirmed'), 'Feedback and shared badges render');
     $check(!str_contains($html, __('sCommerce::global.payment_link')), 'No payment-link menu item without an available payment link');
@@ -158,9 +163,11 @@ try {
     $check(!str_contains($html, "@lang('sCommerce::global.bulk_status"), 'No uncompiled bulk translation directives');
     $app->permissions = ['exec_module'];
     $readonly = $view->make('sCommerce::ordersTab', [
-        'items' => $items, 'domains' => null, 'statuses' => sOrder::listOrderStatuses(),
+        'items' => $items, 'domains' => null, 'statuses' => array_intersect_key(sOrder::listOrderStatuses(), [3 => true, 9 => true]),
         'paymentStatuses' => sOrder::listPaymentStatuses(),
     ])->render();
+    preg_match_all('/data-filter-param="status" value="(\d+)"/', $readonly, $available);
+    $check($available[1] === ['3', '9'], 'Filter only offers statuses present in the order list');
     $check(!preg_match('/<form\b[^>]*data-orders-bulk-form/', $readonly) && !str_contains($readonly, 'repeat_from='), 'Read-only Blade hides status mutation and repeat actions');
     $check(!preg_match('/<button\b[^>]*data-bulk-action="(?:paid|delete)"/', $readonly) && !str_contains($readonly, 'data-delete='), 'Read-only Blade hides paid and delete actions');
     $check(str_contains($readonly, 'data-bulk-action="print"') && str_contains($readonly, 'data-orders-bulk-export'), 'Read-only Blade keeps print and export available');

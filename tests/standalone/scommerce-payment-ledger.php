@@ -22,6 +22,7 @@ use Seiger\sCommerce\Payment\LedgerConflictException;
 use Seiger\sCommerce\Payment\LedgerEntry;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentSummary;
+use Seiger\sCommerce\Services\OrderCurrency;
 use Seiger\sCommerce\sCommerce;
 
 $app = new Container();
@@ -58,6 +59,8 @@ $schema->create('s_orders', static function ($table): void {
     $table->integer('payment_status')->default(0);
     $table->text('history')->nullable();
     $table->text('payment_info')->nullable();
+    $table->text('manager_info')->nullable();
+    $table->text('products')->nullable();
     $table->timestamps();
     $table->timestamp('deleted_at')->nullable();
 });
@@ -253,6 +256,23 @@ $flow->syncOrderPaymentStatusFromLedger($order);
 $flow->syncOrderPaymentStatusFromLedger($order);
 $check((int)$order->payment_status === sOrder::PAYMENT_STATUS_PENDING && $flow->summary($order)->ignoredCurrencies === ['CZK'], 'Foreign-currency rows are ignored');
 $check(count($warnings()) === 1 && $warnings()[0][2]['ignored_currencies'] === ['CZK'], 'Foreign currency warned once per order');
+
+// Reprice a partially paid order without changing the original ledger or its refund.
+$converted = $newOrder(3350, 'UAH');
+$flow->recordCaptured($converted, 'deposit', 2100, 'UAH', 'bank', 'fx-paid');
+$flow->recordRefunded($converted, 100, 'UAH', 'bank', 'fx-refund', 'fx-paid');
+$ledger = static fn () => $db->table('s_order_payments')->where('order_id', $converted->id)->orderBy('id')->get()->toJson();
+$originalRows = $ledger();
+OrderCurrency::convert($converted, 'USD', 0.025);
+$converted->save();
+$summary = $flow->summary($converted->fresh());
+$check($summary->currency === 'USD' && $summary->totalMinor === 8375 && $summary->netMinor() === 5000
+    && $summary->refundedMinor === 250 && $summary->collectibleMinor() === 3375 && !$summary->ignoredCurrencies,
+    'Receipts and refunds contribute to the new order balance at the saved rate');
+$check($ledger() === $originalRows, 'Currency conversion leaves every stored ledger field unchanged');
+$flow->recordCaptured($converted, 'final', 33.75, 'USD', 'bank', 'fx-final');
+$check($flow->summary($converted->fresh())->receivableMinor() === 0 && (int)$converted->fresh()->payment_status === sOrder::PAYMENT_STATUS_PAID,
+    'Payment in the new currency settles the balance without charging the original deposit again');
 
 // 9. Historic metadata encodings.
 $check(PaymentFlow::normalizeMetadata(json_encode(json_encode(['a' => 1]))) === ['a' => 1], 'Double-encoded metadata readable');

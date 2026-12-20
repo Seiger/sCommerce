@@ -35,6 +35,7 @@ use Seiger\sCommerce\Models\sReview;
 use Seiger\sCommerce\Payment\PaymentFlow;
 use Seiger\sCommerce\Payment\PaymentMethodDiagnostics;
 use Seiger\sCommerce\Services\ManagerAccess;
+use Seiger\sCommerce\Services\OrderDetails;
 use Seiger\sCommerce\Services\ManagerUrl;
 use Seiger\sCommerce\Services\MethodDiscovery;
 use Seiger\sGallery\Facades\sGallery;
@@ -644,24 +645,30 @@ switch ($get) {
             }
         }
         $data['payment'] = $paymentMethod;
-
-        $deliveryMethod = false;
-        $deliveryMethodName = '';
-        if ($item && is_string($item->delivery_info['method'] ?? null)) {
-            $deliveryMethodName = trim($item->delivery_info['method']);
-        }
-        if ($deliveryMethodName !== '') {
-            try {
-                $deliveryMethod = sCheckout::getDelivery($deliveryMethodName);
-            } catch (\Throwable $e) {
-                Log::warning("sCommerce order view: delivery method '{$deliveryMethodName}' is unavailable", [
-                    'order_id' => $item->id ?? null,
-                    'error' => $e->getMessage(),
-                ]);
-                $deliveryMethod = false;
+        // Display the saved delivery without validating the storefront cart or requesting a fresh carrier quote.
+        $canEditOrder = $item->exists && !$item->deleted_at && ManagerAccess::allows('orderSave');
+        $deliveryKey = $item->delivery_info['method'] ?? '';
+        $deliveryKey = is_string($deliveryKey) ? trim($deliveryKey) : '';
+        $deliveryTitles = ($canEditOrder || $deliveryKey !== '') ? OrderDetails::methods(false) : [];
+        $data['delivery'] = isset($deliveryTitles[$deliveryKey])
+            ? ['name' => $deliveryKey, 'title' => $deliveryTitles[$deliveryKey]]
+            : false;
+        $data['orderDeliveryMethods'] = $canEditOrder ? $deliveryTitles : [];
+        $data['orderPaymentMethods'] = [];
+        if ($canEditOrder) {
+            foreach (['cities', 'warehouses'] as $lookup) {
+                $route = 'nova-post.' . $lookup;
+                if (\Illuminate\Support\Facades\Route::has($route)) {
+                    $data['orderDeliveryLookups']['nova_post'][$lookup] = route($route, [], false);
+                }
+            }
+            if (ManagerAccess::has('scommerce_payment_record')) {
+                $data['orderPaymentMethods'] = OrderDetails::methods(true);
             }
         }
-        $data['delivery'] = $deliveryMethod;
+        $productIds = array_filter(array_column($item->products ?? [], 'id'));
+        $data['orderInventory'] = $productIds ? sProduct::whereIn('id', $productIds)->pluck('inventory', 'id')->all() : [];
+
         $data['domains'] = $domains;
         $data['paymentPanel'] = ['rows' => [], 'operations' => [], 'orderActions' => [], 'partialCapture' => false, 'totals' => null];
         if ($item->exists && !isset($data['repeatSourceId'])) {
@@ -717,6 +724,9 @@ switch ($get) {
 
         if ($item) {
             // Refuse the whole request before notes, stock, ledger or status events.
+            if (request()->has('source_currency') && request()->input('source_currency') !== (string)$item->currency) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false, 'message' => __('sCommerce::order.currency_changed')], 409));
+            }
             $orderStatus = request()->input('status', $item->status);
             if ((!is_int($orderStatus) && !is_string($orderStatus))
                 || filter_var($orderStatus, FILTER_VALIDATE_INT) === false
@@ -727,6 +737,10 @@ switch ($get) {
                 && ((int)$orderStatus === sOrder::ORDER_STATUS_DELETED || (int)$item->status === sOrder::ORDER_STATUS_DELETED)
                 && !ManagerAccess::has('settings')) {
                 throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false, 'message' => __('sCommerce::global.payment_action_forbidden')], 403));
+            }
+            $details = request()->input('details', []);
+            if (!is_array($details) || ($details && request()->has('payment_status'))) {
+                throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false], 422));
             }
             $paymentStatus = request()->input('payment_status', $item->payment_status);
             if ((!is_int($paymentStatus) && !is_string($paymentStatus))
@@ -774,6 +788,7 @@ switch ($get) {
                 }
                 $manager_notes[] = [
                     'comment' => request()->string('note')->value(),
+                    'markdown' => request()->boolean('note_markdown'),
                     'timestamp' => now()->toDateTimeString(),
                     'user_id' => (int)evo()->getLoginUserID('mgr'),
                 ];
@@ -783,7 +798,7 @@ switch ($get) {
             // Update order customer info (does not update user in DB)
             $userInfoInput = request()->input('user_info', null);
             if (is_array($userInfoInput)) {
-                $allowedKeys = ['first_name', 'middle_name', 'last_name', 'email', 'phone'];
+                $allowedKeys = ['first_name', 'middle_name', 'last_name', 'email', 'phone', 'recipient_person', 'recipient_phone'];
                 $userInfo = $item->user_info;
                 if (!is_array($userInfo)) {
                     $userInfo = [];
@@ -841,10 +856,25 @@ switch ($get) {
             }
 
             $item->history = $history;
+            if ($details) {
+                try {
+                    \Seiger\sCommerce\Services\OrderDetailsEditor::apply($item, $details, (int)evo()->getLoginUserID('mgr'));
+                } catch (\Throwable $exception) {
+                    $scope->end();
+                    throw $exception;
+                }
+            }
             $saved = true;
             try {
                 // Locally committed stock follows changed, added and removed lines.
                 \Illuminate\Support\Facades\DB::transaction(function () use ($item, $productsChanged): void {
+                    // Do not mix prices from an older manager tab with a newly converted order.
+                    if (request()->has('source_currency') || $item->isDirty('currency')) {
+                        $stored = sOrder::whereKey($item->id)->lockForUpdate()->value('currency');
+                        if ($stored === null || $stored !== $item->getOriginal('currency')) {
+                            throw new HttpResponseException(new \Illuminate\Http\JsonResponse(['success' => false, 'message' => __('sCommerce::order.currency_changed')], 409));
+                        }
+                    }
                     $item->update();
                     if ($productsChanged) {
                         (new \Seiger\sCommerce\Services\StockCommitter())->adjust($item);
@@ -853,6 +883,9 @@ switch ($get) {
             } catch (\Seiger\sCommerce\Services\StockShortageException) {
                 $saved = false;
                 $quantityNotice = ['order_stock_shortage', ''];
+            } catch (\Throwable $exception) {
+                $scope->end();
+                throw $exception;
             }
 
             $_SESSION['itemaction'] = 'Saving a Order of #' . $item->id;
@@ -884,6 +917,21 @@ switch ($get) {
 
         $back = request()->back ?? '&get=orders';
         return ManagerUrl::redirect($back);
+    case "orderSearchCustomers":
+        $query = trim(request()->string('search')->value());
+        $matches = [];
+        if (mb_strlen($query) >= 3 && mb_strlen($query) <= 100 && !strpbrk($query, '%_')) {
+            $matches = \EvolutionCMS\Models\UserAttribute::query()
+                ->whereIn('internalKey', sOrder::query()->select('user_id')->where('user_id', '>', 0))
+                ->where(function ($builder) use ($query) {
+                    foreach (['fullname', 'phone', 'mobilephone', 'email'] as $field) {
+                        $builder->orWhere($field, 'like', '%' . $query . '%');
+                    }
+                })->limit(8)->get(['internalKey', 'fullname', 'phone', 'mobilephone', 'email'])
+                ->map(static fn ($row) => ['id' => $row->internalKey, 'name' => $row->fullname,
+                    'phone' => $row->phone ?: $row->mobilephone, 'email' => $row->email])->values();
+        }
+        return new \Illuminate\Http\JsonResponse(['matches' => $matches], 200, ['Cache-Control' => 'private, no-store']);
     case "orderSearchProducts":
         $search = request()->string('search')->value();
         $products = [];
@@ -904,7 +952,7 @@ switch ($get) {
 
             foreach ($productQuery as $product) {
                 $productData = sCommerce::getProduct($product->id, $locale);
-                $priceNumber = $productData->price_regular ?? $product->price_regular ?? 0;
+                $priceNumber = sCommerce::resolveProductPricing(($productData->id ?? 0) ? $productData : $product, $orderCurrency)['priceAsFloat'];
                 $priceFormatted = sCommerce::convertPrice($priceNumber, $orderCurrency);
                 $products[] = array_merge([
                     'id' => $product->id,
@@ -912,6 +960,7 @@ switch ($get) {
                     'sku' => $product->sku ?? '',
                     'price' => $priceFormatted,
                     'priceNumber' => $priceNumber, // Store numeric price for calculations
+                    'inventory' => $product->inventory,
                     'coverSrc' => $productData->coverSrc ?? '/assets/images/noimage.png',
                     'link' => $productData->link ?? '#',
                 ], app(\Seiger\sCommerce\Services\OrderLineIdentity::class)->snapshot(($productData->id ?? 0) ? $productData : $product));

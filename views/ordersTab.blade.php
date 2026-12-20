@@ -1,5 +1,7 @@
 @use(Seiger\sCommerce\Models\sOrder)
+@use(Seiger\sCommerce\Services\OrderDetails)
 @php
+    $statusOptions = OrderDetails::statusOptions();
     $order = request()->input('order', 'id');
     $currencies = sCommerce::config('currencies', []);
 
@@ -124,11 +126,11 @@
                     <div class="scom-orders-filter-menu scom-orders-choice-menu" data-filter-params="status">
                         <strong class="scom-orders-choice-menu__title">@lang('sCommerce::global.status')</strong>
                         <div class="scom-orders-choice-menu__options">
-                            @foreach($statuses as $id => $name)
+                            @foreach(array_intersect_key($statusOptions, $statuses) as $id => $name)
                                 <label class="scom-orders-choice">
                                     <input type="checkbox" data-filter-param="status" value="{{$id}}" @checked(in_array((int) $id, $selectedStatuses, true))>
                                     <span class="scom-orders-choice__box" aria-hidden="true">@svg('tabler-check')</span>
-                                    <span class="scom-orders-choice__label">{{$name}}</span>
+                                    <span class="scom-orders-choice__label">@include('sCommerce::partials.orderStatus', ['status' => $id, 'orderStatusLabel' => $name])</span>
                                 </label>
                             @endforeach
                         </div>
@@ -285,7 +287,7 @@
                     @csrf
                     <strong class="scom-orders-choice-menu__title">@lang('sCommerce::global.status')</strong>
                     <div class="scom-orders-choice-menu__options">
-                        @foreach(sOrder::listOrderStatuses() as $statusId => $statusLabel)
+                        @foreach($statusOptions as $statusId => $statusLabel)
                             @if((int) $statusId !== sOrder::ORDER_STATUS_DELETED)
                                 <label class="scom-orders-choice">
                                     <input type="radio" name="status" value="{{$statusId}}" data-status-label="{{$statusLabel}}" required>
@@ -366,7 +368,8 @@
                                     <summary title="@lang('sCommerce::global.additional_actions')" aria-label="@lang('sCommerce::global.additional_actions')">@svg('tabler-dots-vertical')</summary>
                                     <div class="scom-order-actions-menu__popup">
                                         @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderSave'))
-                                            <a href="{{sCommerce::moduleUrl()}}&get=order&i=0&repeat_from={{$item->id}}">@lang('sCommerce::global.repeat_order')</a>
+                                            <button type="button" data-repeat-url="{{sCommerce::moduleUrl()}}&amp;get=order&amp;i=0&amp;repeat_from={{$item->id}}"
+                                                    data-repeat-number="{{$item->order_number ?? $item->id}}">@lang('sCommerce::global.repeat_order')</button>
                                         @endif
                                         @if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderDelete'))
                                             <button class="scom-orders-delete" type="button" data-href="{!!sCommerce::moduleUrl()!!}&get=orderDelete&i={{$item->id}}" data-delete="{{$item->id}}" data-name="#{{$item->id}}">@lang('global.remove')</button>
@@ -517,6 +520,9 @@
         if (resetButton) resetButton.addEventListener('click', function () { navigate(true); });
     });
 </script>
+@if(\Seiger\sCommerce\Services\ManagerAccess::allows('orderSave'))
+    @include('sCommerce::scripts.orderRepeatConfirm')
+@endif
 @include('sCommerce::scripts.ordersBulkStatus')
 @include('sCommerce::scripts.ordersBulkExport')
 @include('sCommerce::scripts.ordersBulkMenu')

@@ -2,6 +2,44 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
+const confirmScript = fs.readFileSync(new URL('../../views/scripts/orderRepeatConfirm.blade.php', import.meta.url), 'utf8')
+    .replace(/<\/?script>/g, '')
+    .replaceAll("@js(__('sCommerce::order.repeat_confirm'))", '"Repeat #:number?"')
+    .replace(/@js\(__\('([^']+)'\)\)/g, '"$1"');
+for (const fromMenu of [false, true]) {
+    const menu = fromMenu ? {open: true} : null;
+    const destinations = [];
+    let click, prompt;
+    const button = {
+        dataset: {repeatUrl: '/manager/?get=order&i=0&repeat_from=31', repeatNumber: '3166'},
+        closest: () => menu,
+        addEventListener(name, handler) { assert.equal(name, 'click'); click = handler; },
+    };
+    const window = {
+        location: {assign: url => destinations.push(url)},
+        alertify: {confirm(title, content, ok, cancel) {
+            prompt = {message: content.textContent, ok, cancel};
+            return {set: options => assert.equal(options.defaultFocus, 'cancel')};
+        }},
+    };
+    vm.runInNewContext(confirmScript, {window, document: {querySelectorAll: () => [button], createElement: () => ({})}});
+    click();
+    assert.equal(prompt.message, 'Repeat #3166?');
+    if (menu) assert.equal(menu.open, false);
+    prompt.cancel();
+    assert.deepEqual(destinations, [], 'Cancel leaves the current page open');
+    click();
+    prompt.ok();
+    assert.deepEqual(destinations, [button.dataset.repeatUrl], 'Confirm opens the draft using the internal source ID');
+    window.alertify = null;
+    window.confirm = () => false;
+    click();
+    assert.equal(destinations.length, 1, 'Native confirmation can also be cancelled');
+    window.confirm = () => true;
+    click();
+    assert.equal(destinations.length, 2);
+}
+
 const source = fs.readFileSync(new URL('../../views/scripts/orderRepeat.blade.php', import.meta.url), 'utf8')
     .replace(/const fallback = @js\([^\n]+\);/, 'const fallback = "Save failed";');
 function setup(fetch) {
@@ -66,4 +104,4 @@ for (const response of [
     await failure.submit();
     assert.equal(failure.state.requests.length, 2, 'Retry enabled after failure');
 }
-console.log('Repeat UI checks passed: CSRF, duplicate submit, redirect, errors, safe Alertify and retry');
+console.log('Repeat UI checks passed: confirm and cancel, CSRF, duplicate submit, redirect, errors, safe Alertify and retry');

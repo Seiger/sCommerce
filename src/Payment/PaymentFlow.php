@@ -8,6 +8,7 @@ use Seiger\sCommerce\Checkout\CheckoutContext;
 use Seiger\sCommerce\Events\EventScope;
 use Seiger\sCommerce\Models\sOrder;
 use Seiger\sCommerce\Models\sOrderPayment;
+use Seiger\sCommerce\Services\OrderCurrency;
 use Seiger\sCommerce\sCommerce;
 use Throwable;
 
@@ -396,7 +397,7 @@ class PaymentFlow
     /**
      * Synchronize order.payment_status based on ledger aggregates and last attempt status.
      *
-     * Only rows in the order currency count. The order is saved through the model, so
+     * Foreign rows count only with a saved order conversion rate. The order is saved through the model, so
      * `sCommerce.OrderPaymentStatusChanged` fires, and the given instance is refreshed
      * without becoming dirty.
      *
@@ -517,50 +518,62 @@ class PaymentFlow
      *
      * @param iterable<sOrderPayment> $rows Rows ordered by sequence.
      */
-    private function summarize(sOrder $order, iterable $rows): PaymentSummary
+    public function summarize(sOrder $order, iterable $rows): PaymentSummary
     {
         $currency = $this->orderCurrency($order, false);
+        $rates = OrderCurrency::paymentRates($order);
         $captured = $refunded = $authorized = $pending = $unresolved = 0;
+        $byCurrency = [];
         $disputed = false;
         $ignored = [];
         $last = null;
 
         foreach ($rows as $row) {
             $rowCurrency = strtoupper(trim((string)$row->currency));
-            if ($rowCurrency !== $currency) {
+            if ($rowCurrency !== $currency && !isset($rates[$rowCurrency])) {
                 $ignored[$rowCurrency] = $rowCurrency;
                 continue;
             }
 
+            $byCurrency[$rowCurrency] ??= ['captured' => 0, 'refunded' => 0, 'authorized' => 0, 'pending' => 0];
             $kind = (string)$row->kind;
             $status = (string)$row->status;
             $amount = self::toMinor($row->getAttributes()['amount'] ?? 0);
             if (in_array($kind, self::PAYMENT_KINDS, true)) {
                 if (in_array($status, self::RECEIVED_STATUSES, true)) {
-                    $captured += $amount;
+                    $byCurrency[$rowCurrency]['captured'] += $amount;
                 }
                 if ($status === 'authorized') {
-                    $authorized += $amount;
+                    $byCurrency[$rowCurrency]['authorized'] += $amount;
                 } elseif ($status === 'pending') {
-                    $pending += $amount;
+                    $byCurrency[$rowCurrency]['pending'] += $amount;
                 } elseif ($status === 'refunded') {
                     // Legacy whole-row refund set by a manager.
-                    $refunded += $amount;
+                    $byCurrency[$rowCurrency]['refunded'] += $amount;
                 } elseif ($status === 'partially_refunded') {
                     $returned = $this->legacyReturnedAmount($row);
                     if ($returned === null) {
                         $unresolved++;
                     } else {
-                        $refunded += min($returned, $amount);
+                        $byCurrency[$rowCurrency]['refunded'] += min($returned, $amount);
                     }
                 }
             } elseif ($kind === 'refund' && in_array($status, self::REFUND_STATUSES, true)) {
-                $refunded += $amount;
+                $byCurrency[$rowCurrency]['refunded'] += $amount;
             }
             $disputed = $disputed || $status === 'disputed';
             $last = $status;
         }
 
+        // Round the net once per source currency, even for many small payments and refunds.
+        foreach ($byCurrency as $code => $amounts) {
+            $rate = $code === $currency ? 1 : $rates[$code];
+            $received = (int)round($amounts['captured'] * $rate);
+            $captured += $received;
+            $refunded += $received - (int)round(($amounts['captured'] - $amounts['refunded']) * $rate);
+            $authorized += (int)round($amounts['authorized'] * $rate);
+            $pending += (int)round($amounts['pending'] * $rate);
+        }
         $total = self::toMinor($order->getAttributes()['cost'] ?? 0);
         $outstanding = max(0, $total - max(0, $captured - $refunded));
 

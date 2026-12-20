@@ -128,7 +128,7 @@ final class OrderRepeatController
             $user = $request->input('user_info', []);
             $note = $request->input('note', '');
             if (!is_array($user) || !is_string($note) || strlen($note) > 10000) return $this->error('repeat_invalid', 422);
-            $user = array_intersect_key($user, array_flip(['first_name', 'middle_name', 'last_name', 'email', 'phone']));
+            $user = array_intersect_key($user, array_flip(['first_name', 'middle_name', 'last_name', 'email', 'phone', 'recipient_person', 'recipient_phone']));
             foreach ($user as &$value) {
                 if (!is_string($value) || mb_strlen($value) > 255) return $this->error('repeat_invalid', 422);
                 $value = trim($value);

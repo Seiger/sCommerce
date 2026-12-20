@@ -28,7 +28,7 @@ final class ManagerAccess
 
     /** Built-in dispatch names; external extensions must authorize their own actions. */
     public const ACTIONS = [
-        'orderSave' => self::ORDERS, 'ordersBulkStatus' => self::ORDERS,
+        'orderSearchCustomers' => self::ORDERS, 'orderSave' => self::ORDERS, 'ordersBulkStatus' => self::ORDERS,
         'orderRepeatSave' => self::ORDERS, 'orderShipmentSave' => self::ORDERS,
         'orderActualQuantitySave' => self::ORDERS, 'orderDelete' => 'settings',
         'productSave' => self::CATALOG, 'productDuplicate' => self::CATALOG,

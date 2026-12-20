@@ -387,7 +387,7 @@
 .scom-orders-bulk-status > summary { align-items:center; background:var(--sc-color-background-surface); border:1px solid var(--sc-color-border-default); border-radius:4px; box-sizing:border-box; color:var(--sc-color-text-default); cursor:pointer; display:flex; font-size:var(--sc-font-size-body); height:32px; justify-content:space-between; min-width:184px; padding:0 16px; }
 .scom-orders-bulk-status > summary:focus-visible { outline:2px solid var(--sc-color-action-link); outline-offset:2px; }
 .scom-orders-bulk-status .scom-orders-choice-menu { margin:0; top:36px; width:260px; }
-.scom-orders-bulk-status .scom-orders-choice__label .scom-orders-status { overflow:visible; white-space:normal; }
+.scom-orders-choice__label .scom-orders-status { font-size:var(--sc-font-size-small); font-style:normal; line-height:max(16px, 1.25em); overflow:visible; padding:4px 8px; vertical-align:middle; white-space:normal; }
 .scom-orders-bulk-status button:disabled { opacity:.5; }
 .scom-orders-bulk-message { color:var(--sc-color-text-secondary); flex:0 0 100%; font-size:var(--sc-font-size-body); padding:4px 0; }
 .scom-orders-bulk-message.is-error { color:#d92d20; }
@@ -414,6 +414,7 @@
 .scom-orders-bottom .dropdown .dropdown__title svg { color:var(--sc-color-action-link); height:16px; width:16px; }
 
 @media (min-width:768px) {
+    .scom-orders-choice-menu[data-filter-params="status"] { width:260px; }
     .scom-orders-table-wrap { overflow:visible; }
     .scom-orders-table { --orders-select-width:40px; --orders-gutter:16px; --orders-actions-width:64px; --orders-delivery-width:minmax(0, max-content); --orders-delivery-gap:minmax(var(--orders-gutter), 1fr); column-gap:0; display:grid; grid-template-columns:var(--orders-select-width) var(--orders-gutter) max-content minmax(var(--orders-gutter), 1fr) minmax(0, max-content) minmax(var(--orders-gutter), 1fr) max-content minmax(var(--orders-gutter), 1fr) max-content minmax(var(--orders-gutter), 1fr) minmax(0, max-content) minmax(var(--orders-gutter), 1fr) minmax(0, max-content) minmax(var(--orders-gutter), 1fr) var(--orders-delivery-width) var(--orders-delivery-gap) var(--orders-actions-width); }
     .scom-orders-table colgroup { display:none; }

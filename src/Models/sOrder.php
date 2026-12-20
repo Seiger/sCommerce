@@ -91,6 +91,9 @@ class sOrder extends Model
     /** @var array<string, true> `connection.table.column` keys of optional columns known to exist. */
     private static array $knownColumns = [];
 
+    /** A manager supplied a reasoned status together with this cost change. Never persisted. */
+    public bool $manualPaymentStatus = false;
+
     /**
      * Fill the public UUID, keep the checkout context immutable, record domain events after commit,
      * schedule offline settlement on status changes and stock commitment or release.
@@ -135,9 +138,10 @@ class sOrder extends Model
             if (isset($changes['status'])) {
                 OfflineSettlement::schedule($order);
             }
-            if (isset($changes['cost'])) {
+            if ((isset($changes['cost']) || isset($changes['currency'])) && !$order->manualPaymentStatus) {
                 PaymentFlow::resyncAfterCostChange($order);
             }
+            $order->manualPaymentStatus = false;
             StockCommitter::saved($order);
         });
         static::deleting(fn (sOrder $order) => StockCommitter::deleting($order));

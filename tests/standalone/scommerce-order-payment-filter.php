@@ -18,12 +18,15 @@ use Seiger\sCommerce\Models\sPaymentMethod;
 use Seiger\sCommerce\Payment\CashPayment;
 use Seiger\sCommerce\Payment\BankInvoicePayment;
 
-/** A read-only authenticated manager with no external event handlers. @since 1.5.0 */
+/** An authenticated manager with no external event handlers. @since 1.5.0 */
 final class OrderFilterApplication extends Illuminate\Container\Container
 {
     public int $perpage = 50;
-    /** Keep the manager/read boundary active without write privileges. @since 1.5.0 */
-    public function hasPermission($permission, $context = '') { return $permission === 'exec_module' && $context !== 'web'; }
+    public bool $editOrders = false;
+    /** Only the repeat action rendering check uses edit permissions. @since 1.5.0 */
+    public function hasPermission($permission, $context = '') {
+        return $context !== 'web' && ($permission === 'exec_module' || ($this->editOrders && $permission === 'scommerce_orders_edit'));
+    }
     /** Supply one synthetic manager identity. @since 1.5.0 */
     public function getLoginUserID($context) { return $context === 'mgr' ? 42 : 0; }
     /** Use package defaults without site configuration. @since 1.5.0 */
@@ -46,6 +49,8 @@ $app->instance('config', new Illuminate\Config\Repository());
 $app->instance('events', new Illuminate\Events\Dispatcher($app));
 $loader = new Illuminate\Translation\ArrayLoader(); $package = dirname(__DIR__, 2);
 $loader->addMessages('en', 'global', require $package . '/lang/en/global.php', 'sCommerce');
+$loader->addMessages('en', 'order', require $package . '/lang/en/order.php', 'sCommerce');
+$loader->addMessages('en', 'global', ['cancel' => 'Cancel']);
 $app->instance('translator', new Illuminate\Translation\Translator($loader, 'en'));
 Seiger\sCommerce\Facades\sCommerce::swap(new class {
     /** Enable the actual payment metadata path and keep other CMS integrations inert. @since 1.5.0 */
@@ -140,6 +145,7 @@ foreach (['', 'evo_', 'shop-'] as $prefix) {
     $snapshot = [$db->table('s_orders')->get()->toJson(), $db->table('s_payment_methods')->get()->toJson()];
     $db->getConnection()->enableQueryLog();
     $html = $dispatch(['payment_method' => ['card_A']]);
+    $check(!str_contains($html, 'data-repeat-url'), 'A read-only manager has no repeat action');
     $check($proxy->data['paymentMethods']->keys()->all() === ['cash','bank_invoice','card_A','card_B',$opaque,$literal], 'Actual manager retains every full-key filter entry: ' . $prefix);
     $check($ids() === [2,4,11], 'A configured key matches only its exact live non-deleted orders');
     preg_match_all('/<input\b[^>]*data-filter-param="payment_method"[^>]*>/', $html, $tags);
@@ -168,6 +174,13 @@ foreach (['', 'evo_', 'shop-'] as $prefix) {
     $check($ids() === [11] && $proxy->data['items']->total() === 3, 'Pagination counts only the exact selected instance: ' . json_encode([$ids(), $proxy->data['items']->total(), $proxy->data['items']->currentPage(), $proxy->data['items']->perPage()]));
     $check(str_contains(html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'payment_method%5B0%5D=card_A'), 'Actual pagination retains the full array-valued key');
     $app->perpage = 50;
+    $app->editOrders = true;
+    $editableList = $dispatch(['payment_method' => ['card_A']]);
+    $app->editOrders = false;
+    $check(substr_count($editableList, 'data-repeat-url="') === 3 && str_contains($editableList, 'data-repeat-number="2"')
+        && str_contains(html_entity_decode($editableList), 'get=order&i=0&repeat_from=2"')
+        && str_contains($editableList, 'window.alertify.confirm(') && !str_contains($editableList, 'global.cancel'),
+        'Each editable row confirms before opening the correct draft');
     $check([$db->table('s_orders')->get()->toJson(), $db->table('s_payment_methods')->get()->toJson()] === $snapshot, 'Filtering does not alter saved orders, settings or credentials');
     $mysql = new Illuminate\Database\MySqlConnection(static function () { throw new LogicException('No MySQL server is used'); }, 'fixture', $prefix);
     $compiled = $mysql->table('s_orders')->whereIn('payment_info->method', [$literal]);

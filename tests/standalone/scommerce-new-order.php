@@ -33,13 +33,25 @@ use Seiger\sCommerce\Models\sOrder;
 $app = new class extends Container {
     public function getConfig($key, $default = null) { return $default; }
     public function getLoginUserID($context) { return 42; }
-    public function hasPermission($key, $context = '') { return in_array($key, ['exec_module', 'scommerce_orders_edit'], true); }
+    public function getUserInfo($id) { return ['username' => 'Менеджер Іван']; }
+    public array $permissions = ['exec_module', 'scommerce_orders_edit'];
+    public function hasPermission($key, $context = '') { return in_array($key, $this->permissions, true); }
 };
 Container::setInstance($app);
 Facade::setFacadeApplication($app);
 $app->instance('sCommerce', new class {
-    public function config($key, $default = null) { return $key === 'basic.main_currency' ? 'UAH' : $default; }
+    public array $currencies = ['UAH', 'USD', 'EUR'];
+    public function config($key, $default = null) {
+        return match ($key) {
+            'basic.main_currency' => 'UAH',
+            'basic.available_currencies' => $this->currencies,
+            default => $default,
+        };
+    }
     public function moduleUrl() { return 'index.php?a=112&id=test'; }
+    public function getCurrencyFormat($currency) {
+        return ['exp' => 2, 'decimals' => '.', 'thousands' => ',', 'symbol' => ' ' . $currency, 'position' => 'after', 'show' => 1];
+    }
     public function convertPrice($cost, $currency = null) { return number_format((float)$cost, 2) . ' ' . $currency; }
 });
 class_alias(Seiger\sCommerce\Facades\sCommerce::class, 'sCommerce');
@@ -52,14 +64,27 @@ $db = new Capsule($app);
 $db->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
 $db->setAsGlobal();
 $db->bootEloquent();
+$app['config']['seiger'] = ['settings' => ['sCommerceCurrencies' => ['UAH_USD' => 0.025, 'USD_EUR' => 0.92]]];
 $db->schema()->create('s_orders', function ($table) {
     $table->increments('id');
+    $table->string('reference')->nullable();
+    $table->string('identifier')->nullable()->unique();
+    $table->text('history')->nullable();
+    $table->timestamp('created_at')->nullable();
     $table->integer('status');
     $table->integer('payment_status');
     $table->string('currency');
     $table->timestamp('deleted_at')->nullable();
 });
-$db->table('s_orders')->insert(['id' => 31, 'status' => 8, 'payment_status' => 3, 'currency' => 'EUR']);
+$db->table('s_orders')->insert(['id' => 31, 'reference' => 'ORD_3166', 'status' => 8, 'payment_status' => 3, 'currency' => 'EUR']);
+$db->table('s_orders')->insert([
+    'id' => 85, 'reference' => 'ORD_3200', 'identifier' => 'repeat_existing', 'status' => 2, 'payment_status' => 0, 'currency' => 'EUR',
+    'history' => json_encode([
+        ['status' => 1, 'repeated_from' => 31, 'timestamp' => '2026-12-20 21:06:23', 'user_id' => 42],
+        ['status' => 2, 'timestamp' => '2026-12-21 15:10:00', 'user_id' => 7],
+    ]),
+]);
+$storedOrders = $db->table('s_orders')->orderBy('id')->get()->toJson();
 $db->getConnection()->enableQueryLog();
 
 $package = dirname(__DIR__, 2);
@@ -139,18 +164,22 @@ try {
     foreach (['en', 'uk', 'ru', 'de', 'fr', 'pl'] as $locale) {
         $labels = require $package . '/lang/' . $locale . '/global.php';
         $loader->addMessages($locale, 'global', $labels, 'sCommerce');
+        $loader->addMessages($locale, 'order', require $package . '/lang/' . $locale . '/order.php', 'sCommerce');
+        $app['translator']->setLoaded([]);
         $app['translator']->setLocale($locale);
         $html = $view->file(__DIR__ . '/fixtures/scommerce-new-order.blade.php', ['item' => $draft, 'domains' => null, 'payment' => false, 'delivery' => false])->render();
+        $check(!str_contains($html, 'sCommerce::order.'), 'Order strings are translated in ' . $locale);
         $check(str_contains($html, $labels['order_history_deleted']), 'Deleted-order history must have a translated label in ' . $locale);
         $check(!str_contains($html, 'bulk_soft_delete'), 'Do not expose the deletion action code in history');
         $check(str_contains($html, 'action: &lt;script&gt;unknown_action&lt;/script&gt;'), 'Unknown history actions must keep their escaped fallback');
     }
     $check($draft->history[0]['action'] === 'bulk_soft_delete', 'Rendering must preserve the stored history event');
+    require __DIR__ . '/fixtures/order-details.php';
     restore_error_handler();
-    $check($db->table('s_orders')->count() === 1, 'Rendering must not create orders');
+    $check($db->table('s_orders')->orderBy('id')->get()->toJson() === $storedOrders, 'Rendering must not change or create orders');
 } finally {
     // Delete only this test-created temporary view cache.
     $files->deleteDirectory($cache);
 }
 
-echo "$checks new-order initialization and Blade rendering checks passed\n";
+if (!getenv("SCOMMERCE_ORDER_HTML")) echo "$checks order initialization, editing and Blade rendering checks passed\n";

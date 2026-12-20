@@ -75,5 +75,5 @@ window.sCommerceMeasured = window.sCommerceMeasured || (function () {
         return Math.round(lines.reduce((total, line) => total + lineSum(line), 0) * 100) / 100;
     }
 
-    return {scalePrice, lineTotalMinor, parseAmount, toUnits, effective, lineSum, orderSum};
+    return {scalePrice, lineTotalMinor, parseAmount, toUnits, numericPrice, effective, lineSum, orderSum};
 })();

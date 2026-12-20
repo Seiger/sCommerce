@@ -74,7 +74,12 @@ $app->instance('view', new class {
 if (!class_exists('View', false)) { class_alias(Illuminate\Support\Facades\View::class, 'View'); }
 Seiger\sCommerce\Facades\sCommerce::swap(new class {
     /** Avoid optional CMS integrations while exercising the real module cases. @since 1.5.0 */
-    public function config($key, $default = null) { return in_array($key, ['basic.orders_on', 'basic.integrations_on', 'basic.payments_on', 'basic.deliveries_on']) ? 0 : $default; }
+    public function config($key, $default = null) {
+        if ($key === 'basic.available_currencies') return ['EUR', 'USD'];
+        return in_array($key, ['basic.orders_on', 'basic.integrations_on', 'basic.payments_on', 'basic.deliveries_on']) ? 0 : $default;
+    }
+    public function getCurrencyFormat($code) { return ['symbol' => $code]; }
+    public function convertPrice($amount, $code) { return number_format($amount, 2) . ' ' . $code; }
     /** Return an inert manager destination for successful redirects. @since 1.5.0 */
     public function moduleUrl() { return \Seiger\sCommerce\Services\ManagerUrl::base(); }
 });
@@ -95,7 +100,7 @@ foreach (['s_payment_methods', 's_delivery_methods'] as $name) {
 $db->schema()->create('s_orders', function ($table) {
     $table->id(); $table->integer('status')->default(1); $table->integer('payment_status')->default(0);
     $table->integer('user_id')->default(0); $table->decimal('cost')->default(100); $table->text('currency')->default('EUR');
-    foreach (['identifier', 'reference', 'uuid', 'products', 'history', 'manager_notes', 'user_info', 'payment_info', 'delivery_info', 'meta'] as $field) { $table->text($field)->nullable(); }
+    foreach (['identifier', 'reference', 'uuid', 'products', 'history', 'manager_notes', 'manager_info', 'user_info', 'payment_info', 'delivery_info', 'meta'] as $field) { $table->text($field)->nullable(); }
     $table->timestamps(); $table->softDeletes();
 });
 $db->table('s_orders')->insert(['id' => 1, 'identifier' => 'saved-order', 'status' => 1, 'payment_status' => 0, 'history' => '[]', 'manager_notes' => '[]', 'products' => '[]']);
@@ -146,7 +151,7 @@ $snapshot = static function () use ($db, $root, $app): array {
 
 // Independent role/action expectations, exercising actual module entry before any branch.
 $groups = [
-    'scommerce_orders_edit' => ['orderSave', 'ordersBulkStatus', 'orderRepeatSave', 'orderShipmentSave', 'orderActualQuantitySave'],
+    'scommerce_orders_edit' => ['orderSearchCustomers', 'orderSave', 'ordersBulkStatus', 'orderRepeatSave', 'orderShipmentSave', 'orderActualQuantitySave'],
     'scommerce_catalog_edit' => ['productSave', 'productDuplicate', 'productDelete', 'sortproductssave', 'modificationsSave', 'prodattributesSave', 'contentSave', 'attributeSave', 'attributeDelete', 'attrvaluesSave'],
     'scommerce_reviews_edit' => ['reviewSave', 'reviewDelete'],
     'scommerce_payments_manage' => ['paymentSave', 'paymentCheck', 'paymentsDiscover'],
@@ -235,6 +240,35 @@ $reset(['exec_module', 'scommerce_orders_edit']);
 $check($run(Request::create('/manager/?get=orderSave', 'POST', ['_token' => 'b16-token', 'i' => 1, 'status' => 2, 'note' => 'authorized note'])) === 200, 'Actual order editor can save non-financial changes');
 $check((int)$db->table('s_orders')->where('id', 1)->value('status') === 2
     && json_decode($db->table('s_orders')->where('id', 1)->value('manager_notes'), true)[0]['comment'] === 'authorized note', 'Authorized order status and note persisted');
+$detailsPost = ['_token' => 'b16-token', 'i' => 1, 'user_info' => ['recipient_person' => 'Test contact', 'recipient_phone' => '1234'],
+    'details' => ['fields' => [['name' => 'Floor', 'value' => '4']], 'fields_confirmed' => '1'],
+    'note' => '**ready**', 'note_markdown' => '1'];
+$before = $snapshot();
+$withPayment = $detailsPost;
+$withPayment['details']['payment'] = ['method' => '', 'total' => '92.50', 'amount_reason' => 'Review', 'status' => '3', 'status_reason' => 'Verified'];
+$check($run(Request::create('/manager/?get=orderSave', 'POST', $withPayment)) === 403, 'Payment dialog requires a payment grant');
+$check($snapshot() === $before && !\Seiger\sCommerce\Events\EventScope::active(), 'Refused payment cannot save other staged changes or leave an event scope open');
+$reset(['exec_module', 'scommerce_orders_edit', 'scommerce_payment_record']);
+$check($run(Request::create('/manager/?get=orderSave', 'POST', $withPayment)) === 200, 'Manager can save confirmed details in one request');
+$updated = $db->table('s_orders')->where('id', 1)->first();
+$check((float)$updated->cost === 92.5 && (int)$updated->payment_status === 3, 'Updated amount and status persisted');
+$check(json_decode($updated->manager_info, true)['fields']['Floor'] === '4'
+    && json_decode($updated->user_info, true)['recipient_person'] === 'Test contact'
+    && json_decode($updated->manager_notes, true)[1]['markdown'], 'Recipient, order fields and Markdown note persisted');
+$app['config']['seiger'] = ['settings' => ['sCommerceCurrencies' => ['EUR_USD' => 1.2]]];
+$lines = [['line_key' => 'test', 'quantity' => 2, 'priceNumber' => 40]];
+$db->table('s_orders')->insert(['id' => 2, 'identifier' => 'fx', 'currency' => 'EUR', 'cost' => 100,
+    'products' => json_encode($lines), 'delivery_info' => json_encode(['cost' => 20]), 'history' => '[]']);
+$fx = ['_token' => 'b16-token', 'i' => 2, 'source_currency' => 'EUR', 'products_data' => json_encode($lines),
+    'details' => ['payment' => ['source_currency' => 'EUR', 'currency' => 'USD', 'rate' => '1.2']]];
+$check($run(Request::create('/manager/?get=orderSave', 'POST', $fx)) === 200, 'Manager can convert an order via the actual save case');
+$afterFx = $db->table('s_orders')->where('id', 2)->first();
+$check($afterFx->currency === 'USD' && (float)$afterFx->cost === 120.0 && json_decode($afterFx->products, true)[0]['sum'] === '96.00 USD'
+    && json_decode($afterFx->delivery_info, true)['cost'] === 24, 'Submitted lines and shipping are converted exactly once');
+unset($fx['details']);
+$check($run(Request::create('/manager/?get=orderSave', 'POST', $fx)) === 409 && $db->table('s_orders')->where('id', 2)->first() == $afterFx,
+    'A second open tab cannot restore the previous currency prices');
+$reset(['exec_module', 'scommerce_orders_edit']);
 $before = $snapshot();
 $check($run(Request::create('/manager/?get=orderSave', 'POST', ['_token' => 'b16-token', 'i' => 1, 'status' => 0, 'note' => 'must not save'])) === 403, 'Order editor cannot bypass delete permission through status zero');
 $check($snapshot() === $before, 'Denied deletion status preserves order, notes and events');

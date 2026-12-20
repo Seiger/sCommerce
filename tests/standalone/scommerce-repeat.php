@@ -6,6 +6,7 @@ require __DIR__ . '/scommerce-bulk-menu.php';
 use Illuminate\Http\Request;
 use Seiger\sCommerce\Controllers\OrderRepeatController;
 use Seiger\sCommerce\Models\sOrder;
+use Seiger\sCommerce\Services\OrderDetails;
 use Seiger\sCommerce\Services\OrderRepeater;
 
 $checks = 0;
@@ -114,6 +115,10 @@ $check($app->events === [['sCommerceAfterOrderSave', $created->id]], 'One post-c
 $again = $call()->getData(true);
 $check(!$again['created'] && $again['url'] === $result['url'], 'Retry returns same order');
 $check(sOrder::withTrashed()->count() === $countBefore + 1 && count($app->events) === 1, 'Retry does not duplicate rows or events');
+$copies = OrderDetails::copyEvents($sourceId);
+$check(count($copies) === 1 && $copies[0]['repeat_copy']['id'] === $created->id
+    && $copies[0]['timestamp'] === $created->history[0]['timestamp'] && $copies[0]['user_id'] === 42,
+    'One reverse history event per saved copy even on retry');
 $_SESSION['_token'] = 'rotated-token';
 $rotated = $call(['_token' => 'rotated-token'])->getData(true);
 $check(!$rotated['created'] && str_ends_with($rotated['url'], '&i=' . $created->id), 'Retry stable after CSRF rotation');
@@ -121,6 +126,9 @@ $_SESSION['_token'] = 'test-bulk-token';
 $app->eventFailure = true;
 $check($call(['repeat_token' => str_repeat('b', 64)])->getStatusCode() === 200, 'Listener failure after commit does not report rollback');
 $app->eventFailure = false;
+
+$check(count(OrderDetails::copyEvents($sourceId)) === 2 && OrderDetails::copyEvents($created->id) === [],
+    'A second copy is listed separately and only on its direct source');
 
 // Measured lines are repeated with the current rules of their product.
 $measured = ['id' => 6, 'sku' => 'CABLE', 'mode' => 0, 'measure' => 2, 'price_unit' => 'm', 'quantity_step' => 10, 'quantity_min' => 1000, 'quantity_tolerance' => 500];
@@ -165,6 +173,7 @@ $check(str_contains($html, 'get=orderRepeatSave') && str_contains($html, 'name="
 $check(str_contains($html, 'name="repeat_token"') && str_contains($html, 'name="_token"'), 'Form carries retry and CSRF tokens');
 $check(str_contains($html, 'name="payment_status" disabled') && str_contains($html, 'name="status" disabled'), 'Copy statuses visibly locked');
 $check(str_contains($html, 'repeatBusy') && str_contains($html, 'event.preventDefault()'), 'Async copy save handler rendered');
+$check(!str_contains($html, 'data-repeat-url'), 'The draft cannot recursively open another repeat prompt');
 // A test order with booking meta renders its badge and read-only meta; its old-style line has no identity keys.
 $testOrder = (new sOrder())->forceFill(['identifier' => 'test-render', 'status' => 1, 'payment_status' => 0, 'currency' => 'UAH', 'cost' => 25,
     'products' => [$product + ['retail_excise_rate' => 5, 'retail_excise_amount' => 1.19]], 'manager_notes' => [], 'history' => [], 'delivery_info' => ['method' => '', 'required' => false, 'cost' => 0],
@@ -176,6 +185,7 @@ $check(str_contains($html, 'data-order-environment="test"') && str_contains($htm
 $check(str_contains($html, __('sCommerce::global.delivery_not_required')) && str_contains($html, 'Original item'), 'Delivery-less order and old line render');
 $check(str_contains($html, 'data-order-retail-excise') && str_contains($html, __('sCommerce::global.retail_excise_included')), 'Included retail excise rendered');
 $beforeFailure = sOrder::withTrashed()->count();
+$copiesBeforeFailure = OrderDetails::copyEvents($sourceId);
 $eventsBeforeFailure = count($app->events);
 $app->instance(Seiger\sCommerce\Services\OrderReferenceGenerator::class, new class {
     /**
@@ -192,4 +202,6 @@ $app->instance(Seiger\sCommerce\Services\OrderReferenceGenerator::class, new cla
 });
 $check($call(['repeat_token' => str_repeat('c', 64)])->getStatusCode() === 500, 'Numbering failure reported');
 $check(sOrder::withTrashed()->count() === $beforeFailure && count($app->events) === $eventsBeforeFailure, 'Failed creation rolls back without save events');
+$check(OrderDetails::copyEvents($sourceId) === $copiesBeforeFailure && $source->fresh()->getRawOriginal() === $before,
+    'A failed copy leaves the original and its visible history unchanged');
 echo "$checks repeat-order checks passed (isolated SQLite/Blade, no site database)\n";

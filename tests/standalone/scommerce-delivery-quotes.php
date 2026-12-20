@@ -200,6 +200,24 @@ $check($service->getDelivery('quote')['cost'] === 0.0 && $service->getDeliveries
 $result = $service->processOrder();
 $check($result['success'] && (float)$result['order']->cost === 15.0 && $result['order']->delivery_info['cost'] === 0, 'Non-shipping final checkout also has no delivery charge');
 
+// Viewing a saved delivery in the manager must work without a storefront checkout session.
+$managerCarrier = new QuoteDelivery('quote');
+$app->instance(sCheckout::class, $makeQuote($managerCarrier));
+Illuminate\Support\Facades\Facade::clearResolvedInstance(sCheckout::class);
+unset($_SESSION['sCheckout']);
+$validations = 0;
+Illuminate\Support\Facades\Event::listen('sCommerce.CheckoutValidationRules', static function () use (&$validations): void {
+    $validations++;
+});
+$module = file_get_contents(dirname(__DIR__, 2) . '/module/sCommerceModule.php');
+$start = strpos($module, 'case "order":');
+$orderBlock = substr($module, $start, strpos($module, 'case "ordersBulkMenu":', $start) - $start);
+$check(str_contains($orderBlock, 'OrderDetails::methods(false)') && !str_contains($orderBlock, 'sCheckout::getDelivery('),
+    'Manager order dispatch uses labels instead of the storefront quote');
+$titles = Seiger\sCommerce\Services\OrderDetails::methods(false);
+$check($titles['quote'] === 'Title quote', 'Manager can resolve the configured delivery label');
+$check(!$validations && !$managerCarrier->quotes && !isset($_SESSION['sCheckout']), 'Manager lookup does not validate or quote the cart');
+
 $shop->config['basic.deliveries_on'] = '1';
 $check($makeQuote(new QuoteDelivery('quote'))->getDelivery('quote')['cost'] === 10.0, 'String config enablement agrees between single and list');
 $shop->config['basic.deliveries_on'] = 0;
