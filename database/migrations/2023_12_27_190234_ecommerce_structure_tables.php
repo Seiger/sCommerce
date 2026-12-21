@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Create the initial commerce schema without replacing existing tables.
+     *
+     * Text defaults use parenthesized SQL expressions so strict MySQL 8 accepts
+     * them while SQLite and PostgreSQL retain the same empty-string defaults.
      */
     public function up(): void
     {
@@ -35,8 +38,8 @@ return new class extends Migration
             $table->string('lang', 10)->index()->default('base');
             $table->string('pagetitle', 255)->index()->default('');
             $table->string('longtitle', 512)->default('');
-            $table->mediumText('introtext')->default('');
-            $table->longText('content')->default('');
+            $table->mediumText('introtext')->default(new \Illuminate\Database\Query\Expression("('')"));
+            $table->longText('content')->default(new \Illuminate\Database\Query\Expression("('')"));
             $table->unique(['attribute', 'lang']);
             $table->timestamps();
         });
@@ -47,7 +50,7 @@ return new class extends Migration
             $table->integer('position')->unsigned()->default(0)->index()->comment('Position the Attribute value in list');
             $table->string('alias', 512)->index()->comment('It using for generate url');
             $table->string('code', 512)->comment('Code of Attribute value e.x. blue, #007bff');
-            $table->tinyText('base')->default('')->comment('Base translate for Title');
+            $table->tinyText('base')->default(new \Illuminate\Database\Query\Expression("('')"))->comment('Base translate for Title');
             $table->unique(['attribute', 'alias']);
             $table->timestamps();
         });
@@ -95,8 +98,8 @@ return new class extends Migration
             $table->string('lang', 10)->index()->default('base');
             $table->string('pagetitle', 255)->index()->default('');
             $table->string('longtitle', 512)->default('');
-            $table->mediumText('introtext')->default('');
-            $table->longText('content')->default('');
+            $table->mediumText('introtext')->default(new \Illuminate\Database\Query\Expression("('')"));
+            $table->longText('content')->default(new \Illuminate\Database\Query\Expression("('')"));
             $table->jsonb('builder')->default(new Expression('(JSON_ARRAY())'));
             $table->jsonb('constructor')->default(new Expression('(JSON_ARRAY())'));
             $table->unique(['product', 'lang']);
@@ -207,7 +210,7 @@ return new class extends Migration
             $table->bigInteger('user')->unsigned()->default(0)->index()->comment('The product user ID');
             $table->string('name')->default('')->comment('The User name');
             $table->string('title')->default('')->comment('The Title of Message');
-            $table->mediumText('message')->default('')->comment('The Message');
+            $table->mediumText('message')->default(new \Illuminate\Database\Query\Expression("('')"))->comment('The Message');
             $table->string('pros')->default('')->comment('The Pros');
             $table->string('cons')->default('')->comment('The Cons');
             $table->string('image')->default('')->comment('The Image');
