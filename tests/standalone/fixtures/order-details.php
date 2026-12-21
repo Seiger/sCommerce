@@ -243,4 +243,81 @@ foreach ([['payer' => 'other'], ['method' => 'invalid'], ['cost' => '-1']] as $i
         $check($e->getResponse()->getStatusCode() === 422, 'Invalid delivery refused');
     }
 }
+// Release regressions: DECIMAL(12,5) bounds and optional totals after manager edits.
+foreach (['10000000', '10000000.00', '9999999999.99'] as $amount) {
+    foreach (['payment', 'delivery'] as $section) {
+        $changed = clone $order;
+        $before = $changed->getAttributes();
+        $changes = $section === 'payment'
+            ? ['payment' => ['total' => $amount, 'amount_reason' => 'Boundary test']]
+            : ['delivery' => array_replace($deliveryEdit, ['cost' => $amount, 'payer' => 'order'])];
+        try {
+            OrderDetailsEditor::apply($changed, $changes, 42);
+            $check(false, 'Reject amounts beyond the order column');
+        } catch (HttpResponseException $e) {
+            $check($e->getResponse()->getStatusCode() === 422, 'Overflow amount is a validation error: ' . $section);
+            $check($changed->getAttributes() === $before, 'Rejected amount does not mutate the order: ' . $section);
+        }
+    }
+}
+foreach (['0.00', '9999999.99'] as $amount) {
+    $changed = clone $order;
+    OrderDetailsEditor::apply($changed, ['payment' => ['total' => $amount, 'amount_reason' => 'Boundary test']], 42);
+    $check((float)$changed->cost === (float)$amount, 'Accept valid order amount boundary');
+}
+$changed = clone $order;
+$changed->cost = 9999999.99;
+$before = $changed->getAttributes();
+try {
+    OrderDetailsEditor::apply($changed, ['delivery' => $deliveryEdit + ['payer' => 'order']], 42);
+    $check(false, 'Reject overflow of the computed total even if delivery itself is valid');
+} catch (HttpResponseException $e) {
+    $check($e->getResponse()->getStatusCode() === 422 && $changed->getAttributes() === $before,
+        'Computed delivery overflow is rejected before mutating delivery or totals');
+}
+foreach (['order' => 150.0, 'carrier' => 80.0, 'seller' => 80.0] as $payer => $expected) {
+    $changed = clone $order;
+    $changed->cost = 100;
+    $changed->delivery_info = ['method' => 'nova_post', 'payer' => 'order', 'cost' => 20];
+    $changed->totals = ['subtotal_net' => 64, 'subtotal_gross' => 80, 'shipping_net' => 16,
+        'shipping_gross' => 20, 'shipping_tax_rate' => 25, 'tax_total' => 20,
+        'grand_total' => 100, 'prices_include_tax' => true];
+    $deliveryChange = ['delivery' => array_replace($deliveryEdit, ['cost' => '70', 'payer' => $payer])];
+    OrderDetailsEditor::apply($changed, $deliveryChange, 42);
+    $check((float)$changed->cost === $expected && (float)$changed->totals['grand_total'] === $expected,
+        'Delivery edits synchronize grand total for ' . $payer);
+    $check((float)$changed->totals['shipping_gross'] === ($payer === 'order' ? 70.0 : 0.0),
+        'Only delivery charged through the order enters totals for ' . $payer);
+    $check(array_intersect_key($changed->totals, array_flip(['shipping_net', 'shipping_tax_rate', 'tax_total'])) === []
+        && $changed->totals['subtotal_net'] === 64 && $changed->totals['subtotal_gross'] === 80,
+        'Discard stale shipping taxes while preserving unchanged product subtotals');
+    $snapshot = $changed->totals;
+    OrderDetailsEditor::apply($changed, $deliveryChange, 42);
+    $check($changed->totals === $snapshot && (float)$changed->cost === $expected,
+        'Repeated delivery edit is idempotent for cost and totals');
+}
+$changed = clone $order;
+$changed->totals = ['shipping_net' => 64, 'shipping_gross' => 80, 'shipping_tax_rate' => 25,
+    'tax_total' => 16, 'grand_total' => 3350];
+OrderDetailsEditor::apply($changed, ['delivery' => array_replace($deliveryEdit, ['cost' => '80', 'payer' => 'order'])], 42);
+$check($changed->totals['shipping_net'] === 64 && $changed->totals['tax_total'] === 16,
+    'Tracking-only edit preserves the unchanged tax basis');
+foreach ([null, []] as $totals) {
+    $changed = clone $order;
+    $changed->totals = $totals;
+    OrderDetailsEditor::apply($changed, ['delivery' => $deliveryEdit + ['payer' => 'order'],
+        'payment' => ['total' => '100', 'amount_reason' => 'Agreement']], 42);
+    $check($changed->totals === $totals, 'Edits do not create optional totals for orders without a breakdown');
+}
+$changed = clone $order;
+$changed->totals = ['subtotal_gross' => 3270, 'shipping_gross' => 80, 'discount_gross' => 0,
+    'tax_total' => 100, 'grand_total' => 3350];
+OrderDetailsEditor::apply($changed, ['payment' => ['total' => '3200', 'amount_reason' => 'Agreement']], 42);
+$check($changed->totals === ['grand_total' => 3200], 'Manual agreement discards unallocated tax and discount breakdown');
+$changed = clone $order;
+$changed->totals = ['subtotal_gross' => 3270, 'shipping_gross' => 80, 'tax_total' => 100, 'grand_total' => 3350];
+$before = $changed->totals;
+OrderDetailsEditor::apply($changed, ['payment' => ['total' => '3350', 'amount_reason' => 'Unchanged']], 42);
+$check($changed->totals === $before, 'Unchanged manual total preserves the tax snapshot');
+
 if (getenv('SCOMMERCE_ORDER_HTML')) echo getenv('SCOMMERCE_ORDER_HTML') === 'quick' ? $quickEdit : $html;

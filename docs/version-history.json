@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "checked_on": "2026-12-17",
-  "source_commit": "7d299b8f15c3f1423cc7fe77033e8816006bddd8",
-  "latest_release": "v1.4.2",
+  "checked_on": "2026-12-21",
+  "source_commit": "a8893e872ec51aa25c5ad373db9062b201d397ab",
+  "latest_release": "v1.4.3",
   "planned_release": "1.5.0",
   "policy": "since records the first tagged API declaration. Explicit deprecated versions follow the agreed announcement schedule; first_annotation_tag is historical evidence only and does not define that schedule. Removal follows the team contract: three minor releases after announcement. Existing remove@ targets are preserved, never inferred from the first Git annotation.",
   "tags": {
@@ -43,7 +43,8 @@
     "v1.3.15": "80c2ea1b80ea5b220f6e6dcc0180a010bfdadeec",
     "v1.4.0": "972409845bbeddfee4fad07ef3d1e28ee0d0e592",
     "v1.4.1": "71ab4cf73de31d1ac98203cfd9481c16c997a7f1",
-    "v1.4.2": "242cf995361273a858b3e2821e40ddb1976ae561"
+    "v1.4.2": "242cf995361273a858b3e2821e40ddb1976ae561",
+    "v1.4.3": "7d299b8f15c3f1423cc7fe77033e8816006bddd8"
   },
   "dependencies": [
     {

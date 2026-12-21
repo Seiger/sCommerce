@@ -4,9 +4,25 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Seiger\sCommerce\Models\sOrder;
 
-/** Apply only explicitly confirmed dialog changes to an unsaved order instance. */
+/**
+ * Apply confirmed manager edits within the order column limits.
+ *
+ * The caller persists the order. Existing optional totals are synchronized for
+ * known amounts; derived tax values are removed when their basis changes.
+ *
+ * @since 1.5.0
+ */
 final class OrderDetailsEditor
 {
+    /**
+     * Validate dialog input and update amounts, optional totals and audit history.
+     *
+     * @param sOrder $order Order instance to edit without saving.
+     * @param array<string, mixed> $changes Confirmed delivery, payment and custom-field edits.
+     * @param int $manager Manager ID recorded in history.
+     * @return void
+     * @since 1.5.0
+     */
     public static function apply(sOrder $order, array $changes, int $manager): void
     {
         $history = $order->history ?? [];
@@ -33,7 +49,7 @@ final class OrderDetailsEditor
                     // Refuse a stale preview instead of saving a different price.
                     self::require(is_numeric($payment['rate'] ?? null) && (float)$payment['rate'] === $rate, 409);
                     // The order total is stored as DECIMAL(12,5).
-                    self::require(round((float)$order->cost * $rate, 2) < 10000000);
+                    self::boundedAmount(round((float)$order->cost * $rate, 2));
                     OrderCurrency::convert($order, $to, $rate);
                     $record('currency', $from, $to, '1 ' . $from . ' = ' . $rate . ' ' . $to);
                 }
@@ -51,6 +67,9 @@ final class OrderDetailsEditor
             $payer = self::text($data['payer'] ?? null, 16);
             self::require(in_array($payer, ['order', 'carrier', 'seller'], true));
             $cost = self::amount($data['cost'] ?? null);
+            $before = $old['payer'] === 'order' ? $old['cost'] : 0;
+            $after = $payer === 'order' ? $cost : 0;
+            $total = self::boundedAmount(max(0, round((float)$order->cost - $before + $after, 2)));
             $address = $method === $old['method'] ? (array)($info[$method] ?? []) : [];
             foreach (['city', 'warehouse', 'city_ref', 'warehouse_ref'] as $key) {
                 $address[$key] = self::text($data[$key] ?? '');
@@ -83,9 +102,15 @@ final class OrderDetailsEditor
             $info['payer'] = $payer;
             $info['cost'] = $cost;
             $order->delivery_info = $info;
-            $before = $old['payer'] === 'order' ? $old['cost'] : 0;
-            $after = $payer === 'order' ? $cost : 0;
-            $order->cost = max(0, round((float)$order->cost - $before + $after, 2));
+            $order->cost = $total;
+            if ($order->totals) {
+                $totals = $order->totals;
+                if ($before !== $after || $method !== $old['method']) {
+                    // Tax policy belongs to the integration, not the manager editor.
+                    unset($totals['shipping_net'], $totals['shipping_tax_rate'], $totals['tax_total']);
+                }
+                $order->totals = array_replace($totals, ['shipping_gross' => $after, 'grand_total' => $total]);
+            }
             $record('delivery', $old, OrderDetails::shipping($info));
         }
 
@@ -122,6 +147,10 @@ final class OrderDetailsEditor
                 $reason = self::text($data['amount_reason'] ?? null, 1000);
                 self::require($reason !== '');
                 $record('adjustment', (float)$order->cost, $amount, $reason);
+                if ($order->totals && $amount !== (float)$order->cost) {
+                    // An arbitrary agreed amount has no known tax/discount allocation.
+                    $order->totals = ['grand_total' => $amount];
+                }
                 $order->cost = $amount;
             }
             if (isset($data['status'])) {
@@ -139,10 +168,30 @@ final class OrderDetailsEditor
         $order->history = $history;
     }
 
+    /**
+     * Read a non-negative dialog amount with at most two fractional digits.
+     *
+     * @param mixed $value Submitted amount.
+     * @return float Amount within the order column's range.
+     * @since 1.5.0
+     */
     private static function amount(mixed $value): float
     {
         self::require(is_scalar($value) && !is_bool($value) && preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', (string)$value));
-        return round((float)$value, 2);
+        return self::boundedAmount(round((float)$value, 2));
+    }
+
+    /**
+     * Refuse input and computed totals outside DECIMAL(12,5) before persistence.
+     *
+     * @param float $value Parsed or calculated monetary amount.
+     * @return float The unchanged valid amount.
+     * @since 1.5.0
+     */
+    private static function boundedAmount(float $value): float
+    {
+        self::require(is_finite($value) && $value >= 0 && $value < 10000000);
+        return $value;
     }
 
     private static function text(mixed $value, int $limit = 255): string
